@@ -184,3 +184,7 @@ Verified:
 
 
 
+
+## 2026-11-29, Grok (Grok 4.7)
+
+G2: kept `b40f860`. Hover is `#e5e5e5` on a white button, still Direction A. `npm run check` passed: 401 tests, 75 static checks. Not reverted.
