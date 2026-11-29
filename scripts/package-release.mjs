@@ -70,6 +70,20 @@ export const RUNTIME_FILES = Object.freeze([
   'storage-client.js',
   'storage-authority.js',
   'theme.js',
+  'worker/chrome.js',
+  'worker/config.js',
+  'worker/constants.js',
+  'worker/content-events.js',
+  'worker/domain.js',
+  'worker/drift.js',
+  'worker/history.js',
+  'worker/intervention-present.js',
+  'worker/intervention-state.js',
+  'worker/listeners.js',
+  'worker/messages.js',
+  'worker/retention.js',
+  'worker/session.js',
+  'worker/state.js',
 ]);
 
 async function readManifest(repositoryRoot) {

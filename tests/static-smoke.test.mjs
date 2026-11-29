@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
@@ -8,6 +8,13 @@ const root = new URL('../', import.meta.url);
 
 async function text(path) {
   return readFile(new URL(path, root), 'utf8');
+}
+
+async function workerText() {
+  const names = (await readdir(new URL('worker/', root))).filter((name) => name.endsWith('.js')).sort();
+  const parts = [await text('background.js')];
+  for (const name of names) parts.push(await text(`worker/${name}`));
+  return parts.join('\n');
 }
 
 test('manifest version is 1.6.0', async () => {
@@ -110,6 +117,20 @@ test('all extension javascript files parse', async () => {
     'analytics.js',
     'storage-queue.js',
     'theme.js',
+    'worker/chrome.js',
+    'worker/config.js',
+    'worker/constants.js',
+    'worker/content-events.js',
+    'worker/domain.js',
+    'worker/drift.js',
+    'worker/history.js',
+    'worker/intervention-present.js',
+    'worker/intervention-state.js',
+    'worker/listeners.js',
+    'worker/messages.js',
+    'worker/retention.js',
+    'worker/session.js',
+    'worker/state.js',
   ]) {
     const result = spawnSync(process.execPath, ['--check', file], {
       cwd: root,
@@ -221,7 +242,7 @@ test('options page uses progressive disclosure for cloud LLM settings', async ()
 
 test('delete-all-data flow does not recreate provider configuration', async () => {
   const options = await text('options.js');
-  const background = await text('background.js');
+  const background = await workerText();
   assert.match(options, /type:\s*['"]DELETE_ALL_DATA['"]/);
   assert.match(background, /deleteStorageData/);
   const queue = await text('storage-queue.js');
@@ -232,7 +253,7 @@ test('delete-all-data flow does not recreate provider configuration', async () =
 
 test('tracking-disabled paths guard content and background work', async () => {
   const content = await text('content.js');
-  const background = await text('background.js');
+  const background = await workerText();
   const providers = await text('providers.js');
   assert.match(content, /trackingEnabled/);
   assert.match(background, /trackingEnabled.*?false/s);
@@ -844,4 +865,20 @@ test('onboarding second step is not named showStep3', async () => {
   const code = await text('onboarding.js');
   assert.equal(code.includes('showStep3'), false);
   assert.match(code, /function\s+showStep2\s*\(/);
+});
+
+test('service worker files stay within 400 lines', async () => {
+  const workerDir = new URL('worker/', root);
+  let modules = [];
+  try {
+    modules = (await readdir(workerDir)).filter((name) => name.endsWith('.js')).map((name) => `worker/${name}`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const files = ['background.js', ...modules];
+  assert.ok(modules.length > 0, 'background.js must be split into worker/ modules');
+  for (const file of files) {
+    const lines = (await text(file)).split('\n').length;
+    assert.ok(lines <= 400, `${file} is ${lines} lines; worker files must be 400 or fewer`);
+  }
 });
