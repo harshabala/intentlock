@@ -2,6 +2,16 @@
 
 Log of work performed by autonomous agents on `agent/north-star`.
 
+## 2026-11-29, Grok (Grok 4.7)
+Workstream: 6 (Maintainability)
+Done: Split `background.js` along the seams named in the plan. The entry still owns startup, the public exports, and listener installation, so a cache-busted test import does not share state with another worker instance. `worker/` holds chrome wrappers, domain and cooldown helpers, history, intervention state, intervention presentation, session lifecycle, retention, config, drift evaluation, content events, messages, and tab/idle/alarm listeners. No file in that set is over 400 lines. No rule change. Held-out files were not edited.
+Ruling: "no file in the worker" means the entry and the modules extracted from it. `heuristic-policy.js` (1023 lines) and `providers.js` (613) stay as shared libraries. Splitting them would touch drift scoring and the options page, which this workstream did not name. Cost if wrong: the scoring point is refused because the worker still imports a file over 400 lines.
+Verified: `npm run check` — 401 tests passed, 75 static checks passed, 0 failed. `npm run test:browser` twice — 15 passed and 2 failed each time. The 2 failures are the extension-page contrast audit (light and dark). The same two failed on the parent commit `b40f860` with the same contrast numbers, before this split. Worker journeys passed both times, including the check-in card across a service-worker restart and the one-minute budget lock.
+Not verified: I did not view a screen.
+Needs the owner: a screen recording of the three moments. Real keys for reflection. Chrome Web Store account. Held-out targets are still unmet: prompts 12/95 (12.6%), missed drifts 7/23 (30.4%). The contrast audit was already red; it is not part of this split.
+Commits: recorded in the following docs commit.
+Plan score: 8 to 8.
+
 ## 2026-11-23, Grok (Grok 4.7)
 Workstream: Impeccable findings on the check-in, the lock, and Lock in (not a scoring workstream)
 Done: If the page has no focused field, the check-in card focuses itself, not "Yes, this is for my task". Enter and Space do not record alignment. Tab still reaches the answers. "Just a quick check (5 minutes)" names the grant in `CHECKIN_GRACE_MS`. The duration was not changed. Pin mismatch: `DESIGN.md` still says a 2-minute grace; the code grants 5 minutes. "I drifted" says go back, or close this tab when `history.length` is 1. "Close this tab" still always closes the tab. End session on the lock and the fallback page confirms first, with Cancel and End session, matching the new tab. Category, strictness, block counts, and AI status are no longer a wall before Lock in. The element stays in the DOM, hidden, so the existing rules assertion still reads it. Continue anyway is not faded while it can still run. An empty why stays clickable, because the existing tests require that click to show the error. A transition in flight sets `disabled`. The vow requests the already bundled Source Serif 4 italic face. No new font file. No hue. Reduced motion is still an instant swap. Legacy sources were not edited. Digit keys were not added.

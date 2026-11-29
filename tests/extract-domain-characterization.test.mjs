@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { hostnameFromUrl } from '../privacy-utils.js';
+
+async function workerSource() {
+  const names = (await readdir(new URL('../worker/', import.meta.url))).filter((name) => name.endsWith('.js')).sort();
+  const parts = [await readFile(new URL('../background.js', import.meta.url), 'utf8')];
+  for (const name of names) parts.push(await readFile(new URL(`../worker/${name}`, import.meta.url), 'utf8'));
+  // Call sites moved onto the shared state object. Strip that prefix so the
+  // caller rules still see extractDomain( the way the original file wrote it.
+  return parts.join('\n').replace(/\bs\./g, '');
+}
 
 /** Restored extractDomain (same body as origin/main background.js). */
 function extractDomain(url) {
@@ -26,7 +35,7 @@ const CASES = [
 ];
 
 test('background.js extractDomain is the legacy function, not hostnameFromUrl', async () => {
-  const bg = await readFile(new URL('../background.js', import.meta.url), 'utf8');
+  const bg = await workerSource();
   assert.match(bg, /function extractDomain\(url\) \{/);
   assert.doesNotMatch(bg, /const extractDomain = hostnameFromUrl/);
 });
@@ -48,7 +57,7 @@ test('extractDomain pins legacy empty-host as empty string', () => {
 });
 
 test('every extractDomain caller treats null and empty string the same (truthiness or || null)', async () => {
-  const bg = await readFile(new URL('../background.js', import.meta.url), 'utf8');
+  const bg = await workerSource();
   const lines = bg.split('\n');
   const hits = [];
   lines.forEach((line, i) => {

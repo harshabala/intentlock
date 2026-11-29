@@ -1,0 +1,209 @@
+import { minimizeSessionEvent } from '../heuristic-policy.js';
+import { ensureMetrics } from '../session-metrics.js';
+import { assertStorageEpoch, getStorageGeneration } from '../storage-queue.js';
+import {
+  COMPLETED_TRANSITION_KEY,
+  INTERVENTION_STATE_KEY,
+  MAX_COMPLETED_TRANSITIONS,
+  OVERRIDE_COOLDOWN_MS,
+} from './constants.js';
+
+export function installInterventionState(s) {
+  s.interventionKey = function interventionKey(sessionId, tabId) {
+    return `${sessionId}:${tabId ?? 'fallback'}`;
+  };
+
+  function cloneInterventionStates(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return { ...value };
+  }
+
+  function stateTabIds(state) {
+    return [state?.originalTabId, state?.fallbackTabId].filter((id) => Number.isInteger(id));
+  }
+
+  function stateOwnsTab(state, tabId) {
+    if (!state || !Number.isInteger(tabId)) return false;
+    if (state.mode === 'fallback' && Number.isInteger(state.fallbackTabId)) {
+      return state.fallbackTabId === tabId;
+    }
+    if (state.mode === 'pending' && Number.isInteger(state.fallbackTabId)) {
+      return state.fallbackTabId === tabId || state.originalTabId === tabId;
+    }
+    return state.originalTabId === tabId;
+  }
+
+  function stateForTab(states, tabId, sessionId = null, nonce = null) {
+    return Object.values(states).find((state) => (
+      state &&
+      (!sessionId || state.sessionId === sessionId) &&
+      (!nonce || state.nonce === nonce) &&
+      stateTabIds(state).includes(tabId)
+    )) || null;
+  }
+
+  s.persistInterventionStates = async function persistInterventionStates(states) {
+    const entries = Object.keys(states);
+    if (entries.length === 0) {
+      await s.storageRemove(INTERVENTION_STATE_KEY);
+    } else {
+      await s.storageSet({ [INTERVENTION_STATE_KEY]: states });
+    }
+  };
+
+  function transitionKey(sessionId, nonce, transition) {
+    return `${sessionId}:${nonce}:${transition}`;
+  }
+
+  function pruneOldestEntries(record, max, timeKey) {
+    const keys = Object.keys(record);
+    if (keys.length <= max) return record;
+    keys
+      .sort((a, b) => (record[a][timeKey] || 0) - (record[b][timeKey] || 0))
+      .slice(0, keys.length - max)
+      .forEach((oldKey) => delete record[oldKey]);
+    return record;
+  }
+
+  function rememberCompletedTransition(completed, key, tabId, closeTab = false) {
+    const next = {
+      ...completed,
+      [key]: { tabId, closeTab, completedAt: Date.now() },
+    };
+    return pruneOldestEntries(next, MAX_COMPLETED_TRANSITIONS, 'completedAt');
+  }
+
+  function findStateEntry(states, state) {
+    return Object.entries(states).find(([, candidate]) => candidate === state)?.[0] || null;
+  }
+
+  s.getInterventionStateForTab = async function getInterventionStateForTab(tabId, epoch = getStorageGeneration()) {
+    if (!Number.isInteger(tabId)) return null;
+    const result = await s.storageGet(['activeSession', INTERVENTION_STATE_KEY, 'trackingEnabled']);
+    assertStorageEpoch(epoch);
+    if (result.trackingEnabled === false) return null;
+    if (!result.activeSession?.isActive) return null;
+    return stateForTab(
+      cloneInterventionStates(result[INTERVENTION_STATE_KEY]),
+      tabId,
+      result.activeSession.id,
+    );
+  };
+
+  s.handleInterventionTransition = async function handleInterventionTransition(message, sender) {
+    const tabId = Number.isInteger(sender?.tab?.id) ? sender.tab.id : message.tabId;
+    if (!Number.isInteger(tabId)) {
+      return { ok: false, error: 'Intervention transitions require a tab.' };
+    }
+
+    return s.enqueueSessionMutation(async () => {
+      const result = await s.storageGet([
+        'activeSession',
+        INTERVENTION_STATE_KEY,
+        'relatedDomainMarks',
+        COMPLETED_TRANSITION_KEY,
+        'trackingEnabled',
+      ]);
+      const session = result.activeSession;
+      const states = cloneInterventionStates(result[INTERVENTION_STATE_KEY]);
+      const completed = cloneInterventionStates(result[COMPLETED_TRANSITION_KEY]);
+      if (result.trackingEnabled === false) {
+        return { ok: false, error: 'Tracking is disabled.' };
+      }
+      const transition = message.transition;
+      const completedKey = transitionKey(message.sessionId, message.nonce, transition);
+      if (!session?.isActive && completed[completedKey]?.tabId === tabId) {
+        return { ok: true, transition, idempotent: true, closeTab: Boolean(completed[completedKey].closeTab) };
+      }
+      const state = stateForTab(states, tabId, message.sessionId, message.nonce);
+      if (!session?.isActive || !state || session.id !== message.sessionId || !stateOwnsTab(state, tabId)) {
+        return { ok: false, error: 'This intervention is stale or belongs to another tab.' };
+      }
+
+      const stateEntry = findStateEntry(states, state);
+      if (!stateEntry) return { ok: false, error: 'This intervention is no longer pending.' };
+
+      if (!['override', 'mark-related', 'end-session', 'close-tab'].includes(transition)) {
+        return { ok: false, error: 'Unsupported intervention transition.' };
+      }
+
+      const reflection = typeof message.reflection === 'string' ? message.reflection.trim().slice(0, 2000) : '';
+      if ((transition === 'override' || transition === 'mark-related') && !reflection) {
+        return { ok: false, error: 'A reflection is required to continue.' };
+      }
+
+      if (transition === 'end-session') {
+        const endedSession = await s.finalizeActiveSession(null, state.sessionId);
+        if (!endedSession) return { ok: false, error: 'The session has already ended.' };
+        const nextCompleted = rememberCompletedTransition(
+          completed,
+          completedKey,
+          tabId,
+          state.mode === 'fallback',
+        );
+        await s.storageSet({ [COMPLETED_TRANSITION_KEY]: nextCompleted });
+        return {
+          ok: true,
+          transition,
+          session: endedSession,
+          closeTab: state.mode === 'fallback',
+        };
+      }
+
+      if (transition === 'close-tab') {
+        try {
+          await s.removeTab(tabId);
+        } catch (error) {
+          return { ok: false, error: error.message || 'Unable to close the locked tab.' };
+        }
+        delete states[stateEntry];
+        await s.persistInterventionStates(states);
+        return { ok: true, transition, closeTab: true };
+      }
+
+      delete states[stateEntry];
+
+      ensureMetrics(session);
+      const originalUrl = state.originalUrl || null;
+      session.metrics.overrideCount = (session.metrics.overrideCount || 0) + 1;
+      session.events = s.sessionEvents(session);
+      session.events.push(minimizeSessionEvent({
+        timestamp: Date.now(),
+        actionType: 'OVERRIDE',
+        url: originalUrl,
+        hostname: s.extractDomain(originalUrl),
+        reflection: reflection || null,
+        source: 'intervention',
+      }, session.intent));
+
+      const values = { activeSession: session };
+      if (message.markRelated || transition === 'mark-related') {
+        const host = s.extractDomain(originalUrl);
+        if (host) {
+          const marks = { ...(result.relatedDomainMarks || s.relatedDomainMarks || {}) };
+          const previous = marks[host] || { count: 0, lastMarkedAt: 0 };
+          marks[host] = { count: (previous.count || 0) + 1, lastMarkedAt: Date.now() };
+          pruneOldestEntries(marks, 200, 'lastMarkedAt');
+          s.relatedDomainMarks = marks;
+          values.relatedDomainMarks = marks;
+        }
+      }
+
+      const domain = s.extractDomain(originalUrl);
+      if (domain) {
+        s.overrideCooldowns.set(domain, Date.now() + OVERRIDE_COOLDOWN_MS);
+        values.overrideCooldowns = Array.from(s.overrideCooldowns.entries());
+      }
+
+      await s.storageSet(values);
+      await s.persistInterventionStates(states);
+      s.currentSession = session;
+      return { ok: true, transition, session, state };
+    });
+  };
+
+  s.cloneInterventionStates = cloneInterventionStates;
+  s.stateOwnsTab = stateOwnsTab;
+  s.stateForTab = stateForTab;
+  s.findStateEntry = findStateEntry;
+}

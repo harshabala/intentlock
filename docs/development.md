@@ -113,7 +113,8 @@ The release ZIP is built from an explicit runtime allowlist with stable entry or
 ```
 IntentLock/
 ├── manifest.json                  # MV3 manifest
-├── background.js                  # Service worker — session, drift, intervention
+├── background.js                  # Service worker entry — wires worker/ and re-exports
+├── worker/                        # Worker seams: state, chrome, session, drift, messages
 ├── content.js                     # Injected into every page
 ├── page-tracker.js                # Dwell time + SPA detection (used by content.js)
 ├── intervention-overlay.js        # Shadow-DOM overlay (used by content.js)

@@ -358,7 +358,11 @@ test('javascript: and data: URLs are not trackable; https:// is', () => {
 });
 
 test('idle context-switch copy does not ask if the user is still aligned', async () => {
-  const source = await readFile(new URL('../background.js', import.meta.url), 'utf8');
+  const { readdir } = await import('node:fs/promises');
+  const names = (await readdir(new URL('../worker/', import.meta.url))).filter((name) => name.endsWith('.js'));
+  const parts = [await readFile(new URL('../background.js', import.meta.url), 'utf8')];
+  for (const name of names) parts.push(await readFile(new URL(`../worker/${name}`, import.meta.url), 'utf8'));
+  const source = parts.join('\n');
   assert.equal(source.includes('Are you still aligned?'), false);
   assert.match(source, /You switched context after being idle\./);
 });

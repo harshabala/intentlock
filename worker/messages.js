@@ -1,0 +1,189 @@
+import { clearDriftCache } from '../drift-cache.js';
+import { logError } from '../error-log.js';
+import { clearLlmBackoff } from '../llm-backoff.js';
+import { applyStorageCommand, isExtensionPage } from '../storage-authority.js';
+import { assertStorageEpoch, getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
+import {
+  COMPLETED_TRANSITION_KEY,
+  INTERVENTION_STATE_KEY,
+} from './constants.js';
+
+const HANDLED_MESSAGES = new Set([
+  'SESSION_STARTED', 'OVERRIDE_INTERVENTION', 'GET_SESSION',
+  'CONFIG_UPDATED', 'SESSION_CLEARED', 'DELETE_ALL_DATA', 'END_ACTIVE_SESSION', 'LOG_ERROR',
+  'CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION',
+  'TEST_INTERVENTION', 'REPORT_VIEWED', 'STORAGE_MUTATION', 'PAUSE_SESSION', 'CHECKIN_ANSWER',
+]);
+const CONTENT_MESSAGES = new Set(['CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION', 'LOG_ERROR', 'CHECKIN_ANSWER']);
+const MUTATION_MESSAGES = new Set([
+  'STORAGE_MUTATION', 'SESSION_STARTED', 'END_ACTIVE_SESSION', 'SESSION_CLEARED', 'OVERRIDE_INTERVENTION', 'PAUSE_SESSION',
+]);
+
+function replyOk(sendResponse, extra = {}) {
+  sendResponse({ status: 'ok', ...extra });
+}
+
+function replyError(sendResponse, error, fallback) {
+  sendResponse({ status: 'error', message: error?.message || fallback });
+}
+
+export function installMessages(s) {
+  const messageHandlers = {
+    STORAGE_MUTATION(message, _sender, sendResponse, epoch) {
+      applyStorageCommand(message.command, message.payload, epoch).then(
+        value => sendResponse({ status: 'ok', value }),
+        error => sendResponse({ status: 'error', message: error.message }),
+      );
+    },
+    SESSION_STARTED(message, _sender, sendResponse, epoch) {
+      s.handleSessionStart(message.session, epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to start the session.'),
+      );
+    },
+    OVERRIDE_INTERVENTION(message, _sender, sendResponse, epoch) {
+      s.handleOverride(message.sessionData, epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to apply the override.'),
+      );
+    },
+    GET_SESSION(_message, _sender, sendResponse, epoch) {
+      if (s.currentSession) {
+        sendResponse({ session: s.currentSession });
+        return;
+      }
+      chrome.storage.local.get(['activeSession'], (result) => {
+        if (epoch !== getStorageGeneration() || isStorageDeletionActive()) {
+          sendResponse({ status: 'error', session: null, message: 'Data changed while reading the session.' });
+          return;
+        }
+        sendResponse({ session: result.activeSession || null });
+      });
+    },
+    GET_INTERVENTION_STATE(message, sender, sendResponse, epoch) {
+      const requestedTabId = Number.isInteger(sender.tab?.id) ? sender.tab.id : message.tabId;
+      s.getInterventionStateForTab(requestedTabId, epoch).then((state) => {
+        assertStorageEpoch(epoch);
+        sendResponse({ ok: true, state });
+      }).catch((error) => {
+        sendResponse({ ok: false, error: error.message || 'Unable to read intervention state.' });
+      });
+    },
+    CONFIG_UPDATED(_message, _sender, sendResponse) {
+      s.reloadConfig()
+        .then(() => replyOk(sendResponse))
+        .catch((err) => {
+          console.error('CONFIG_UPDATED reload failed:', err);
+          sendResponse({ status: 'error', message: err?.message || 'reload failed' });
+        });
+    },
+    SESSION_CLEARED(_message, _sender, sendResponse) {
+      s.enqueueSessionMutation(async () => {
+        s.ungroupTabs();
+        s.currentSession = null;
+        clearDriftCache();
+        clearLlmBackoff();
+        s.overrideCooldowns.clear();
+        await s.storageRemove([
+          INTERVENTION_STATE_KEY,
+          'interventionState',
+          'overrideCooldowns',
+          COMPLETED_TRANSITION_KEY,
+          'sessionTabGroupId',
+        ]);
+        s.configPromise = null;
+        await s.loadConfig();
+        return { status: 'ok' };
+      }).then(sendResponse, () => {
+        sendResponse({ status: 'error', message: 'Unable to clear the completed session state.' });
+      });
+    },
+    END_ACTIVE_SESSION(message, _sender, sendResponse, epoch) {
+      s.endActiveSession(message.reflection, (endedSession, error) => {
+        sendResponse(error ? { status: 'error', message: error.message } : { status: 'ok', session: endedSession });
+      }, message.sessionId || null, epoch);
+    },
+    PAUSE_SESSION(message, _sender, sendResponse, epoch) {
+      s.handleSessionPause(message, epoch).then(
+        session => sendResponse({ status: 'ok', session }),
+        (error) => replyError(sendResponse, error, 'Unable to change the session timer.'),
+      );
+    },
+    REPORT_VIEWED(message, _sender, sendResponse) {
+      s.handleReportViewed(message.sessionId, sendResponse);
+    },
+    LOG_ERROR(message, _sender, sendResponse) {
+      logError(message.payload || {}).then(() => replyOk(sendResponse));
+    },
+    CONTENT_EVENT(message, sender, sendResponse) {
+      s.handleContentEvent(message.payload, sender.tab?.id);
+      replyOk(sendResponse);
+    },
+    CHECKIN_ANSWER(message, sender, sendResponse) {
+      s.checkins.answer(message, sender).then(sendResponse, (error) => {
+        sendResponse({ ok: false, error: error.message || 'Check-in answer failed.' });
+      });
+    },
+    INTERVENTION_TRANSITION(message, sender, sendResponse) {
+      s.handleInterventionTransition(message, sender).then(sendResponse, (error) => {
+        sendResponse({ ok: false, error: error.message || 'Intervention transition failed.' });
+      });
+    },
+    TEST_INTERVENTION(_message, _sender, sendResponse) {
+      chrome.storage.local.get(['activeSession', 'trackingEnabled'], (result) => {
+        if (result.trackingEnabled === false) {
+          sendResponse({ ok: false, error: 'Tracking is disabled.' });
+          return;
+        }
+        const session = result.activeSession;
+        if (!session?.isActive) {
+          sendResponse({ ok: false, error: 'Start a session first (Lock in on the new tab).' });
+          return;
+        }
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          const activeTab = tabs.find((tab) => tab.id && tab.url && s.isTrackableUrl(tab.url));
+          if (!activeTab) {
+            sendResponse({ ok: false, error: 'Open a website first, then try the lock.' });
+            return;
+          }
+          s.triggerIntervention('Test intervention — drift detection is working.', activeTab.id);
+          sendResponse({ ok: true });
+        });
+      });
+    },
+  };
+
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!message || typeof message !== 'object' || !HANDLED_MESSAGES.has(message.type)) {
+      return false;
+    }
+
+    const page = isExtensionPage(sender);
+    if ((sender?.id && sender.id !== chrome.runtime.id) || (!page && !(sender?.tab && CONTENT_MESSAGES.has(message.type)))) {
+      sendResponse({ status: 'error', message: 'This operation requires an extension page.' });
+      return false;
+    }
+    // Capture on receipt, before config reads or other callbacks. Page payloads
+    // carry their original epoch; classic content events are bound on receipt.
+    const epoch = message.epoch === undefined ? getStorageGeneration() : message.epoch;
+    if (MUTATION_MESSAGES.has(message.type) && !Number.isSafeInteger(message.epoch)) {
+      sendResponse({ status: 'error', message: 'A mutation epoch is required.' });
+      return false;
+    }
+
+    if (message.type === 'DELETE_ALL_DATA') {
+      s.handleSessionCleared(sendResponse);
+      return true;
+    }
+
+    const handler = messageHandlers[message.type];
+    s.authorityReady.then(() => {
+      assertStorageEpoch(epoch);
+      return s.loadConfig();
+    }).then(() => {
+      assertStorageEpoch(epoch);
+      handler?.(message, sender, sendResponse, epoch);
+    }).catch(error => sendResponse({ status: 'error', message: error.message }));
+    return true; // Keep channel open for async response
+  });
+}
