@@ -9,7 +9,7 @@ Ruling: "no file in the worker" means the entry and the modules extracted from i
 Verified: `npm run check` — 401 tests passed, 75 static checks passed, 0 failed. `npm run test:browser` twice — 15 passed and 2 failed each time. The 2 failures are the extension-page contrast audit (light and dark). The same two failed on the parent commit `b40f860` with the same contrast numbers, before this split. Worker journeys passed both times, including the check-in card across a service-worker restart and the one-minute budget lock.
 Not verified: I did not view a screen.
 Needs the owner: a screen recording of the three moments. Real keys for reflection. Chrome Web Store account. Held-out targets are still unmet: prompts 12/95 (12.6%), missed drifts 7/23 (30.4%). The contrast audit was already red; it is not part of this split.
-Commits: recorded in the following docs commit.
+Commits: `0e2ec004d80fed4e6ddd08923ac3c49785c6ae41`.
 Plan score: 8 to 8.
 
 ## 2026-11-23, Grok (Grok 4.7)
