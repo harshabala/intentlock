@@ -1,0 +1,841 @@
+{
+ "$description": "Every screen state in design/inventory.md: the frame name on the Screens page, the preview URL that renders the real page with fixture data (design/preview/serve.py + chrome-shim.js), the window size, the themes the surface supports and the source that draws it. Used by design/tools/render_previews.py and design/tools/build_full_fig.py.",
+ "screens": [
+  {
+   "id": "onboarding-1",
+   "name": "Screen / Onboarding / Declare intent",
+   "url": "/newtab.html?fx=first-run",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "onboarding.js:8"
+  },
+  {
+   "id": "onboarding-2",
+   "name": "Screen / Onboarding / Lock strength",
+   "url": "/newtab.html?fx=first-run&do=click:.onboarding-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "onboarding.js:31"
+  },
+  {
+   "id": "onboarding-2-saving",
+   "name": "Screen / Onboarding / Lock strength saving",
+   "url": "/newtab.html?fx=first-run&latency=-1&do=click:.onboarding-btn;click:.onboarding-lock-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "onboarding.js:101"
+  },
+  {
+   "id": "onboarding-2-error",
+   "name": "Screen / Onboarding / Lock strength error",
+   "url": "/newtab.html?fx=onboarding-error&do=click:.onboarding-btn;click:.onboarding-lock-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "onboarding.js:111"
+  },
+  {
+   "id": "onboarding-3",
+   "name": "Screen / Onboarding / Lock rehearsal",
+   "url": "/newtab.html?fx=first-run&do=click:.onboarding-btn;click:.onboarding-lock-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "onboarding.js:124"
+  },
+  {
+   "id": "new-session",
+   "name": "Screen / New tab",
+   "url": "/newtab.html?fx=idle",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark",
+    "auto"
+   ],
+   "source": "newtab.js:660",
+   "note": "'auto' is the default theme; on a light OS it renders the root (dark) field colours inside the white card. Captured as evidence for the design finding in README."
+  },
+  {
+   "id": "new-session-filled",
+   "name": "Screen / New tab / Filled",
+   "url": "/newtab.html?fx=idle&do=type:#intent-input=Draft the Q3 planning doc;type:#time-budget=45;focus:#time-budget",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:675"
+  },
+  {
+   "id": "new-session-intent-error",
+   "name": "Screen / New tab / Intent missing",
+   "url": "/newtab.html?fx=idle&do=click:#start-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:853"
+  },
+  {
+   "id": "new-session-budget-error",
+   "name": "Screen / New tab / Budget invalid",
+   "url": "/newtab.html?fx=idle&do=type:#intent-input=Draft the Q3 planning doc;type:#time-budget=90m;click:#start-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:860"
+  },
+  {
+   "id": "new-session-starting",
+   "name": "Screen / New tab / Starting",
+   "url": "/newtab.html?fx=idle&latency=-1&do=type:#intent-input=Draft the Q3 planning doc;click:#start-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:873"
+  },
+  {
+   "id": "new-session-start-error",
+   "name": "Screen / New tab / Start failed",
+   "url": "/newtab.html?fx=start-error&do=type:#intent-input=Draft the Q3 planning doc;click:#start-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:899"
+  },
+  {
+   "id": "shortcuts",
+   "name": "Screen / New tab / Keyboard shortcuts",
+   "url": "/newtab.html?fx=idle&do=click:.shortcuts-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:776"
+  },
+  {
+   "id": "active",
+   "name": "Screen / Check-in",
+   "url": "/newtab.html?fx=active",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:342",
+   "note": "The active-session view on the new tab (the brief's 'check-in' screen): intent, timer, pause and end."
+  },
+  {
+   "id": "active-nobudget",
+   "name": "Screen / Check-in / No budget",
+   "url": "/newtab.html?fx=active-nobudget",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:329"
+  },
+  {
+   "id": "active-paused",
+   "name": "Screen / Check-in / Paused",
+   "url": "/newtab.html?fx=paused",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:310"
+  },
+  {
+   "id": "active-exceeded",
+   "name": "Screen / Check-in / Budget exceeded",
+   "url": "/newtab.html?fx=exceeded",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:324"
+  },
+  {
+   "id": "active-try-error",
+   "name": "Screen / Check-in / Try the lock failed",
+   "url": "/newtab.html?fx=try-lock-error&do=click:.try-lock-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:371"
+  },
+  {
+   "id": "end-confirm",
+   "name": "Screen / Check-in / End session dialog",
+   "url": "/newtab.html?fx=active&do=click:.session-actions .complete-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:425"
+  },
+  {
+   "id": "report",
+   "name": "Screen / Session report",
+   "url": "/newtab.html?fx=report&report=last",
+   "size": [
+    1280,
+    1000
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:480"
+  },
+  {
+   "id": "popup-idle",
+   "name": "Screen / Popup / No session",
+   "url": "/popup.html?fx=idle",
+   "size": [
+    300,
+    260
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:192"
+  },
+  {
+   "id": "popup-last",
+   "name": "Screen / Popup / Last session",
+   "url": "/popup.html?fx=idle-history",
+   "size": [
+    300,
+    360
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:182"
+  },
+  {
+   "id": "popup-active",
+   "name": "Screen / Popup / Active",
+   "url": "/popup.html?fx=active",
+   "size": [
+    300,
+    380
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:224"
+  },
+  {
+   "id": "popup-paused",
+   "name": "Screen / Popup / Paused",
+   "url": "/popup.html?fx=paused",
+   "size": [
+    300,
+    380
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:233"
+  },
+  {
+   "id": "popup-exceeded",
+   "name": "Screen / Popup / Budget exceeded",
+   "url": "/popup.html?fx=exceeded",
+   "size": [
+    300,
+    380
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:246"
+  },
+  {
+   "id": "popup-backoff",
+   "name": "Screen / Popup / AI paused",
+   "url": "/popup.html?fx=backoff",
+   "size": [
+    300,
+    420
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:282"
+  },
+  {
+   "id": "popup-end-confirm",
+   "name": "Screen / Popup / End session dialog",
+   "url": "/popup.html?fx=active&do=click:.complete-btn",
+   "size": [
+    300,
+    380
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:102"
+  },
+  {
+   "id": "options",
+   "name": "Screen / Settings",
+   "url": "/options.html?fx=idle",
+   "size": [
+    1280,
+    2900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.html:10"
+  },
+  {
+   "id": "options-custom",
+   "name": "Screen / Settings / Custom provider",
+   "url": "/options.html?fx=custom-provider",
+   "size": [
+    1280,
+    1200
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.html:26",
+   "crop": "provider"
+  },
+  {
+   "id": "options-local",
+   "name": "Screen / Settings / Local provider",
+   "url": "/options.html?fx=local-provider",
+   "size": [
+    1280,
+    1000
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:112",
+   "crop": "provider"
+  },
+  {
+   "id": "options-advanced",
+   "name": "Screen / Settings / Advanced open",
+   "url": "/options.html?fx=idle&do=click:#provider-advanced-toggle",
+   "size": [
+    1280,
+    1100
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.html:58",
+   "crop": "provider"
+  },
+  {
+   "id": "options-key-error",
+   "name": "Screen / Settings / API key error",
+   "url": "/options.html?fx=idle&do=click:#save-provider-btn",
+   "size": [
+    1280,
+    1000
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:375",
+   "crop": "provider"
+  },
+  {
+   "id": "options-sites-error",
+   "name": "Screen / Settings / Site list error",
+   "url": "/options.html?fx=idle&do=type:#custom-block-domains=not a domain;click:#save-sites-btn",
+   "size": [
+    1280,
+    2900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:472",
+   "crop": "sites"
+  },
+  {
+   "id": "options-delete-armed",
+   "name": "Screen / Settings / Delete armed",
+   "url": "/options.html?fx=idle&do=click:#delete-data-btn",
+   "size": [
+    1280,
+    2900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:546",
+   "crop": "privacy"
+  },
+  {
+   "id": "history",
+   "name": "Screen / History",
+   "url": "/history.html?fx=history",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "history.js:98"
+  },
+  {
+   "id": "history-empty",
+   "name": "Screen / History / Empty",
+   "url": "/history.html?fx=idle",
+   "size": [
+    1280,
+    600
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "history.html:16"
+  },
+  {
+   "id": "history-no-match",
+   "name": "Screen / History / No match",
+   "url": "/history.html?fx=history&do=type:#history-search=zzz",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "history.js:103"
+  },
+  {
+   "id": "stats",
+   "name": "Screen / Stats",
+   "url": "/analytics.html?fx=history",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "analytics.js:57"
+  },
+  {
+   "id": "stats-empty",
+   "name": "Screen / Stats / Empty",
+   "url": "/analytics.html?fx=idle",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "analytics.js:52"
+  },
+  {
+   "id": "stats-error",
+   "name": "Screen / Stats / Error",
+   "url": "/analytics.html?fx=stats-error",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "analytics.js:37"
+  },
+  {
+   "id": "diagnostics",
+   "name": "Screen / Diagnostics",
+   "url": "/diagnostics.html?fx=errors",
+   "size": [
+    1280,
+    1100
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "diagnostics.js:50"
+  },
+  {
+   "id": "diagnostics-empty",
+   "name": "Screen / Diagnostics / Empty",
+   "url": "/diagnostics.html?fx=idle",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "diagnostics.html:41"
+  },
+  {
+   "id": "diagnostics-copied",
+   "name": "Screen / Diagnostics / Copied",
+   "url": "/diagnostics.html?fx=errors&do=class:#copy-log-btn=is-copied",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "diagnostics.js:107"
+  },
+  {
+   "id": "diagnostics-holding",
+   "name": "Screen / Diagnostics / Hold to clear",
+   "url": "/diagnostics.html?fx=errors&do=class:#clear-log-btn=is-holding;style:#clear-log-btn .hold-fill=display:flex|clip-path:inset(0 40% 0 0)",
+   "size": [
+    1280,
+    700
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "diagnostics.js:167",
+   "note": "Mid-hold: the fill is the clock (1.2 s, linear). Drawn at 60% held; with reduced motion the fill is hidden and a click clears."
+  },
+  {
+   "id": "lock",
+   "name": "Screen / Lock",
+   "url": "/design/preview/page.html?surface=lock&fx=drift",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention-overlay.js:513",
+   "note": "The in-page lock: a closed shadow root over the page. Always dark."
+  },
+  {
+   "id": "lock-budget",
+   "name": "Screen / Lock / Time budget",
+   "url": "/design/preview/page.html?surface=lock&fx=budget",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention-overlay.js:19"
+  },
+  {
+   "id": "lock-why-error",
+   "name": "Screen / Lock / Why missing",
+   "url": "/design/preview/page.html?surface=lock&fx=drift&do=click:.override-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention-overlay.js:582"
+  },
+  {
+   "id": "lock-busy",
+   "name": "Screen / Lock / Sending",
+   "url": "/design/preview/page.html?surface=lock&fx=drift&busy=1&do=type:#intentlock-reflection=Checking the embed for the doc;click:.override-btn",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention-overlay.js:410"
+  },
+  {
+   "id": "lock-end-confirm",
+   "name": "Screen / Lock / End session dialog",
+   "url": "/design/preview/page.html?surface=lock&fx=drift&do=click:.end-session-btn;wait:300",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention-overlay.js:700"
+  },
+  {
+   "id": "checkin-card",
+   "name": "Screen / Check-in card",
+   "url": "/design/preview/page.html?surface=checkin",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "checkin-prompt.js:101",
+   "note": "Non-blocking 'Still on task?' card, bottom right of any page. Always dark."
+  },
+  {
+   "id": "checkin-card-error",
+   "name": "Screen / Check-in card / Send failed",
+   "url": "/design/preview/page.html?surface=checkin&fail=Unable to send your answer.&do=click:#intentlock-checkin-yes",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "checkin-prompt.js:149"
+  },
+  {
+   "id": "fallback-lock",
+   "name": "Screen / Fallback lock",
+   "url": "/intervention.html?fx=drift",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.html:11",
+   "note": "Extension page shown when the content script cannot draw the lock. Always dark (body.intervention)."
+  },
+  {
+   "id": "fallback-budget",
+   "name": "Screen / Fallback lock / Time budget",
+   "url": "/intervention.html?fx=budget",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:222"
+  },
+  {
+   "id": "fallback-why-error",
+   "name": "Screen / Fallback lock / Why missing",
+   "url": "/intervention.html?fx=drift&do=click:#override-btn",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:388"
+  },
+  {
+   "id": "fallback-transition-error",
+   "name": "Screen / Fallback lock / Update failed",
+   "url": "/intervention.html?fx=drift-error&do=type:#reflection-input=Checking the embed for the doc;click:#override-btn",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:120"
+  },
+  {
+   "id": "fallback-end-confirm",
+   "name": "Screen / Fallback lock / End session dialog",
+   "url": "/intervention.html?fx=drift&do=click:#end-session-btn",
+   "size": [
+    1280,
+    900
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:289"
+  },
+  {
+   "id": "fallback-lookup-failed",
+   "name": "Screen / Fallback lock / Could not load",
+   "url": "/intervention.html?fx=lookup-failed",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:236"
+  },
+  {
+   "id": "fallback-expired",
+   "name": "Screen / Fallback lock / No longer active",
+   "url": "/intervention.html?fx=expired",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:244"
+  },
+  {
+   "id": "fallback-ended",
+   "name": "Screen / Fallback lock / Session ended",
+   "url": "/intervention.html?fx=ended-tab-open&do=click:#end-session-btn;click:.confirm-actions button:last-child;wait:300",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:357"
+  },
+  {
+   "id": "fallback-accepted",
+   "name": "Screen / Fallback lock / Override accepted",
+   "url": "/intervention.html?fx=override-ok&do=type:#reflection-input=Checking the embed for the doc;click:#override-btn;wait:300",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:405"
+  },
+  {
+   "id": "fallback-disabled",
+   "name": "Screen / Fallback lock / Lock disabled",
+   "url": "/intervention.html?fx=drift&do=msg:HIDE_INTERVENTION",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "dark"
+   ],
+   "source": "intervention.js:83"
+  }
+ ]
+}

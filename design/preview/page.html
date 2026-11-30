@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Synthetic page (design preview)</title>
+  <!-- A made-up web page that hosts the real content-script overlays for design previews.
+       ?surface=lock|checkin  &fx=drift|budget  &why=<check-in reason>  &busy=1 -->
+  <style>
+    body { margin: 0; font: 15px/1.5 Georgia, serif; background: #f4f1ea; color: #222; }
+    header { padding: 14px 32px; background: #c8402f; color: #fff; font: 600 18px system-ui, sans-serif; }
+    main { max-width: 720px; margin: 32px auto; padding: 0 24px; }
+    .video { aspect-ratio: 16 / 9; background: #333; display: grid; place-items: center; color: #bbb; font: 14px system-ui; }
+    h1 { font-size: 26px; margin: 18px 0 8px; }
+    .row { display: flex; gap: 12px; margin-top: 18px; }
+    .row div { flex: 1; height: 80px; background: #ddd6c8; }
+  </style>
+  <script>
+    // Keep a handle on the overlay's closed shadow root so the preview can click inside it.
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) { const s = attach.call(this, init); globalThis.__previewShadow = s; return s; };
+  </script>
+  <script src="/intervention-overlay.js"></script>
+  <script src="/checkin-prompt.js"></script>
+</head>
+<body>
+  <header>video.example</header>
+  <main>
+    <div class="video">synthetic video placeholder</div>
+    <h1>Ten minute compilation, part 4</h1>
+    <p>A synthetic page standing in for any site the lock or the check-in appears on.</p>
+    <div class="row"><div></div><div></div><div></div></div>
+  </main>
+  <script>
+    (() => {
+      const q = new URLSearchParams(location.search);
+      const surface = q.get('surface') || 'lock';
+      const never = new Promise(() => {});
+      const fail = q.get('fail');
+      const answer = () => (fail ? Promise.reject(new Error(fail)) : q.get('busy') ? never : Promise.resolve());
+      if (surface === 'checkin') {
+        const prompt = IntentLock.checkinPrompt.createCheckinPrompt({ onAnswer: answer });
+        prompt.show({ id: 'c-1', intent: 'Draft the Q3 planning doc',
+          why: q.get('why') || 'This page does not mention your task. Is it part of it?' });
+        return;
+      }
+      const overlay = IntentLock.interventionOverlay.createInterventionOverlay({
+        onOverride: answer, onEndSession: answer, onCloseTab: answer,
+      });
+      const reason = q.get('fx') === 'budget' ? 'Time budget exceeded.' : 'This looks like Short video during Deep Work.';
+      overlay.show({ reason, intent: 'Draft the Q3 planning doc', state: { sessionId: 's-1', nonce: 'n-1', reason } });
+    })();
+  </script>
+</body>
+</html>
