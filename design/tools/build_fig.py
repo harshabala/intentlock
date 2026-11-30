@@ -125,6 +125,17 @@ for (let pass = 0; pass < 3; pass++) for (const [name, tok] of Object.entries(T)
   if (d && l) { tok.note = `resolved from ${tok.$value}`; tok.$value = hex(d); tok.$extensions = { modes: { light: hex(l) } }; }
 }
 
+// ---------- var(--x) references in mode values (e.g. `:root.theme-light { --bg: var(--bg-white) }`) ----------
+function resolveRef(v, depth = 0) {
+  const m = typeof v === "string" && v.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/);
+  if (!m || depth > 5) return v;
+  return T[m[1]] ? resolveRef(T[m[1]].$value, depth + 1) : (m[2] ? resolveRef(m[2].trim(), depth + 1) : v);
+}
+for (const tok of Object.values(T)) {
+  const modes = tok.$extensions?.modes;
+  if (modes) for (const k of Object.keys(modes)) modes[k] = resolveRef(modes[k]);
+}
+
 // ---------- variables ----------
 const colorTokens = [], dimTokens = [], typeTokens = [], otherTokens = [];
 for (const [name, tok] of Object.entries(T)) {

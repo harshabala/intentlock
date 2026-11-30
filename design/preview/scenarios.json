@@ -158,6 +158,21 @@
    "source": "newtab.js:899"
   },
   {
+   "id": "storage-error",
+   "name": "Screen / New tab / Storage unavailable",
+   "url": "/newtab.html?fx=deleting",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "newtab.js:39",
+   "note": "Every extension page appends this alert when the storage client cannot start (data deletion in progress)."
+  },
+  {
    "id": "shortcuts",
    "name": "Screen / New tab / Keyboard shortcuts",
    "url": "/newtab.html?fx=idle&do=click:.shortcuts-btn",
@@ -173,7 +188,7 @@
   },
   {
    "id": "active",
-   "name": "Screen / Check-in",
+   "name": "Screen / Active session",
    "url": "/newtab.html?fx=active",
    "size": [
     1280,
@@ -184,11 +199,11 @@
     "dark"
    ],
    "source": "newtab.js:342",
-   "note": "The active-session view on the new tab (the brief's 'check-in' screen): intent, timer, pause and end."
+   "note": "The new tab during a session: intent, next step, timer, pause and end."
   },
   {
    "id": "active-nobudget",
-   "name": "Screen / Check-in / No budget",
+   "name": "Screen / Active session / No budget",
    "url": "/newtab.html?fx=active-nobudget",
    "size": [
     1280,
@@ -202,7 +217,7 @@
   },
   {
    "id": "active-paused",
-   "name": "Screen / Check-in / Paused",
+   "name": "Screen / Active session / Paused",
    "url": "/newtab.html?fx=paused",
    "size": [
     1280,
@@ -216,7 +231,7 @@
   },
   {
    "id": "active-exceeded",
-   "name": "Screen / Check-in / Budget exceeded",
+   "name": "Screen / Active session / Budget exceeded",
    "url": "/newtab.html?fx=exceeded",
    "size": [
     1280,
@@ -230,7 +245,7 @@
   },
   {
    "id": "active-try-error",
-   "name": "Screen / Check-in / Try the lock failed",
+   "name": "Screen / Active session / Try the lock failed",
    "url": "/newtab.html?fx=try-lock-error&do=click:.try-lock-btn",
    "size": [
     1280,
@@ -244,7 +259,7 @@
   },
   {
    "id": "end-confirm",
-   "name": "Screen / Check-in / End session dialog",
+   "name": "Screen / Active session / End session dialog",
    "url": "/newtab.html?fx=active&do=click:.session-actions .complete-btn",
    "size": [
     1280,
@@ -369,6 +384,20 @@
    "source": "popup.js:102"
   },
   {
+   "id": "popup-storage-error",
+   "name": "Screen / Popup / Storage unavailable",
+   "url": "/popup.html?fx=deleting",
+   "size": [
+    300,
+    200
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "popup.js:63"
+  },
+  {
    "id": "options",
    "name": "Screen / Settings",
    "url": "/options.html?fx=idle",
@@ -471,6 +500,36 @@
    ],
    "source": "options.js:546",
    "crop": "privacy"
+  },
+  {
+   "id": "options-deleting",
+   "name": "Screen / Settings / Deleting",
+   "url": "/options.html?fx=idle&latency=-1&do=click:#delete-data-btn;click:#delete-data-btn",
+   "size": [
+    1280,
+    2900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:561",
+   "crop": "privacy"
+  },
+  {
+   "id": "options-saved",
+   "name": "Screen / Settings / Saved",
+   "url": "/options.html?fx=idle&do=click:#save-sites-btn",
+   "size": [
+    1280,
+    2900
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "source": "options.js:478",
+   "crop": "sites"
   },
   {
    "id": "history",
@@ -614,6 +673,20 @@
    "note": "Mid-hold: the fill is the clock (1.2 s, linear). Drawn at 60% held; with reduced motion the fill is hidden and a click clears."
   },
   {
+   "id": "web-page",
+   "name": "Screen / Web page",
+   "url": "/design/preview/page.html?surface=none",
+   "size": [
+    1280,
+    800
+   ],
+   "themes": [
+    "light"
+   ],
+   "source": "design/preview/page.html:1",
+   "note": "Context only: a synthetic site the content scripts run on. Not an IntentLock surface; flows start and end here."
+  },
+  {
    "id": "lock",
    "name": "Screen / Lock",
    "url": "/design/preview/page.html?surface=lock&fx=drift",
@@ -681,7 +754,7 @@
   },
   {
    "id": "checkin-card",
-   "name": "Screen / Check-in card",
+   "name": "Screen / Check-in",
    "url": "/design/preview/page.html?surface=checkin",
    "size": [
     1280,
@@ -695,7 +768,7 @@
   },
   {
    "id": "checkin-card-error",
-   "name": "Screen / Check-in card / Send failed",
+   "name": "Screen / Check-in / Send failed",
    "url": "/design/preview/page.html?surface=checkin&fail=Unable to send your answer.&do=click:#intentlock-checkin-yes",
    "size": [
     1280,

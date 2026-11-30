@@ -54,6 +54,7 @@
     'onboarding-error': { local: { hasSeenOnboarding: false }, msg: { STORAGE_MUTATION: { status: 'error', message: 'Unable to persist the change.' } } },
     history: { local: { sessionHistory: history } },
     errors: { local: { errorLog: errors } },
+    deleting: { local: { privacyMutationState: { epoch: 1, deleting: true } } },
     'stats-error': { local: {}, lastErrorOnGet: 'Storage is unavailable.' },
     'custom-provider': { local: { llmProviderConfig: { providerId: 'custom', customLabel: 'Local test provider', apiStyle: 'openai',
       authType: 'bearer', model: 'test-model', baseUrl: 'http://localhost:8080/v1/chat/completions' } } },
