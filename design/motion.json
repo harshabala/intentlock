@@ -1,0 +1,75 @@
+{
+  "$description": "Motion tokens, every @keyframes (with steps and source) and reduced-motion handling.",
+  "keyframes": {
+    "fadeIn": [
+      {
+        "source": "intervention.css:7",
+        "steps": {
+          "from": "opacity: 0;",
+          "to": "opacity: 1;"
+        }
+      },
+      {
+        "source": "newtab.css:1371",
+        "steps": {
+          "from": "opacity: 0;",
+          "to": "opacity: 1;"
+        }
+      }
+    ],
+    "overlayEnter": [
+      {
+        "source": "intervention-overlay.js:100",
+        "steps": {
+          "from": "opacity: 0; transform: scale(0.98);",
+          "to": "opacity: 1; transform: scale(1);"
+        }
+      }
+    ],
+    "slideUpFade": [
+      {
+        "source": "intervention.css:12",
+        "steps": {
+          "from": "opacity: 0;",
+          "to": "opacity: 1;"
+        }
+      }
+    ]
+  },
+  "motion_tokens": {
+    "--hold-duration": {
+      "$extensions": {
+        "modes": {
+          "#clear-log-btn": "1200ms"
+        }
+      },
+      "$type": "duration",
+      "$value": "1200ms",
+      "source": "newtab.css:1542"
+    },
+    "--hold-ease": {
+      "$extensions": {
+        "modes": {
+          "#clear-log-btn": "cubic-bezier(0.23, 1, 0.32, 1)"
+        }
+      },
+      "$type": "cubicBezier",
+      "$value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "source": "newtab.css:1543"
+    }
+  },
+  "reduced_motion_sources": [
+    "checkin-prompt.js:68",
+    "diagnostics.js:140",
+    "intervention-overlay.js:283",
+    "intervention-overlay.js:362",
+    "intervention.css:80",
+    "legacy-extension-source/newtab.css:1239",
+    "legacy-extension-source/newtab.css:794",
+    "legacy-extension-source/newtab.js:14",
+    "legacy-extension-source/options.js:210",
+    "newtab.css:1789",
+    "newtab.js:47",
+    "options.js:300"
+  ]
+}
