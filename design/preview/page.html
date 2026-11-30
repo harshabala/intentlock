@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Synthetic page (design preview)</title>
   <!-- A made-up web page that hosts the real content-script overlays for design previews.
-       ?surface=lock|checkin  &fx=drift|budget  &why=<check-in reason>  &busy=1 -->
+       ?surface=lock|checkin|none  &fx=drift|budget  &why=<check-in reason>  &busy=1 -->
   <style>
     body { margin: 0; font: 15px/1.5 Georgia, serif; background: #f4f1ea; color: #222; }
     header { padding: 14px 32px; background: #c8402f; color: #fff; font: 600 18px system-ui, sans-serif; }
@@ -36,6 +36,7 @@
       const surface = q.get('surface') || 'lock';
       const never = new Promise(() => {});
       const fail = q.get('fail');
+      if (surface === 'none') return;
       const answer = () => (fail ? Promise.reject(new Error(fail)) : q.get('busy') ? never : Promise.resolve());
       if (surface === 'checkin') {
         const prompt = IntentLock.checkinPrompt.createCheckinPrompt({ onAnswer: answer });

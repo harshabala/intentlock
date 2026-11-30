@@ -1,7 +1,17 @@
-{"product": "IntentLock", "slug": "intentlock",
- "screens": [{"title": "New tab (current)", "path": "docs/design/screenshots/after-new-tab.png"}, {"title": "Check-in (current)", "path": "docs/design/screenshots/after-checkin.png"},
-             {"title": "Lock (current)", "path": "docs/design/screenshots/after-lock.png"}, {"title": "New tab (before redesign)", "path": "docs/design/screenshots/before-new-tab.png"},
-             {"title": "Direction A: terminal discipline", "path": "docs/design/screenshots/direction-a-terminal-discipline.png"},
-             {"title": "Direction B: warm obsidian", "path": "docs/design/screenshots/direction-b-warm-obsidian.png"},
-             {"title": "Direction C: the shutter", "path": "docs/design/screenshots/direction-c-the-shutter.png"}],
- "states": []}
+{
+ "product": "IntentLock",
+ "slug": "intentlock",
+ "screens": [],
+ "states": [],
+ "roles": {
+  "bg": "--bg",
+  "surface": "--surface",
+  "ink": "--fg",
+  "muted": "--muted",
+  "border": "--line",
+  "accent": "--fg",
+  "onAccent": "--bg",
+  "danger": "--error",
+  "success": "--success"
+ }
+}
