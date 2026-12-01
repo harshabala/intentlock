@@ -129,13 +129,20 @@ function box(name, o = {}) {
   if (o.wrap) { f.layoutWrap = "WRAP"; num(f, "counterAxisSpacing", o.gap || 0); }
   if (o.stroke) stroke(f, o.stroke === true ? "line" : o.stroke);
   if (o.radius !== false && (o.stroke || o.fill)) radius(f);
-  f.primaryAxisSizingMode = "AUTO";
-  f.counterAxisSizingMode = "AUTO";
-  if (o.w) { if (f.layoutMode === "VERTICAL") f.counterAxisSizingMode = "FIXED"; else f.primaryAxisSizingMode = "FIXED"; f.resize(o.w, Math.max(1, f.height)); }
-  if (o.h) { if (f.layoutMode === "VERTICAL") f.primaryAxisSizingMode = "FIXED"; else f.counterAxisSizingMode = "FIXED"; f.resize(f.width, o.h); }
+  const vertical = f.layoutMode === "VERTICAL";
+  if (o.w || o.h) f.resize(o.w || 100, o.h || 100);
+  const fixW = Boolean(o.w), fixH = Boolean(o.h);
+  f.primaryAxisSizingMode = (vertical ? fixH : fixW) ? "FIXED" : "AUTO";
+  f.counterAxisSizingMode = (vertical ? fixW : fixH) ? "FIXED" : "AUTO";
   if (o.minH) bind(f, "minHeight", o.minH);
   f.clipsContent = false;
   return f;
+}
+// OpenPencil 0.17: resize() turns both axes to FIXED, so the sizing modes are set again after it.
+function sizeTo(node, w, h, primary, counter) {
+  node.resize(w, h);
+  node.primaryAxisSizingMode = primary;
+  node.counterAxisSizingMode = counter;
 }
 function add(parent, ...kids) {
   for (const k of kids.flat()) {
@@ -226,7 +233,7 @@ B["Button"] = (c, v, s) => {
   Object.assign(c, {});
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "CENTER"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", pad[0]); num(c, "paddingRight", pad[1]); num(c, "paddingBottom", pad[2]); num(c, "paddingLeft", pad[3]);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(240, 44); bind(c, "minHeight", "size/control");
+  sizeTo(c, 240, 44, "FIXED", "AUTO"); bind(c, "minHeight", "size/control");
   radius(c);
   let fillName = null, lineName = "line", ink = "fg";
   if (primary) { fillName = hover ? "primary-hover" : "fg"; lineName = hover ? "primary-hover-line" : "fg"; ink = hover ? "fg-black" : "bg"; }
@@ -251,7 +258,7 @@ B["Link button"] = (c, v, s) => {
 };
 B["Icon button"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "CENTER"; c.counterAxisAlignItems = "CENTER";
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "FIXED"; c.resize(44, 44);
+  sizeTo(c, 44, 44, "FIXED", "FIXED");
   bind(c, "width", "size/control"); bind(c, "height", "size/control");
   c.fills = [paint(s === "Hover" ? "fg" : "bg")]; stroke(c); radius(c);
   add(c, text("?", { size: "type/md", style: "Medium", color: s === "Hover" ? "bg" : "fg", name: "Label" }));
@@ -265,7 +272,7 @@ B["Input"] = (c, v, s) => {
   const area = v === "Textarea";
   c.layoutMode = "HORIZONTAL"; c.counterAxisAlignItems = area ? "MIN" : "CENTER";
   num(c, "paddingTop", 12); num(c, "paddingBottom", 12); num(c, "paddingLeft", 16); num(c, "paddingRight", 16);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = area ? "FIXED" : "AUTO"; c.resize(320, area ? 100 : 44);
+  sizeTo(c, 320, area ? 100 : 44, "FIXED", area ? "FIXED" : "AUTO");
   c.fills = [paint("bg")]; stroke(c, s === "Error" ? "fg" : "line"); radius(c);
   const filled = s === "Filled" || s === "Error" && v === "Text" || s === "Disabled";
   const copy = INPUT_COPY[v];
@@ -280,7 +287,7 @@ B["Input"] = (c, v, s) => {
 B["Select"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.counterAxisAlignItems = "CENTER"; c.primaryAxisAlignItems = "SPACE_BETWEEN";
   num(c, "paddingTop", 12); num(c, "paddingBottom", 12); num(c, "paddingLeft", 16); num(c, "paddingRight", 14);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(320, 44);
+  sizeTo(c, 320, 44, "FIXED", "AUTO");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   add(c, grow(text("Deep Work", { lh: 1.5, name: "Value" })), chevron("down", 14));
   if (s === "Focus") ring(c);
@@ -289,7 +296,7 @@ B["Checkbox"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.counterAxisAlignItems = "CENTER"; num(c, "itemSpacing", 8);
   c.counterAxisSizingMode = "AUTO"; bind(c, "minHeight", "size/control"); c.fills = [];
   const boxN = box("Box", { dir: "HORIZONTAL", justify: "CENTER", align: "CENTER" });
-  boxN.primaryAxisSizingMode = "FIXED"; boxN.counterAxisSizingMode = "FIXED"; boxN.resize(18, 18);
+  sizeTo(boxN, 18, 18, "FIXED", "FIXED");
   bind(boxN, "width", "size/check"); bind(boxN, "height", "size/check");
   radius(boxN);
   if (s === "Checked") {
@@ -306,7 +313,7 @@ B["Checkbox"] = (c, v, s) => {
 B["Toggle"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.counterAxisAlignItems = "CENTER"; num(c, "itemSpacing", 16); c.fills = [];
   const hit = box("Hit area", { dir: "HORIZONTAL", justify: "CENTER", align: "CENTER" });
-  hit.primaryAxisSizingMode = "FIXED"; hit.counterAxisSizingMode = "FIXED"; hit.resize(44, 44);
+  sizeTo(hit, 44, 44, "FIXED", "FIXED");
   const track = figma.createFrame(); track.name = "Track"; track.resize(44, 24);
   const on = s === "On";
   track.fills = [paint(on ? "fg" : "bg")]; stroke(track, on ? "fg" : "line"); radius(track);
@@ -320,14 +327,14 @@ B["Toggle"] = (c, v, s) => {
 B["Segment"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "CENTER"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", 6); num(c, "paddingBottom", 6);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(72, 44); bind(c, "minHeight", "size/control");
+  sizeTo(c, 72, 44, "FIXED", "AUTO"); bind(c, "minHeight", "size/control");
   c.fills = s === "Selected" ? [paint("fg")] : []; radius(c);
   add(c, text("block", { size: "type/xs", style: "Medium", color: s === "Selected" ? "bg" : s === "Hover" ? "fg" : "muted", name: "Label" }));
   if (s === "Focus") ring(c);
 };
 B["Policy control"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; num(c, "paddingTop", 2); num(c, "paddingBottom", 2); num(c, "paddingLeft", 2); num(c, "paddingRight", 2);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(220, 48); bind(c, "width", "width/policy");
+  sizeTo(c, 220, 48, "FIXED", "AUTO"); bind(c, "width", "width/policy");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   for (const opt of ["block", "warn", "allow"]) {
     const seg = inst("Segment", { State: opt === s.toLowerCase() ? "Selected" : "Default" }, { Label: opt }, `Segment / ${opt}`);
@@ -336,7 +343,7 @@ B["Policy control"] = (c, v, s) => {
 };
 B["Theme switch"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; num(c, "paddingTop", 2); num(c, "paddingBottom", 2); num(c, "paddingLeft", 2); num(c, "paddingRight", 2); num(c, "itemSpacing", 2);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(490, 48);
+  sizeTo(c, 490, 48, "FIXED", "AUTO");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   for (const opt of ["Auto", "Dark", "Light"]) {
     const on = opt === s;
@@ -350,7 +357,7 @@ const CATEGORY_DEFAULT = "Social Media";
 B["Category row"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "SPACE_BETWEEN"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", 12); num(c, "paddingBottom", 12); num(c, "paddingLeft", 16); num(c, "paddingRight", 16); num(c, "itemSpacing", 16);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(490, 72);
+  sizeTo(c, 490, 72, "FIXED", "AUTO");
   c.fills = [paint("bg")]; stroke(c, s === "Hover" ? "fg" : "line"); radius(c);
   add(c, text(CATEGORY_DEFAULT, { style: "Medium", name: "Label" }), inst("Policy control", { State: "Block" }, {}, "Policy control"));
 };
@@ -366,7 +373,7 @@ B["Filter chip"] = (c, v, s) => {
 B["Disclosure"] = (c, v, s) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "SPACE_BETWEEN"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", 10); num(c, "paddingBottom", 10); num(c, "paddingLeft", 14); num(c, "paddingRight", 14);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(320, 44); bind(c, "minHeight", "size/control");
+  sizeTo(c, 320, 44, "FIXED", "AUTO"); bind(c, "minHeight", "size/control");
   c.fills = [paint("bg")]; stroke(c, s === "Hover" ? "fg" : "line"); radius(c);
   add(c, text("Advanced", { style: "Medium", name: "Label" }), chevron(s === "Expanded" ? "up" : "down", 12));
   if (s === "Focus") ring(c);
@@ -376,14 +383,21 @@ function hatchVector(w, h, colourName) {
   const v = figma.createVector();
   v.name = "Hatch lines";
   let d = "";
-  for (let k = 1; 12 * k - 0.6 * w < h + 12; k++) d += `M 0 ${12 * k} L ${w} ${12 * k - 0.6 * w} `;
+  // Lines y = 12k - 0.6x, clipped to the box so the vector's bounds stay the box.
+  for (let k = 1; 12 * k - 0.6 * w < h; k++) {
+    const y0 = 12 * k;
+    const x0 = y0 > h ? (y0 - h) / 0.6 : 0, x1 = Math.min(w, y0 / 0.6);
+    if (x1 <= x0) continue;
+    const r = (n) => Math.round(n * 100) / 100;
+    d += `M ${r(x0)} ${r(y0 - 0.6 * x0)} L ${r(x1)} ${r(y0 - 0.6 * x1)} `;
+  }
   v.vectorPaths = [{ windingRule: "NONZERO", data: d.trim() }];
   v.strokes = [paint(colourName)]; v.strokeWeight = 1; v.fills = [];
   return v;
 }
 B["Hatch"] = (c, v) => {
-  c.layoutMode = "NONE"; c.resize(960, 960); c.fills = []; c.clipsContent = true;
-  const lines = hatchVector(960, 960, v === "Dark" ? "hatch-on-dark" : "hatch-on-light");
+  c.layoutMode = "NONE"; c.resize(560, 960); c.fills = []; c.clipsContent = true;
+  const lines = hatchVector(560, 960, v === "Dark" ? "hatch-on-dark" : "hatch-on-light");
   c.appendChild(lines); lines.x = 0; lines.y = 0;
 };
 function addHatch(frameNode, variant) {
@@ -404,7 +418,7 @@ const CARD = {
 B["Card"] = (c, v) => {
   const k = CARD[v];
   c.layoutMode = "VERTICAL"; num(c, "paddingTop", k.pad[0]); num(c, "paddingRight", k.pad[1]); num(c, "paddingBottom", k.pad[2]); num(c, "paddingLeft", k.pad[3]);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(k.w, 120);
+  sizeTo(c, k.w, 120, "AUTO", "FIXED");
   if (v === "Lock container" || v === "Lock panel") bind(c, "width", "width/card");
   if (v === "Section") { /* fills the 540 options column */ }
   if (v === "Popup") bind(c, "width", "width/popup");
@@ -415,12 +429,13 @@ B["Card"] = (c, v) => {
   slot.name = "Content";
   slot.layoutMode = "VERTICAL"; num(slot, "itemSpacing", k.gap); slot.fills = [];
   slot.layoutSizingHorizontal = "FILL";
+  slot.layoutSizingVertical = "HUG";
   if (k.mode) c.setExplicitVariableModeForCollection(colour, MODE[k.mode]);
 };
 B["Header"] = (c, v) => {
   const left = v === "Left" || v === "Section title", popup = v === "Popup", section = v === "Section title";
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = left ? "MIN" : "CENTER"; num(c, "itemSpacing", section ? 8 : 8);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(popup ? 268 : section ? 490 : 430, 60); c.fills = [];
+  sizeTo(c, popup ? 268 : section ? 490 : 430, 60, "AUTO", "FIXED"); c.fills = [];
   const title = text(section ? "AI provider (optional)" : popup ? "IntentLock" : left ? "You are drifting from your intent." : "What are you trying to achieve?",
     { serif: true, size: section || popup ? "type/lg" : "type/xl", lh: left && !section ? 1.35 : 1.6, align: left ? "LEFT" : "CENTER", name: "Title" });
   title._wrapText = true;
@@ -442,7 +457,7 @@ B["Intent quote"] = (c, v) => {
   const q = QUOTE[v];
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = q.align === "CENTER" ? "CENTER" : "MIN";
   if (q.pad) for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, q.pad);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(q.w, 40);
+  sizeTo(c, q.w, 40, "AUTO", "FIXED");
   c.fills = q.boxed ? [paint("bg")] : []; if (q.boxed) { stroke(c); radius(c); }
   if (q.hatch) addHatch(c, q.hatch);
   add(c, para("Draft the Q3 planning doc", { serif: true, italic: q.italic, size: q.size, lh: q.lh, align: q.align, name: "Intent" }));
@@ -452,7 +467,7 @@ B["Session timer"] = (c, v, s) => {
   const ex = s === "Exceeded";
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = "CENTER"; num(c, "itemSpacing", 8);
   num(c, "paddingTop", 16); num(c, "paddingBottom", 16); if (ex) { num(c, "paddingLeft", 16); num(c, "paddingRight", 16); }
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(430, 100); c.fills = [];
+  sizeTo(c, 430, 100, "AUTO", "FIXED"); c.fills = [];
   if (ex) { stroke(c, "fg"); radius(c); }
   add(c, text(TIMER[s][0], { style: ex ? "Bold" : "Medium", color: ex ? "fg" : "muted", name: "Label" }),
     text(TIMER[s][1], { size: "type/timer", style: ex ? "Medium" : "Regular", lh: 1.25, name: "Time" }));
@@ -460,21 +475,21 @@ B["Session timer"] = (c, v, s) => {
 const TIMELINE = { Remaining: "27 min remaining", Elapsed: "18 min elapsed", Paused: "Paused · 29 min remaining", Exceeded: "Budget exceeded by 7 min" };
 B["Time line"] = (c, v, s) => {
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = "CENTER";
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(268, 20); c.fills = [];
+  sizeTo(c, 268, 20, "AUTO", "FIXED"); c.fills = [];
   add(c, text(TIMELINE[s], { style: s === "Exceeded" ? "Bold" : "Medium", color: s === "Exceeded" ? "fg" : "muted", name: "Text" }));
 };
 B["Stat"] = (c, v, s) => {
   if (v === "Row") {
     c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "SPACE_BETWEEN"; c.counterAxisAlignItems = "CENTER";
     num(c, "paddingTop", 10); num(c, "paddingBottom", 10);
-    c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(388, 40); c.fills = [];
+    sizeTo(c, 388, 40, "FIXED", "AUTO"); c.fills = [];
     add(c, text("Duration", { color: "muted", name: "Label" }), text("62 min", { style: "SemiBold", name: "Value" }));
     return;
   }
   const scored = s === "Scored";
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = "CENTER"; num(c, "itemSpacing", 4);
   num(c, "paddingTop", 16); num(c, "paddingBottom", 16); num(c, "paddingLeft", 20); num(c, "paddingRight", 20);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(430, 100);
+  sizeTo(c, 430, 100, "AUTO", "FIXED");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   add(c, text(scored ? "64%" : "—", { size: "type/hero", style: "SemiBold", lh: 1.2, name: "Value" }),
     text("On-intent", { color: "muted", name: "Label" }), spacer(4),
@@ -484,14 +499,14 @@ B["Stat"] = (c, v, s) => {
 B["Glance row"] = (c) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "SPACE_BETWEEN"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", 6); num(c, "paddingBottom", 6);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(540, 32); c.fills = [];
+  sizeTo(c, 540, 32, "FIXED", "AUTO"); c.fills = [];
   c.strokes = [paint("line")]; c.strokeTopWeight = 0; c.strokeLeftWeight = 0; c.strokeRightWeight = 0; c.strokeBottomWeight = 1; c.dashPattern = [3, 3];
   add(c, text("Sessions", { color: "muted", name: "Label" }), text("3", { style: "SemiBold", name: "Value" }));
 };
 B["History card"] = (c) => {
   c.layoutMode = "VERTICAL"; num(c, "itemSpacing", 8);
   for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, 24);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(540, 100);
+  sizeTo(c, 540, 100, "AUTO", "FIXED");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   add(c, para("Draft the Q3 planning doc", { serif: true, size: "type/lg", lh: 1.5, name: "Intent" }),
     para("Nov 30, 2026 · 62 min · 64% on-intent · 3 drifts · 12 min over", { color: "muted", name: "Meta" }));
@@ -499,7 +514,7 @@ B["History card"] = (c) => {
 B["Diagnostics entry"] = (c, v) => {
   c.layoutMode = "VERTICAL"; num(c, "itemSpacing", 8);
   for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, 16);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(490, 100);
+  sizeTo(c, 490, 100, "AUTO", "FIXED");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   add(c, para("11/30/2026, 9:12:57 PM · api · drift_check", { size: "type/xs", style: "Medium", color: "muted", name: "Meta" }),
     para("Provider returned 429: rate limited. Local rules still apply.", { style: "Medium", lh: 1.5, name: "Message" }));
@@ -518,9 +533,11 @@ B["Hold-to-clear button"] = (c, v, s) => {
   c.findOne((n) => n.name === "Label").characters = "Clear log";
   if (s === "Holding") {
     const f = figma.createFrame(); f.name = "Hold fill"; f.fills = [paint("fg")]; f.clipsContent = true;
-    absolute(c, f, 0, 0, { horizontal: "MIN", vertical: "STRETCH" }); f.resize(c.width * 0.6, c.height);
-    const l = text("Clear log", { style: "Medium", color: "bg", name: "Fill label" });
-    f.appendChild(l); l.x = (c.width - l.width) / 2; l.y = (c.height - l.height) / 2;
+    absolute(c, f, 0, 0, { horizontal: "MIN", vertical: "STRETCH" }); f.resize(144, 44);
+    const inner = box("Fill content", { dir: "HORIZONTAL", justify: "CENTER", align: "CENTER" });
+    sizeTo(inner, 240, 44, "FIXED", "FIXED");
+    add(inner, text("Clear log", { style: "Medium", color: "bg", name: "Fill label" }));
+    f.appendChild(inner); inner.x = 0; inner.y = 0;
   }
   if (s === "Disabled") c.opacity = 0.4;
 };
@@ -528,7 +545,7 @@ B["Confirm dialog"] = (c, v, s) => {
   const lock = v === "Lock", stacked = s === "Stacked";
   c.layoutMode = "VERTICAL";
   for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, 24);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(stacked ? 270 : 380, 100);
+  sizeTo(c, stacked ? 270 : 380, 100, "AUTO", "FIXED");
   if (!stacked) bind(c, "width", "width/dialog");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   const actions = box("Actions", { dir: stacked ? "VERTICAL" : "HORIZONTAL", gap: 12 });
@@ -557,7 +574,7 @@ B["Key cap"] = (c) => {
 B["Shortcut row"] = (c) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "SPACE_BETWEEN"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingTop", 12); num(c, "paddingBottom", 12);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(370, 48); c.fills = [];
+  sizeTo(c, 370, 48, "FIXED", "AUTO"); c.fills = [];
   c.strokes = [paint("line")]; c.strokeTopWeight = 0; c.strokeLeftWeight = 0; c.strokeRightWeight = 0; c.strokeBottomWeight = 1;
   const keys = box("Keys", { dir: "HORIZONTAL", gap: 4 });
   add(keys, inst("Key cap", {}, { Key: "⌘" }, "Key 1"), inst("Key cap", {}, { Key: "Shift" }, "Key 2"), inst("Key cap", {}, { Key: "L" }, "Key 3"));
@@ -566,7 +583,7 @@ B["Shortcut row"] = (c) => {
 B["Shortcuts dialog"] = (c) => {
   c.layoutMode = "VERTICAL";
   for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, 24);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(420, 100); bind(c, "width", "width/shortcuts");
+  sizeTo(c, 420, 100, "AUTO", "FIXED"); bind(c, "width", "width/shortcuts");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   add(c, text("Keyboard shortcuts", { serif: true, size: "type/lg", lh: 1.35, name: "Title" }), spacer(16));
   const rows = [[["⌘", "Shift", "L"], "Start/End session"], [["Tab"], "Navigate form fields"], [["Enter"], "Submit form"], [["Esc"], "Close modal"]];
@@ -584,7 +601,7 @@ const STATUS = {
   Hint: ["Write why to continue.", "muted", "Regular"], Alert: ["Write why, or close this tab.", "fg", "Regular"], "Muted note": ["AI check paused (~4 min). Local lock still active.", "muted", "Regular"],
 };
 B["Status text"] = (c, v) => {
-  c.layoutMode = "VERTICAL"; c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(430, 20); c.fills = [];
+  c.layoutMode = "VERTICAL"; sizeTo(c, 430, 20, "AUTO", "FIXED"); c.fills = [];
   const [copy, ink, style] = STATUS[v];
   add(c, para(copy, { color: ink, style, lh: v === "Hint" || v === "Field error" ? 1.4 : 1.6, name: "Text" }));
 };
@@ -594,12 +611,12 @@ const EMPTY = {
 };
 B["Empty state"] = (c, v) => {
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = "CENTER"; num(c, "itemSpacing", 4);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(v === "Popup" ? 268 : 490, 20); c.fills = [];
+  sizeTo(c, v === "Popup" ? 268 : 490, 20, "AUTO", "FIXED"); c.fills = [];
   EMPTY[v].forEach((line, i) => add(c, para(line, { color: "muted", align: "CENTER", name: i ? "Detail" : "Title" })));
 };
 B["Popup footer"] = (c) => {
   c.layoutMode = "HORIZONTAL"; c.primaryAxisAlignItems = "CENTER"; num(c, "paddingTop", 14); num(c, "itemSpacing", 10);
-  c.primaryAxisSizingMode = "FIXED"; c.counterAxisSizingMode = "AUTO"; c.resize(268, 58); c.fills = [];
+  sizeTo(c, 268, 58, "FIXED", "AUTO"); c.fills = [];
   c.strokes = [paint("line")]; c.strokeTopWeight = 1; c.strokeLeftWeight = 0; c.strokeRightWeight = 0; c.strokeBottomWeight = 0;
   add(c, inst("Link button", { Variant: "Muted", State: "Default" }, { Label: "Settings" }, "Link / Settings"));
 };
@@ -607,7 +624,8 @@ B["Check-in button"] = (c, v, s) => {
   const link = v === "Link", primary = v === "Primary", hover = s === "Hover";
   c.layoutMode = "HORIZONTAL"; c.counterAxisAlignItems = "CENTER";
   num(c, "paddingLeft", link ? 4 : 12); num(c, "paddingRight", link ? 4 : 12);
-  c.primaryAxisSizingMode = link ? "AUTO" : "FIXED"; c.counterAxisSizingMode = "AUTO"; if (!link) c.resize(326, 44);
+  if (!link) c.resize(326, 44);
+  c.primaryAxisSizingMode = link ? "AUTO" : "FIXED"; c.counterAxisSizingMode = "AUTO";
   c.minHeight = link ? 32 : 44; if (!link) bind(c, "minHeight", "size/control");
   c.fills = primary || hover ? [paint("fg")] : []; if (!link) stroke(c); radius(c);
   const label = primary ? "Yes, this is for my task" : link ? "Close this tab" : "Just a quick check (5 minutes)";
@@ -619,7 +637,7 @@ B["Check-in button"] = (c, v, s) => {
 B["Check-in card"] = (c, v, s) => {
   c.layoutMode = "VERTICAL";
   for (const k of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]) num(c, k, 16);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(360, 100); bind(c, "width", "width/checkin");
+  sizeTo(c, 360, 100, "AUTO", "FIXED"); bind(c, "width", "width/checkin");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   c.effects = [{ type: "DROP_SHADOW", color: { r: 0, g: 0, b: 0, a: 0.35 }, offset: { x: 0, y: 8 }, radius: 24, spread: 0, visible: true, blendMode: "NORMAL" }];
   try { c.setBoundVariable && figma.variables.setBoundVariableForEffect && (c.effects = [figma.variables.setBoundVariableForEffect(c.effects[0], "color", V["card-shadow"])]); } catch (_) {}
@@ -631,7 +649,7 @@ B["Check-in card"] = (c, v, s) => {
     fill(inst("Check-in button", { Variant: "Option", State: busy }, { Label: "I drifted, go back" }, "Check-in / I drifted")),
     inst("Check-in button", { Variant: "Link", State: busy }, { Label: "Close this tab" }, "Check-in / Close this tab"));
   const input = box("Reason input", { dir: "HORIZONTAL", align: "CENTER", pad: [0, 10, 0, 10], fill: "bg", stroke: true });
-  input.counterAxisSizingMode = "FIXED"; input.resize(328, 36);
+  sizeTo(input, 328, 36, "AUTO", "FIXED");
   add(input, text("Optional: why it is for your task", { color: "muted", name: "Placeholder" }));
   add(c, text("Still on task?", { serif: true, size: "type/lg", lh: 1.35, name: "Title" }), spacer(8),
     para("Your intent: Draft the Q3 planning doc", { serif: true, size: "type/md", name: "Intent" }), spacer(8),
@@ -642,7 +660,7 @@ B["Check-in card"] = (c, v, s) => {
 };
 B["Lock rehearsal"] = (c) => {
   c.layoutMode = "VERTICAL"; num(c, "paddingTop", 16); num(c, "paddingBottom", 16); num(c, "paddingLeft", 24); num(c, "paddingRight", 24); num(c, "itemSpacing", 12);
-  c.primaryAxisSizingMode = "AUTO"; c.counterAxisSizingMode = "FIXED"; c.resize(430, 100);
+  sizeTo(c, 430, 100, "AUTO", "FIXED");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   addHatch(c, "Dark");
   add(c, para("You are drifting from your intent.", { serif: true, size: "type/xl", lh: 1.35, name: "Title" }), spacer(4),
@@ -697,8 +715,11 @@ function setProp(instance, prop, value) {
   let defs = instance.componentProperties;
   if (!defs || !Object.keys(defs).length) defs = (main.parent?.type === "COMPONENT_SET" ? main.parent : main).componentPropertyDefinitions;
   const key = Object.keys(defs).find((k) => k === prop || k.startsWith(`${prop}#`));
-  if (!key) throw new Error(`no property ${prop} on ${main.parent?.name || main.name}`);
-  instance.setProperties({ [key]: value });
+  if (key) { instance.setProperties({ [key]: value }); return; }
+  const nodeName = prop === "Details" ? "Details text" : prop;
+  const t = instance.findOne((n) => n.type === "TEXT" && n.name === nodeName);
+  if (!t || typeof value !== "string") throw new Error(`no property or text ${prop} on ${instance.name}`);
+  t.characters = value;
 }
 function inst(set, props = {}, texts = {}, name) {
   const i = variantOf(set, props).createInstance();
@@ -717,6 +738,26 @@ function ink(instance, colourName, nodeName = "Value") {
   return instance;
 }
 const MAP = { components: {}, screens: {}, flows: [] };
+// Auto-layout sizes settle only after the whole tree exists, so pages are stacked in a final pass (flushRows).
+const ROWS = new Map();
+function newRow(pg, gap) {
+  const r = { items: [], gap };
+  if (!ROWS.has(pg)) ROWS.set(pg, []);
+  ROWS.get(pg).push(r);
+  return (node, dy = 0, anchor = null) => { r.items.push([node, dy, anchor]); return node; };
+}
+function flushRows() {
+  for (const rows of ROWS.values()) {
+    let y = 0;
+    for (const r of rows) {
+      for (const [n, dy, a] of r.items) if (!a) n.y = y + dy;
+      for (const [n, dy, a] of r.items) if (a) n.y = a.y + a.height + dy;
+      let h = 0;
+      for (const [n] of r.items) h = Math.max(h, n.y + n.height - y);
+      y += h + r.gap;
+    }
+  }
+}
 let cy = 0;
 const DOC_INK = "fg-black", DOC_MUTED = "muted-black";
 function docText(chars, size = 12, ink = DOC_INK, style = "Regular") {
@@ -744,17 +785,28 @@ for (const name of ORDER) {
   const set = figma.combineAsVariants(comps, compPage);
   set.name = name;
   set.description = `${name} · source ${SRC[name].join(", ")}`;
-  set.layoutMode = "HORIZONTAL"; set.layoutWrap = "WRAP";
-  set.itemSpacing = 32; set.counterAxisSpacing = 32;
-  set.paddingTop = set.paddingBottom = set.paddingLeft = set.paddingRight = 32;
-  set.primaryAxisSizingMode = "FIXED"; set.counterAxisSizingMode = "AUTO";
-  set.resize(name === "Card" || name === "Hatch" ? 2600 : 1800, 100);
-  set.counterAxisAlignItems = "MIN";
+  // A grid by hand: one line per Variant, one column per State. (Wrapped auto layout reports a stale height in 0.17.)
+  set.layoutMode = "NONE";
+  let gy = 32, gw = 0, k = 0, gx = 32, rh = 0;
+  const oneLine = INV[name].every((r) => r.states[0] === "—"); // variant-only sets read best side by side
+  for (const row of INV[name]) {
+    if (!oneLine || k === 0) { gx = 32; rh = 0; }
+    for (const _ of (row.states[0] === "—" ? ["Default"] : row.states)) {
+      const c = comps[k++];
+      c.x = gx; c.y = gy; gx += c.width + 40; rh = Math.max(rh, c.height);
+    }
+    gw = Math.max(gw, gx);
+    if (!oneLine) gy += rh + 40;
+  }
+  if (oneLine) gy += rh + 40;
+  set.resize(Math.max(gw - 8, 200), gy - 8);
   set.fills = [paint("bg")];
   set.setExplicitVariableModeForCollection(colour, MODE.light);
   for (const [prop, nodeName] of TEXT_PROPS[name] || []) {
-    const first = set.children.map((c) => c.findOne((n) => n.type === "TEXT" && n.name === nodeName)).find(Boolean);
-    if (!first) continue;
+    const own = set.children.flatMap((c) => c.findAll((n) => n.type === "TEXT" && n.name === nodeName && !insideInstance(n, c)));
+    const first = own[0];
+    // A text property shows its one default in every variant, so only texts that already agree become properties.
+    if (!first || own.some((t) => t.characters !== first.characters)) continue;
     const key = set.addComponentProperty(prop, "TEXT", first.characters);
     for (const c of set.children) for (const t of c.findAll((n) => n.type === "TEXT" && n.name === nodeName)) {
       if (insideInstance(t, c)) continue;
@@ -766,9 +818,10 @@ for (const name of ORDER) {
     for (const c of set.children) for (const n of c.findAll((x) => x.name === nodeName)) n.componentPropertyReferences = { ...(n.componentPropertyReferences || {}), visible: key };
   }
   SETS[name] = set;
-  const title = docText(name, 28, DOC_INK, "SemiBold"); compPage.appendChild(title); title.x = 0; title.y = cy;
-  const desc = docText(set.description, 13, DOC_MUTED); compPage.appendChild(desc); desc.x = 0; desc.y = cy + 44;
-  set.x = 0; set.y = cy + 80;
+  const R = newRow(compPage, 140);
+  const title = R(docText(name, 28, DOC_INK, "SemiBold")); compPage.appendChild(title); title.x = 0;
+  const desc = R(docText(set.description, 13, DOC_MUTED), 44); compPage.appendChild(desc); desc.x = 0;
+  set.x = 0; R(set, 80);
   cy += 80 + set.height + 120;
   MAP.components[name] = { id: set.id, page: "Components", variants: set.children.length, source: SRC[name] };
 }
@@ -779,15 +832,19 @@ const LOCK_ONLY = new Set(["Check-in button", "Check-in card", "Lock rehearsal"]
 let sy = 0, stateCount = 0;
 for (const name of ORDER) {
   const rows = INV[name];
-  const label = docText(name, 24, DOC_INK, "SemiBold"); statesPage.appendChild(label); label.x = 0; label.y = sy;
-  const src = docText(SRC[name].join("\n"), 12, DOC_MUTED); statesPage.appendChild(src); src.x = 0; src.y = sy + 40; src.resize(320, src.height); src.textAutoResize = "HEIGHT";
+  const R = newRow(statesPage, 160);
+  const label = R(docText(name, 24, DOC_INK, "SemiBold"), 30); statesPage.appendChild(label); label.x = 0;
+  const src = R(docText(SRC[name].join("\n"), 12, DOC_MUTED), 70); statesPage.appendChild(src); src.x = 0; src.resize(320, src.height); src.textAutoResize = "HEIGHT";
   const modes = LOCK_ONLY.has(name) ? [["Lock", MODE.lock]] : [["Light", MODE.light], ["Dark", MODE.dark]];
-  let x = 380, rowH = 0;
+  const pair = box(`${name} / States`, { dir: "HORIZONTAL", gap: 60, align: "MIN" });
+  statesPage.appendChild(pair); pair.x = 380; R(pair, 0);
   for (const [modeName, modeId] of modes) {
-    const strip = box(`${name} / ${modeName}`, { dir: "HORIZONTAL", gap: 32, pad: [24, 24, 24, 24], fill: "bg", wrap: true, align: "MIN" });
-    strip.primaryAxisSizingMode = "FIXED"; strip.resize(name === "Card" || name === "Hatch" ? 3000 : modes.length === 1 ? 2400 : 1500, 100);
+    const strip = box(`${name} / ${modeName}`, { gap: 32, pad: [24, 24, 24, 24], fill: "bg" });
     strip.setExplicitVariableModeForCollection(colour, modeId);
+    add(strip, text(`${modeName} mode`, { color: "muted", name: "Mode" }));
     for (const row of rows) {
+      const line = box(`Row / ${row.variant}`, { dir: "HORIZONTAL", gap: 32 });
+      add(strip, line);
       const states = row.states[0] === "—" ? [null] : row.states;
       for (const st of states) {
         const props = {};
@@ -796,17 +853,15 @@ for (const name of ORDER) {
         const parts = [name, row.variant !== "—" ? row.variant : null, st].filter(Boolean);
         const cell = box(`Cell / ${parts.slice(1).join(" / ") || "Default"}`, { gap: 10 });
         const i = inst(name, props, {}, parts.join(" / "));
+        if (name === "Hatch") { i.resize(240, 240); }
         const cap = text(parts.slice(1).join(" / ") || "Default", { color: "muted", name: "Caption" });
         add(cell, i, cap);
-        add(strip, cell);
+        add(line, cell);
         if (modeName === modes[0][0]) stateCount++;
       }
     }
-    statesPage.appendChild(strip); strip.x = x; strip.y = sy;
-    const tag = docText(`${modeName} mode`, 12, DOC_MUTED); statesPage.appendChild(tag); tag.x = x; tag.y = sy - 22;
-    x += strip.width + 60; rowH = Math.max(rowH, strip.height);
+    add(pair, strip);
   }
-  sy += Math.max(rowH, 120) + 140;
 }
 
 // ───────────────────────────── Screens ─────────────────────────────
@@ -822,8 +877,7 @@ function screenFrame(sc, theme, opts = {}) {
   const pad = opts.pad ?? (opts.top ? [60, 24, 60, 24] : [40, 24, 40, 24]);
   num(c, "paddingTop", pad[0]); num(c, "paddingRight", pad[1]); num(c, "paddingBottom", pad[2]); num(c, "paddingLeft", pad[3]);
   num(c, "itemSpacing", opts.gap ?? 16);
-  c.counterAxisSizingMode = "FIXED"; c.primaryAxisSizingMode = "AUTO";
-  c.resize(opts.w || W, 100);
+  sizeTo(c, opts.w || W, 100, "AUTO", "FIXED");
   c.fills = [paint("bg")];
   c.setExplicitVariableModeForCollection(colour, theme === "light" ? MODE.light : theme === "dark" ? MODE.dark : MODE.lock);
   c.clipsContent = true;
@@ -952,7 +1006,7 @@ function popupCard(kind, o = {}) {
 function optionsFrame(sc, theme, minH) { return screenFrame(sc, theme, { top: true, gap: 16 }); }
 function optionsColumn(title, subtitle) {
   const col = box("Options container", { gap: 16 });
-  col.counterAxisSizingMode = "FIXED"; col.resize(540, 100); bind(col, "width", "width/options");
+  sizeTo(col, 540, 100, "AUTO", "FIXED"); bind(col, "width", "width/options");
   add(col, header("Centered", title, subtitle));
   return col;
 }
@@ -1072,6 +1126,17 @@ function diagnosticsColumn(kind) {
 }
 
 // Lock (in-page overlay) and fallback page
+// .actions / .intervention-actions: two buttons share a line (flex 1 1 50%), End session takes the next one (flex 100%).
+function lockActions(state, name) {
+  const actions = box(name, { gap: 12 });
+  const pair = box("Button row", { dir: "HORIZONTAL", gap: 12 });
+  const close = inst("Button", { Variant: "Primary", State: state }, { Label: "Close this tab" }, "Button / Close this tab");
+  const cont = inst("Button", { Variant: "Secondary", State: state }, { Label: "Continue anyway" }, "Button / Continue anyway");
+  add(pair, close, cont); close.layoutGrow = 1; cont.layoutGrow = 1;
+  const end = inst("Link button", { Variant: "Underline", State: state === "Default" ? "Default" : "Disabled" }, { Label: "End session" }, "Link / End session");
+  add(actions, fill(pair), fill(end));
+  return actions;
+}
 function lockPanel(o = {}) {
   const budget = o.budget;
   const panel = card("Lock panel");
@@ -1083,12 +1148,7 @@ function lockPanel(o = {}) {
     inst("Checkbox", { State: o.busy ? "Disabled" : "Unchecked" }, {}, "Checkbox / Related"), spacer(8),
     para(o.error || "", { name: "Error", lh: 1.4 }), spacer(8),
     para("Write why to continue.", { color: "muted", name: "Continue hint" }), spacer(16));
-  const actions = box("Actions", { dir: "HORIZONTAL", gap: 12, wrap: true });
-  const close = inst("Button", { Variant: "Primary", State: o.busy ? "Disabled" : "Default" }, { Label: "Close this tab" }, "Button / Close this tab");
-  const cont = inst("Button", { Variant: "Secondary", State: o.busy ? "Disabled" : "Default" }, { Label: "Continue anyway" }, "Button / Continue anyway");
-  add(actions, close, cont); close.layoutGrow = 1; cont.layoutGrow = 1;
-  const end = inst("Link button", { Variant: "Underline", State: o.busy ? "Disabled" : "Default" }, { Label: "End session" }, "Link / End session");
-  add(actions, end); end.layoutSizingHorizontal = "FILL";
+  const actions = lockActions(o.busy ? "Disabled" : "Default", "Actions");
   kids.push(fill(actions));
   return fillCard(panel, ...kids);
 }
@@ -1105,12 +1165,7 @@ function fallbackCard(o = {}) {
   const budget = o.budget;
   const why = box("Field / Why", { gap: 8 });
   add(why, text("Why?", { style: "Medium", color: "muted", name: "Label" }), ink(input("Textarea", o.why || "Focus", o.whyText ?? "Enter why this page, given your intent.", "Why"), o.whyText ? "fg" : "muted"));
-  const actions = box("Intervention actions", { dir: "HORIZONTAL", gap: 12, wrap: true });
-  const close = inst("Button", { Variant: "Primary", State: "Default" }, { Label: "Close this tab" }, "Button / Close this tab");
-  const cont = inst("Button", { Variant: "Secondary", State: "Default" }, { Label: "Continue anyway" }, "Button / Continue anyway");
-  add(actions, close, cont); close.layoutGrow = 1; cont.layoutGrow = 1;
-  const end = inst("Link button", { Variant: "Underline", State: "Default" }, { Label: "End session" }, "Link / End session");
-  add(actions, end); end.layoutSizingHorizontal = "FILL";
+  const actions = lockActions("Default", "Intervention actions");
   return fillCard(c, header("Left", budget ? "Time budget exceeded." : "You are drifting from your intent.", budget ? null : D.copy.reason), quote("Lock"), fill(why),
     inst("Checkbox", { State: "Unchecked" }, {}, "Checkbox / Related"), status("Alert", o.error || "", "Error / Transition"),
     status("Hint", "Write why to continue.", "Hint / Continue"), status("Hint", budget ? D.copy.budgetExplanation : D.copy.driftExplanation, "Hint / Lock explanation"), fill(actions));
@@ -1150,6 +1205,7 @@ const BUILD = {
   "new-session-start-error": (f) => { add(f, newTabCard({ intent: D.copy.intent, intentState: "Error", intentError: "Unable to persist the change." })); return "shortcuts"; },
   "storage-error": (f) => {
     f.layoutMode = "HORIZONTAL"; f.primaryAxisAlignItems = "CENTER"; f.counterAxisAlignItems = "CENTER";
+    f.primaryAxisSizingMode = "FIXED"; f.counterAxisSizingMode = "AUTO";
     const a = inst("Status text", { Variant: "Alert" }, { Text: "Data deletion changed this page. Reload before continuing." }, "Alert / Storage");
     add(f, newTabCard(), a); a.resize(300, a.height);
   },
@@ -1218,9 +1274,11 @@ const GROUPS = [["Onboarding", (id) => id.startsWith("onboarding")], ["New tab",
   ["In-page lock and check-in", (id) => isLockOverlay(id) || id.startsWith("checkin") || id === "web-page"], ["Fallback lock page", (id) => id.startsWith("fallback")]];
 let y = 0;
 for (const [group, match] of GROUPS) {
-  const gt = docText(group, 32, DOC_INK, "SemiBold"); screensPage.appendChild(gt); gt.x = 0; gt.y = y; y += 90;
+  const G = newRow(screensPage, 40);
+  const gt = G(docText(group, 32, DOC_INK, "SemiBold")); screensPage.appendChild(gt); gt.x = 0;
   for (const sc of D.scenarios.filter((s) => match(s.id))) {
-    const lbl = docText(`${sc.name}   ·   ${sc.source}${sc.note ? `   ·   ${sc.note}` : ""}`, 14, DOC_MUTED); screensPage.appendChild(lbl); lbl.x = 0; lbl.y = y;
+    const R = newRow(screensPage, 160);
+    const lbl = R(docText(`${sc.name}   ·   ${sc.source}${sc.note ? `   ·   ${sc.note}` : ""}`, 14, DOC_MUTED)); screensPage.appendChild(lbl); lbl.x = 0;
     let x = 0, rowH = 0;
     const themes = sc.themes.filter((t) => t !== "auto");
     for (const theme of themes) {
@@ -1247,15 +1305,15 @@ for (const [group, match] of GROUPS) {
         if (extra === "confirm-stacked") confirmOver(f, "Page", "Stacked");
         if (extra === "confirm-lock") confirmOver(f, "Lock", "Row", "bg");
       }
-      f.x = x; f.y = y + 30;
+      f.x = x; R(f, 30);
       x += f.width + 80; rowH = Math.max(rowH, f.height);
       MAP.screens[f.name] = { id: f.id, theme: frameTheme, source: sc.source, scenario: sc.id };
     }
     for (const theme of sc.themes) {
       const ref = imageRect(`${sc.id}-${theme}`, `Reference / ${sc.name} / ${theme}`);
       if (!ref) continue;
-      screensPage.appendChild(ref); ref.x = x; ref.y = y + 30;
-      const cap = docText(`Captured: ${theme}${theme === "auto" ? " (light OS: design finding)" : ""}`, 12, DOC_MUTED); screensPage.appendChild(cap); cap.x = x; cap.y = y + 36 + ref.height;
+      screensPage.appendChild(ref); ref.x = x; R(ref, 30);
+      const cap = docText(`Captured: ${theme}${theme === "auto" ? " (light OS: design finding)" : ""}`, 12, DOC_MUTED); screensPage.appendChild(cap); cap.x = x; R(cap, 6, ref);
       x += ref.width + 60; rowH = Math.max(rowH, ref.height + 30);
     }
     y += 30 + rowH + 140;
@@ -1270,11 +1328,12 @@ for (const n of screensPage.children) if (n.type === "COMPONENT" && n.name.start
 const linkLabel = {};
 for (const l of D.flows.links) linkLabel[`${l.from}→${l.to}`] = l.label;
 let fy = 0;
-const FS = 0.3;
+// Full-size instances: rescale() on an auto-layout screen instance does not scale its layout in 0.17.
 await figma.setCurrentPageAsync(flowsPage); // connectors are created on, and must join nodes of, the current page
 for (const flow of D.flows.flows) {
-  const t = docText(flow.name, 24, DOC_INK, "SemiBold"); flowsPage.appendChild(t); t.x = 0; t.y = fy;
-  const s = docText(flow.source || "", 12, DOC_MUTED); flowsPage.appendChild(s); s.x = 0; s.y = fy + 36;
+  const R = newRow(flowsPage, 160);
+  const t = R(docText(flow.name, 64, DOC_INK, "SemiBold")); flowsPage.appendChild(t); t.x = 0;
+  const s = R(docText(flow.source || "", 28, DOC_MUTED), 96); flowsPage.appendChild(s); s.x = 0;
   let fx = 0, rowH = 0;
   const nodes = [];
   for (const name of flow.screens) {
@@ -1283,10 +1342,10 @@ for (const flow of D.flows.flows) {
     const i = main.createInstance();
     i.name = name;
     flowsPage.appendChild(i);
-    i.rescale(FS);
-    i.x = fx; i.y = fy + 70;
-    const cap = docText(name.replace(/^Screen \/ /, ""), 13, DOC_INK, "Medium"); flowsPage.appendChild(cap); cap.x = fx; cap.y = fy + 78 + i.height;
-    fx += i.width + 200; rowH = Math.max(rowH, i.height + 40);
+    i.x = fx; R(i, 160); i.y = fy + 160;
+    i.strokes = [paint(DOC_MUTED)]; i.strokeWeight = 2; i.strokeAlign = "OUTSIDE"; // white screens on a white page
+    const cap = docText(name.replace(/^Screen \/ /, ""), 32, DOC_INK, "Medium"); flowsPage.appendChild(cap); cap.x = fx; R(cap, 16, i);
+    fx += i.width + 480; rowH = Math.max(rowH, i.height + 40);
     nodes.push(i);
   }
   for (let k = 0; k + 1 < nodes.length; k++) {
@@ -1295,16 +1354,17 @@ for (const flow of D.flows.flows) {
     cn.connectorStart = { endpointNodeId: nodes[k].id, magnet: "RIGHT" };
     cn.connectorEnd = { endpointNodeId: nodes[k + 1].id, magnet: "LEFT" };
     cn.connectorLineType = "STRAIGHT";
-    cn.strokes = [paint(DOC_INK)]; cn.strokeWeight = 2;
+    cn.strokes = [paint(DOC_INK)]; cn.strokeWeight = 4;
     cn.connectorEndStrokeCap = "ARROW_LINES";
     await figma.loadFontAsync(cn.text.fontName);
     cn.text.characters = linkLabel[`${flow.screens[k]}→${flow.screens[k + 1]}`] || "";
-    cn.text.fontSize = 14;
+    cn.text.fontSize = 36;
   }
   MAP.flows.push({ name: flow.name, screens: flow.screens, instances: nodes.map((n) => n.id) });
   fy += 70 + rowH + 160;
 }
 
+flushRows();
 // Page order: Tokens, Motion, Components, States, Screens, Flows.
 return { pages: figma.root.children.map((p) => p.name), map: MAP, stateInstances: stateCount,
   screenFrames: Object.keys(MAP.screens).length, sets: Object.keys(MAP.components).length };

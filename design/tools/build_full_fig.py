@@ -263,6 +263,9 @@ if "--no-export" not in args:
     shots.mkdir(exist_ok=True)
     for page in out["pages"]:
         dest = shots / f"{page.lower()}.png"
-        r = subprocess.run(["openpencil", "export", str(fig), "-f", "png", "--page", page, "-s", "0.5", "-o", str(dest)],
-                           capture_output=True, text=True)
+        for scale in ("0.5", "0.35", "0.25"):  # an export holds at most 64 Mpx; the Screens page needs a smaller scale
+            r = subprocess.run(["openpencil", "export", str(fig), "-f", "png", "--page", page, "-s", scale, "-o", str(dest)],
+                               capture_output=True, text=True)
+            if r.returncode == 0:
+                break
         print(("exported " if r.returncode == 0 else "export failed ") + str(dest.relative_to(repo)))
