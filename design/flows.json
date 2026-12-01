@@ -1,0 +1,562 @@
+{
+ "page": "Screens",
+ "start": "Screen / New tab",
+ "links": [
+  {
+   "from": "Screen / Onboarding / Declare intent",
+   "hotspot": "Button / Continue",
+   "to": "Screen / Onboarding / Lock strength",
+   "label": "Continue",
+   "back": false
+  },
+  {
+   "from": "Screen / Onboarding / Lock strength",
+   "hotspot": "Button / Save and continue",
+   "to": "Screen / Onboarding / Lock rehearsal",
+   "label": "Save and continue",
+   "back": false
+  },
+  {
+   "from": "Screen / Onboarding / Lock rehearsal",
+   "hotspot": "Button / Got it",
+   "to": "Screen / New tab",
+   "label": "Got it",
+   "back": false
+  },
+  {
+   "from": "Screen / Onboarding / Lock strength",
+   "hotspot": "Button / Save and continue",
+   "to": "Screen / Onboarding / Lock strength saving",
+   "label": "Save and continue",
+   "back": false
+  },
+  {
+   "from": "Screen / Onboarding / Lock strength saving",
+   "hotspot": "Button / Saving...",
+   "to": "Screen / Onboarding / Lock strength error",
+   "label": "Save fails",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab",
+   "hotspot": "Input / Intent",
+   "to": "Screen / New tab / Filled",
+   "label": "Type an intent and minutes",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab / Filled",
+   "hotspot": "Button / Lock in",
+   "to": "Screen / New tab / Starting",
+   "label": "Lock in",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab / Starting",
+   "hotspot": "Button / Starting session…",
+   "to": "Screen / Active session",
+   "label": "Session starts",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab",
+   "hotspot": "Button / Lock in",
+   "to": "Screen / New tab / Intent missing",
+   "label": "Lock in with no intent",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab / Intent missing",
+   "hotspot": "Input / Intent",
+   "to": "Screen / New tab / Filled",
+   "label": "Type an intent",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab / Filled",
+   "hotspot": "Input / Minutes",
+   "to": "Screen / New tab / Budget invalid",
+   "label": "Minutes not 1–480, Lock in",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab",
+   "hotspot": "Button / Keyboard shortcuts",
+   "to": "Screen / New tab / Keyboard shortcuts",
+   "label": "?",
+   "back": false
+  },
+  {
+   "from": "Screen / New tab / Keyboard shortcuts",
+   "hotspot": "Button / Close",
+   "to": "Screen / New tab",
+   "label": "Close",
+   "back": true
+  },
+  {
+   "from": "Screen / Active session",
+   "hotspot": "Button / Try the lock",
+   "to": "Screen / Active session / Try the lock failed",
+   "label": "Try the lock",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session",
+   "hotspot": "Button / Pause timer",
+   "to": "Screen / Active session / Paused",
+   "label": "Pause timer",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session / Paused",
+   "hotspot": "Button / Resume timer",
+   "to": "Screen / Active session",
+   "label": "Resume timer",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session",
+   "hotspot": "Next step",
+   "to": "Screen / Web page",
+   "label": "Go to a page",
+   "back": false
+  },
+  {
+   "from": "Screen / Web page",
+   "hotspot": "Page / Content",
+   "to": "Screen / Check-in",
+   "label": "Page looks unrelated",
+   "back": false
+  },
+  {
+   "from": "Screen / Check-in",
+   "hotspot": "Check-in / Yes",
+   "to": "Screen / Web page",
+   "label": "Yes, this is for my task",
+   "back": false
+  },
+  {
+   "from": "Screen / Web page",
+   "hotspot": "Page / Content",
+   "to": "Screen / Lock",
+   "label": "Drift detected",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock",
+   "hotspot": "Button / Continue anyway",
+   "to": "Screen / Lock / Why missing",
+   "label": "Continue anyway, no why",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock / Why missing",
+   "hotspot": "Button / Continue anyway",
+   "to": "Screen / Lock / Sending",
+   "label": "Write why, Continue anyway",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock / Sending",
+   "hotspot": "Input / Why",
+   "to": "Screen / Web page",
+   "label": "Allowed for 5 minutes",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock",
+   "hotspot": "Link / End session",
+   "to": "Screen / Lock / End session dialog",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock / End session dialog",
+   "hotspot": "Dialog / End session",
+   "to": "Screen / Web page",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session / Budget exceeded",
+   "hotspot": "Session timer",
+   "to": "Screen / Lock / Time budget",
+   "label": "Budget runs out",
+   "back": false
+  },
+  {
+   "from": "Screen / Lock / Time budget",
+   "hotspot": "Link / End session",
+   "to": "Screen / Lock / End session dialog",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session",
+   "hotspot": "Button / End session",
+   "to": "Screen / Active session / End session dialog",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Active session / End session dialog",
+   "hotspot": "Dialog / End session",
+   "to": "Screen / Session report",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Session report",
+   "hotspot": "Link / View in history",
+   "to": "Screen / History",
+   "label": "View in history",
+   "back": false
+  },
+  {
+   "from": "Screen / Popup / Active",
+   "hotspot": "Button / End session",
+   "to": "Screen / Popup / End session dialog",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Popup / End session dialog",
+   "hotspot": "Dialog / End session",
+   "to": "Screen / Session report",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Popup / Last session",
+   "hotspot": "Link / Settings",
+   "to": "Screen / Settings",
+   "label": "Settings",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings",
+   "hotspot": "Button / Save site policies",
+   "to": "Screen / Settings / Saved",
+   "label": "Save site policies",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings",
+   "hotspot": "Disclosure / Advanced",
+   "to": "Screen / Settings / Advanced open",
+   "label": "Advanced",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings / Advanced open",
+   "hotspot": "Button / Save provider settings",
+   "to": "Screen / Settings / API key error",
+   "label": "Save without a key",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings",
+   "hotspot": "Button / Delete all data",
+   "to": "Screen / Settings / Delete armed",
+   "label": "Delete all data",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings / Delete armed",
+   "hotspot": "Button / Confirm delete",
+   "to": "Screen / Settings / Deleting",
+   "label": "Confirm delete",
+   "back": false
+  },
+  {
+   "from": "Screen / Popup / Active",
+   "hotspot": "Link / View stats",
+   "to": "Screen / Stats",
+   "label": "View stats",
+   "back": false
+  },
+  {
+   "from": "Screen / Stats",
+   "hotspot": "Link / Session history",
+   "to": "Screen / History",
+   "label": "Session history",
+   "back": false
+  },
+  {
+   "from": "Screen / History",
+   "hotspot": "Input / Search",
+   "to": "Screen / History / No match",
+   "label": "Search",
+   "back": false
+  },
+  {
+   "from": "Screen / Settings",
+   "hotspot": "Button / Open diagnostics log",
+   "to": "Screen / Diagnostics",
+   "label": "Open diagnostics log",
+   "back": false
+  },
+  {
+   "from": "Screen / Diagnostics",
+   "hotspot": "Button / Copy log",
+   "to": "Screen / Diagnostics / Copied",
+   "label": "Copy log",
+   "back": false
+  },
+  {
+   "from": "Screen / Diagnostics",
+   "hotspot": "Button / Clear log",
+   "to": "Screen / Diagnostics / Hold to clear",
+   "label": "Press and hold",
+   "back": false
+  },
+  {
+   "from": "Screen / Diagnostics / Hold to clear",
+   "hotspot": "Button / Clear log",
+   "to": "Screen / Diagnostics / Empty",
+   "label": "Hold 1.2 s",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock",
+   "hotspot": "Button / Continue anyway",
+   "to": "Screen / Fallback lock / Why missing",
+   "label": "Continue anyway, no why",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock / Why missing",
+   "hotspot": "Button / Continue anyway",
+   "to": "Screen / Fallback lock / Override accepted",
+   "label": "Write why, Continue anyway",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock / Could not load",
+   "hotspot": "Button / Try again",
+   "to": "Screen / Fallback lock",
+   "label": "Try again",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock",
+   "hotspot": "Input / Why",
+   "to": "Screen / Fallback lock / Update failed",
+   "label": "Write why, update fails",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock",
+   "hotspot": "Link / End session",
+   "to": "Screen / Fallback lock / End session dialog",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock / End session dialog",
+   "hotspot": "Dialog / End session",
+   "to": "Screen / Fallback lock / Session ended",
+   "label": "End session",
+   "back": false
+  },
+  {
+   "from": "Screen / Fallback lock / No longer active",
+   "hotspot": "Button / Start a new session",
+   "to": "Screen / New tab",
+   "label": "Start a new session",
+   "back": false
+  }
+ ],
+ "flows": [
+  {
+   "name": "First run",
+   "screens": [
+    "Screen / Onboarding / Declare intent",
+    "Screen / Onboarding / Lock strength",
+    "Screen / Onboarding / Lock rehearsal",
+    "Screen / New tab"
+   ]
+  },
+  {
+   "name": "Onboarding save fails",
+   "screens": [
+    "Screen / Onboarding / Lock strength",
+    "Screen / Onboarding / Lock strength saving",
+    "Screen / Onboarding / Lock strength error"
+   ]
+  },
+  {
+   "name": "Start a focus session",
+   "screens": [
+    "Screen / New tab",
+    "Screen / New tab / Filled",
+    "Screen / New tab / Starting",
+    "Screen / Active session"
+   ]
+  },
+  {
+   "name": "Session start errors",
+   "screens": [
+    "Screen / New tab",
+    "Screen / New tab / Intent missing",
+    "Screen / New tab / Filled",
+    "Screen / New tab / Budget invalid"
+   ]
+  },
+  {
+   "name": "Keyboard shortcuts",
+   "screens": [
+    "Screen / New tab",
+    "Screen / New tab / Keyboard shortcuts",
+    "Screen / New tab"
+   ]
+  },
+  {
+   "name": "Try the lock",
+   "screens": [
+    "Screen / Active session",
+    "Screen / Active session / Try the lock failed"
+   ]
+  },
+  {
+   "name": "Pause and resume",
+   "screens": [
+    "Screen / Active session",
+    "Screen / Active session / Paused",
+    "Screen / Active session"
+   ]
+  },
+  {
+   "name": "Check-in on an unclear page",
+   "screens": [
+    "Screen / Active session",
+    "Screen / Web page",
+    "Screen / Check-in",
+    "Screen / Web page"
+   ]
+  },
+  {
+   "name": "Drift intervention and override",
+   "screens": [
+    "Screen / Web page",
+    "Screen / Lock",
+    "Screen / Lock / Why missing",
+    "Screen / Lock / Sending",
+    "Screen / Web page"
+   ]
+  },
+  {
+   "name": "End session from the lock",
+   "screens": [
+    "Screen / Lock",
+    "Screen / Lock / End session dialog",
+    "Screen / Web page"
+   ]
+  },
+  {
+   "name": "Time budget runs out",
+   "screens": [
+    "Screen / Active session / Budget exceeded",
+    "Screen / Lock / Time budget",
+    "Screen / Lock / End session dialog"
+   ]
+  },
+  {
+   "name": "End session and review",
+   "screens": [
+    "Screen / Active session",
+    "Screen / Active session / End session dialog",
+    "Screen / Session report",
+    "Screen / History"
+   ]
+  },
+  {
+   "name": "End session from the popup",
+   "screens": [
+    "Screen / Popup / Active",
+    "Screen / Popup / End session dialog",
+    "Screen / Session report"
+   ]
+  },
+  {
+   "name": "Change settings",
+   "screens": [
+    "Screen / Popup / Last session",
+    "Screen / Settings",
+    "Screen / Settings / Saved"
+   ]
+  },
+  {
+   "name": "Set up an AI provider",
+   "screens": [
+    "Screen / Settings",
+    "Screen / Settings / Advanced open",
+    "Screen / Settings / API key error"
+   ]
+  },
+  {
+   "name": "Delete all data",
+   "screens": [
+    "Screen / Settings",
+    "Screen / Settings / Delete armed",
+    "Screen / Settings / Deleting"
+   ]
+  },
+  {
+   "name": "Stats and history",
+   "screens": [
+    "Screen / Popup / Active",
+    "Screen / Stats",
+    "Screen / History",
+    "Screen / History / No match"
+   ]
+  },
+  {
+   "name": "Diagnostics",
+   "screens": [
+    "Screen / Settings",
+    "Screen / Diagnostics",
+    "Screen / Diagnostics / Copied"
+   ]
+  },
+  {
+   "name": "Clear the diagnostic log",
+   "screens": [
+    "Screen / Diagnostics",
+    "Screen / Diagnostics / Hold to clear",
+    "Screen / Diagnostics / Empty"
+   ]
+  },
+  {
+   "name": "Fallback lock override",
+   "screens": [
+    "Screen / Fallback lock",
+    "Screen / Fallback lock / Why missing",
+    "Screen / Fallback lock / Override accepted"
+   ]
+  },
+  {
+   "name": "Fallback lock errors",
+   "screens": [
+    "Screen / Fallback lock / Could not load",
+    "Screen / Fallback lock",
+    "Screen / Fallback lock / Update failed"
+   ]
+  },
+  {
+   "name": "Fallback end session",
+   "screens": [
+    "Screen / Fallback lock",
+    "Screen / Fallback lock / End session dialog",
+    "Screen / Fallback lock / Session ended"
+   ]
+  },
+  {
+   "name": "Stale fallback lock",
+   "screens": [
+    "Screen / Fallback lock / No longer active",
+    "Screen / New tab"
+   ]
+  }
+ ]
+}
