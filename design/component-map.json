@@ -4,7 +4,7 @@
  "components": [
   {
    "name": "Hatch",
-   "id": "1327529531:56",
+   "id": "1649427613:56",
    "page": "Components",
    "variants": 2,
    "source": [
@@ -15,7 +15,7 @@
   },
   {
    "name": "Segment",
-   "id": "1327529531:68",
+   "id": "1649427613:68",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -27,7 +27,7 @@
   },
   {
    "name": "Policy control",
-   "id": "1327529531:92",
+   "id": "1649427613:92",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -37,7 +37,7 @@
   },
   {
    "name": "Button",
-   "id": "1327529531:136",
+   "id": "1649427613:136",
    "page": "Components",
    "variants": 19,
    "source": [
@@ -55,7 +55,7 @@
   },
   {
    "name": "Link button",
-   "id": "1327529531:155",
+   "id": "1649427613:155",
    "page": "Components",
    "variants": 7,
    "source": [
@@ -67,7 +67,7 @@
   },
   {
    "name": "Icon button",
-   "id": "1327529531:165",
+   "id": "1649427613:165",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -77,7 +77,7 @@
   },
   {
    "name": "Input",
-   "id": "1327529531:207",
+   "id": "1649427613:207",
    "page": "Components",
    "variants": 16,
    "source": [
@@ -95,7 +95,7 @@
   },
   {
    "name": "Select",
-   "id": "1327529531:217",
+   "id": "1649427613:217",
    "page": "Components",
    "variants": 2,
    "source": [
@@ -106,7 +106,7 @@
   },
   {
    "name": "Checkbox",
-   "id": "1327529531:234",
+   "id": "1649427613:234",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -116,7 +116,7 @@
   },
   {
    "name": "Toggle",
-   "id": "1327529531:253",
+   "id": "1649427613:253",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -126,7 +126,7 @@
   },
   {
    "name": "Theme switch",
-   "id": "1327529531:277",
+   "id": "1649427613:277",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -137,7 +137,7 @@
   },
   {
    "name": "Category row",
-   "id": "1327529531:298",
+   "id": "1649427613:298",
    "page": "Components",
    "variants": 2,
    "source": [
@@ -148,7 +148,7 @@
   },
   {
    "name": "Filter chip",
-   "id": "1327529531:310",
+   "id": "1649427613:310",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -159,7 +159,7 @@
   },
   {
    "name": "Disclosure",
-   "id": "1327529531:326",
+   "id": "1649427613:326",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -170,7 +170,7 @@
   },
   {
    "name": "Card",
-   "id": "1327529531:343",
+   "id": "1649427613:343",
    "page": "Components",
    "variants": 5,
    "source": [
@@ -185,7 +185,7 @@
   },
   {
    "name": "Header",
-   "id": "1327529531:361",
+   "id": "1649427613:361",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -201,7 +201,7 @@
   },
   {
    "name": "Intent quote",
-   "id": "1327529531:376",
+   "id": "1649427613:376",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -219,7 +219,7 @@
   },
   {
    "name": "Session timer",
-   "id": "1327529531:391",
+   "id": "1649427613:391",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -230,7 +230,7 @@
   },
   {
    "name": "Time line",
-   "id": "1327529531:402",
+   "id": "1649427613:402",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -241,7 +241,7 @@
   },
   {
    "name": "Stat",
-   "id": "1327529531:420",
+   "id": "1649427613:420",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -253,7 +253,7 @@
   },
   {
    "name": "Glance row",
-   "id": "1327529531:426",
+   "id": "1649427613:426",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -263,7 +263,7 @@
   },
   {
    "name": "History card",
-   "id": "1327529531:432",
+   "id": "1649427613:432",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -273,7 +273,7 @@
   },
   {
    "name": "Diagnostics entry",
-   "id": "1327529531:443",
+   "id": "1649427613:443",
    "page": "Components",
    "variants": 2,
    "source": [
@@ -284,7 +284,7 @@
   },
   {
    "name": "Copy log button",
-   "id": "1327529531:450",
+   "id": "1649427613:450",
    "page": "Components",
    "variants": 2,
    "source": [
@@ -294,7 +294,7 @@
   },
   {
    "name": "Hold-to-clear button",
-   "id": "1327529531:463",
+   "id": "1649427613:464",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -306,7 +306,7 @@
   },
   {
    "name": "Key cap",
-   "id": "1327529531:468",
+   "id": "1649427613:469",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -315,7 +315,7 @@
   },
   {
    "name": "Shortcut row",
-   "id": "1327529531:480",
+   "id": "1649427613:481",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -325,7 +325,7 @@
   },
   {
    "name": "Shortcuts dialog",
-   "id": "1327529531:524",
+   "id": "1649427613:525",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -336,7 +336,7 @@
   },
   {
    "name": "Status text",
-   "id": "1327529531:537",
+   "id": "1649427613:538",
    "page": "Components",
    "variants": 5,
    "source": [
@@ -354,7 +354,7 @@
   },
   {
    "name": "Empty state",
-   "id": "1327529531:550",
+   "id": "1649427613:551",
    "page": "Components",
    "variants": 4,
    "source": [
@@ -367,7 +367,7 @@
   },
   {
    "name": "Popup footer",
-   "id": "1327529531:556",
+   "id": "1649427613:557",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -377,7 +377,7 @@
   },
   {
    "name": "Confirm dialog",
-   "id": "1327529531:589",
+   "id": "1649427613:590",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -391,7 +391,7 @@
   },
   {
    "name": "Check-in button",
-   "id": "1327529531:617",
+   "id": "1649427613:618",
    "page": "Components",
    "variants": 11,
    "source": [
@@ -405,7 +405,7 @@
   },
   {
    "name": "Check-in card",
-   "id": "1327529531:680",
+   "id": "1649427613:681",
    "page": "Components",
    "variants": 3,
    "source": [
@@ -416,7 +416,7 @@
   },
   {
    "name": "Lock rehearsal",
-   "id": "1327529531:692",
+   "id": "1649427613:693",
    "page": "Components",
    "variants": 1,
    "source": [
@@ -428,784 +428,784 @@
  "screens": [
   {
    "name": "Screen / Onboarding / Declare intent",
-   "id": "1327529531:2421",
+   "id": "1649427613:2582",
    "page": "Screens",
    "theme": "light",
    "source": "onboarding.js:8"
   },
   {
    "name": "Screen / Onboarding / Declare intent (dark)",
-   "id": "1327529531:2432",
+   "id": "1649427613:2593",
    "page": "Screens",
    "theme": "dark",
    "source": "onboarding.js:8"
   },
   {
    "name": "Screen / Onboarding / Lock strength",
-   "id": "1327529531:2448",
+   "id": "1649427613:2609",
    "page": "Screens",
    "theme": "light",
    "source": "onboarding.js:31"
   },
   {
    "name": "Screen / Onboarding / Lock strength (dark)",
-   "id": "1327529531:2471",
+   "id": "1649427613:2632",
    "page": "Screens",
    "theme": "dark",
    "source": "onboarding.js:31"
   },
   {
    "name": "Screen / Onboarding / Lock strength saving",
-   "id": "1327529531:2499",
+   "id": "1649427613:2660",
    "page": "Screens",
    "theme": "light",
    "source": "onboarding.js:101"
   },
   {
    "name": "Screen / Onboarding / Lock strength saving (dark)",
-   "id": "1327529531:2522",
+   "id": "1649427613:2683",
    "page": "Screens",
    "theme": "dark",
    "source": "onboarding.js:101"
   },
   {
    "name": "Screen / Onboarding / Lock strength error",
-   "id": "1327529531:2550",
+   "id": "1649427613:2711",
    "page": "Screens",
    "theme": "light",
    "source": "onboarding.js:111"
   },
   {
    "name": "Screen / Onboarding / Lock strength error (dark)",
-   "id": "1327529531:2575",
+   "id": "1649427613:2736",
    "page": "Screens",
    "theme": "dark",
    "source": "onboarding.js:111"
   },
   {
    "name": "Screen / Onboarding / Lock rehearsal",
-   "id": "1327529531:2605",
+   "id": "1649427613:2766",
    "page": "Screens",
    "theme": "light",
    "source": "onboarding.js:124"
   },
   {
    "name": "Screen / Onboarding / Lock rehearsal (dark)",
-   "id": "1327529531:2623",
+   "id": "1649427613:2784",
    "page": "Screens",
    "theme": "dark",
    "source": "onboarding.js:124"
   },
   {
    "name": "Screen / New tab",
-   "id": "1327529531:2647",
+   "id": "1649427613:2808",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:660"
   },
   {
    "name": "Screen / New tab (dark)",
-   "id": "1327529531:2668",
+   "id": "1649427613:2829",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:660"
   },
   {
    "name": "Screen / New tab / Filled",
-   "id": "1327529531:2696",
+   "id": "1649427613:2857",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:675"
   },
   {
    "name": "Screen / New tab / Filled (dark)",
-   "id": "1327529531:2718",
+   "id": "1649427613:2879",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:675"
   },
   {
    "name": "Screen / New tab / Intent missing",
-   "id": "1327529531:2745",
+   "id": "1649427613:2906",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:853"
   },
   {
    "name": "Screen / New tab / Intent missing (dark)",
-   "id": "1327529531:2769",
+   "id": "1649427613:2930",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:853"
   },
   {
    "name": "Screen / New tab / Budget invalid",
-   "id": "1327529531:2798",
+   "id": "1649427613:2959",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:860"
   },
   {
    "name": "Screen / New tab / Budget invalid (dark)",
-   "id": "1327529531:2822",
+   "id": "1649427613:2983",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:860"
   },
   {
    "name": "Screen / New tab / Starting",
-   "id": "1327529531:2851",
+   "id": "1649427613:3012",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:873"
   },
   {
    "name": "Screen / New tab / Starting (dark)",
-   "id": "1327529531:2872",
+   "id": "1649427613:3033",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:873"
   },
   {
    "name": "Screen / New tab / Start failed",
-   "id": "1327529531:2898",
+   "id": "1649427613:3059",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:899"
   },
   {
    "name": "Screen / New tab / Start failed (dark)",
-   "id": "1327529531:2922",
+   "id": "1649427613:3083",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:899"
   },
   {
    "name": "Screen / New tab / Storage unavailable",
-   "id": "1327529531:2951",
+   "id": "1649427613:3112",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:39"
   },
   {
    "name": "Screen / New tab / Storage unavailable (dark)",
-   "id": "1327529531:2972",
+   "id": "1649427613:3133",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:39"
   },
   {
    "name": "Screen / New tab / Keyboard shortcuts",
-   "id": "1327529531:2998",
+   "id": "1649427613:3159",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:776"
   },
   {
    "name": "Screen / New tab / Keyboard shortcuts (dark)",
-   "id": "1327529531:3061",
+   "id": "1649427613:3222",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:776"
   },
   {
    "name": "Screen / Active session",
-   "id": "1327529531:3130",
+   "id": "1649427613:3291",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:342"
   },
   {
    "name": "Screen / Active session (dark)",
-   "id": "1327529531:3149",
+   "id": "1649427613:3310",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:342"
   },
   {
    "name": "Screen / Active session / No budget",
-   "id": "1327529531:3173",
+   "id": "1649427613:3334",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:329"
   },
   {
    "name": "Screen / Active session / No budget (dark)",
-   "id": "1327529531:3192",
+   "id": "1649427613:3353",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:329"
   },
   {
    "name": "Screen / Active session / Paused",
-   "id": "1327529531:3216",
+   "id": "1649427613:3377",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:310"
   },
   {
    "name": "Screen / Active session / Paused (dark)",
-   "id": "1327529531:3236",
+   "id": "1649427613:3397",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:310"
   },
   {
    "name": "Screen / Active session / Budget exceeded",
-   "id": "1327529531:3261",
+   "id": "1649427613:3422",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:324"
   },
   {
    "name": "Screen / Active session / Budget exceeded (dark)",
-   "id": "1327529531:3280",
+   "id": "1649427613:3441",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:324"
   },
   {
    "name": "Screen / Active session / Try the lock failed",
-   "id": "1327529531:3304",
+   "id": "1649427613:3465",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:371"
   },
   {
    "name": "Screen / Active session / Try the lock failed (dark)",
-   "id": "1327529531:3324",
+   "id": "1649427613:3485",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:371"
   },
   {
    "name": "Screen / Active session / End session dialog",
-   "id": "1327529531:3349",
+   "id": "1649427613:3510",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:425"
   },
   {
    "name": "Screen / Active session / End session dialog (dark)",
-   "id": "1327529531:3379",
+   "id": "1649427613:3540",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:425"
   },
   {
    "name": "Screen / Session report",
-   "id": "1327529531:3414",
+   "id": "1649427613:3575",
    "page": "Screens",
    "theme": "light",
    "source": "newtab.js:480"
   },
   {
    "name": "Screen / Session report (dark)",
-   "id": "1327529531:3462",
+   "id": "1649427613:3623",
    "page": "Screens",
    "theme": "dark",
    "source": "newtab.js:480"
   },
   {
    "name": "Screen / Popup / No session",
-   "id": "1327529531:3516",
+   "id": "1649427613:3677",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:192"
   },
   {
    "name": "Screen / Popup / No session (dark)",
-   "id": "1327529531:3530",
+   "id": "1649427613:3691",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:192"
   },
   {
    "name": "Screen / Popup / Last session",
-   "id": "1327529531:3549",
+   "id": "1649427613:3710",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:182"
   },
   {
    "name": "Screen / Popup / Last session (dark)",
-   "id": "1327529531:3568",
+   "id": "1649427613:3729",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:182"
   },
   {
    "name": "Screen / Popup / Active",
-   "id": "1327529531:3592",
+   "id": "1649427613:3753",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:224"
   },
   {
    "name": "Screen / Popup / Active (dark)",
-   "id": "1327529531:3610",
+   "id": "1649427613:3771",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:224"
   },
   {
    "name": "Screen / Popup / Paused",
-   "id": "1327529531:3633",
+   "id": "1649427613:3794",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:233"
   },
   {
    "name": "Screen / Popup / Paused (dark)",
-   "id": "1327529531:3651",
+   "id": "1649427613:3812",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:233"
   },
   {
    "name": "Screen / Popup / Budget exceeded",
-   "id": "1327529531:3674",
+   "id": "1649427613:3835",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:246"
   },
   {
    "name": "Screen / Popup / Budget exceeded (dark)",
-   "id": "1327529531:3692",
+   "id": "1649427613:3853",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:246"
   },
   {
    "name": "Screen / Popup / AI paused",
-   "id": "1327529531:3715",
+   "id": "1649427613:3876",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:282"
   },
   {
    "name": "Screen / Popup / AI paused (dark)",
-   "id": "1327529531:3735",
+   "id": "1649427613:3896",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:282"
   },
   {
    "name": "Screen / Popup / End session dialog",
-   "id": "1327529531:3760",
+   "id": "1649427613:3921",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:102"
   },
   {
    "name": "Screen / Popup / End session dialog (dark)",
-   "id": "1327529531:3789",
+   "id": "1649427613:3950",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:102"
   },
   {
    "name": "Screen / Popup / Storage unavailable",
-   "id": "1327529531:3823",
+   "id": "1649427613:3984",
    "page": "Screens",
    "theme": "light",
    "source": "popup.js:63"
   },
   {
    "name": "Screen / Popup / Storage unavailable (dark)",
-   "id": "1327529531:3832",
+   "id": "1649427613:3993",
    "page": "Screens",
    "theme": "dark",
    "source": "popup.js:63"
   },
   {
    "name": "Screen / Settings",
-   "id": "1327529531:3847",
+   "id": "1649427613:4008",
    "page": "Screens",
    "theme": "light",
    "source": "options.html:10"
   },
   {
    "name": "Screen / Settings (dark)",
-   "id": "1327529531:4133",
+   "id": "1649427613:4294",
    "page": "Screens",
    "theme": "dark",
    "source": "options.html:10"
   },
   {
    "name": "Screen / Settings / Custom provider",
-   "id": "1327529531:4424",
+   "id": "1649427613:4585",
    "page": "Screens",
    "theme": "light",
    "source": "options.html:26"
   },
   {
    "name": "Screen / Settings / Custom provider (dark)",
-   "id": "1327529531:4476",
+   "id": "1649427613:4637",
    "page": "Screens",
    "theme": "dark",
    "source": "options.html:26"
   },
   {
    "name": "Screen / Settings / Local provider",
-   "id": "1327529531:4533",
+   "id": "1649427613:4694",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:112"
   },
   {
    "name": "Screen / Settings / Local provider (dark)",
-   "id": "1327529531:4565",
+   "id": "1649427613:4726",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:112"
   },
   {
    "name": "Screen / Settings / Advanced open",
-   "id": "1327529531:4602",
+   "id": "1649427613:4763",
    "page": "Screens",
    "theme": "light",
    "source": "options.html:58"
   },
   {
    "name": "Screen / Settings / Advanced open (dark)",
-   "id": "1327529531:4641",
+   "id": "1649427613:4802",
    "page": "Screens",
    "theme": "dark",
    "source": "options.html:58"
   },
   {
    "name": "Screen / Settings / API key error",
-   "id": "1327529531:4685",
+   "id": "1649427613:4846",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:375"
   },
   {
    "name": "Screen / Settings / API key error (dark)",
-   "id": "1327529531:4719",
+   "id": "1649427613:4880",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:375"
   },
   {
    "name": "Screen / Settings / Site list error",
-   "id": "1327529531:4758",
+   "id": "1649427613:4919",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:472"
   },
   {
    "name": "Screen / Settings / Site list error (dark)",
-   "id": "1327529531:4981",
+   "id": "1649427613:5142",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:472"
   },
   {
    "name": "Screen / Settings / Delete armed",
-   "id": "1327529531:5209",
+   "id": "1649427613:5370",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:546"
   },
   {
    "name": "Screen / Settings / Delete armed (dark)",
-   "id": "1327529531:5233",
+   "id": "1649427613:5394",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:546"
   },
   {
    "name": "Screen / Settings / Deleting",
-   "id": "1327529531:5262",
+   "id": "1649427613:5423",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:561"
   },
   {
    "name": "Screen / Settings / Deleting (dark)",
-   "id": "1327529531:5284",
+   "id": "1649427613:5445",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:561"
   },
   {
    "name": "Screen / Settings / Saved",
-   "id": "1327529531:5311",
+   "id": "1649427613:5472",
    "page": "Screens",
    "theme": "light",
    "source": "options.js:478"
   },
   {
    "name": "Screen / Settings / Saved (dark)",
-   "id": "1327529531:5531",
+   "id": "1649427613:5692",
    "page": "Screens",
    "theme": "dark",
    "source": "options.js:478"
   },
   {
    "name": "Screen / History",
-   "id": "1327529531:5757",
+   "id": "1649427613:5918",
    "page": "Screens",
    "theme": "light",
    "source": "history.js:98"
   },
   {
    "name": "Screen / History (dark)",
-   "id": "1327529531:5787",
+   "id": "1649427613:5948",
    "page": "Screens",
    "theme": "dark",
    "source": "history.js:98"
   },
   {
    "name": "Screen / History / Empty",
-   "id": "1327529531:5822",
+   "id": "1649427613:5983",
    "page": "Screens",
    "theme": "light",
    "source": "history.html:16"
   },
   {
    "name": "Screen / History / Empty (dark)",
-   "id": "1327529531:5832",
+   "id": "1649427613:5993",
    "page": "Screens",
    "theme": "dark",
    "source": "history.html:16"
   },
   {
    "name": "Screen / History / No match",
-   "id": "1327529531:5847",
+   "id": "1649427613:6008",
    "page": "Screens",
    "theme": "light",
    "source": "history.js:103"
   },
   {
    "name": "Screen / History / No match (dark)",
-   "id": "1327529531:5871",
+   "id": "1649427613:6032",
    "page": "Screens",
    "theme": "dark",
    "source": "history.js:103"
   },
   {
    "name": "Screen / Stats",
-   "id": "1327529531:5900",
+   "id": "1649427613:6061",
    "page": "Screens",
    "theme": "light",
    "source": "analytics.js:57"
   },
   {
    "name": "Screen / Stats (dark)",
-   "id": "1327529531:5922",
+   "id": "1649427613:6083",
    "page": "Screens",
    "theme": "dark",
    "source": "analytics.js:57"
   },
   {
    "name": "Screen / Stats / Empty",
-   "id": "1327529531:5949",
+   "id": "1649427613:6110",
    "page": "Screens",
    "theme": "light",
    "source": "analytics.js:52"
   },
   {
    "name": "Screen / Stats / Empty (dark)",
-   "id": "1327529531:5967",
+   "id": "1649427613:6128",
    "page": "Screens",
    "theme": "dark",
    "source": "analytics.js:52"
   },
   {
    "name": "Screen / Stats / Error",
-   "id": "1327529531:5990",
+   "id": "1649427613:6151",
    "page": "Screens",
    "theme": "light",
    "source": "analytics.js:37"
   },
   {
    "name": "Screen / Stats / Error (dark)",
-   "id": "1327529531:6004",
+   "id": "1649427613:6165",
    "page": "Screens",
    "theme": "dark",
    "source": "analytics.js:37"
   },
   {
    "name": "Screen / Diagnostics",
-   "id": "1327529531:6023",
+   "id": "1649427613:6184",
    "page": "Screens",
    "theme": "light",
    "source": "diagnostics.js:50"
   },
   {
    "name": "Screen / Diagnostics (dark)",
-   "id": "1327529531:6065",
+   "id": "1649427613:6226",
    "page": "Screens",
    "theme": "dark",
    "source": "diagnostics.js:50"
   },
   {
    "name": "Screen / Diagnostics / Empty",
-   "id": "1327529531:6112",
+   "id": "1649427613:6273",
    "page": "Screens",
    "theme": "light",
    "source": "diagnostics.html:41"
   },
   {
    "name": "Screen / Diagnostics / Empty (dark)",
-   "id": "1327529531:6144",
+   "id": "1649427613:6305",
    "page": "Screens",
    "theme": "dark",
    "source": "diagnostics.html:41"
   },
   {
    "name": "Screen / Diagnostics / Copied",
-   "id": "1327529531:6181",
+   "id": "1649427613:6342",
    "page": "Screens",
    "theme": "light",
    "source": "diagnostics.js:107"
   },
   {
    "name": "Screen / Diagnostics / Copied (dark)",
-   "id": "1327529531:6223",
+   "id": "1649427613:6384",
    "page": "Screens",
    "theme": "dark",
    "source": "diagnostics.js:107"
   },
   {
    "name": "Screen / Diagnostics / Hold to clear",
-   "id": "1327529531:6270",
+   "id": "1649427613:6431",
    "page": "Screens",
    "theme": "light",
    "source": "diagnostics.js:167"
   },
   {
    "name": "Screen / Diagnostics / Hold to clear (dark)",
-   "id": "1327529531:6314",
+   "id": "1649427613:6476",
    "page": "Screens",
    "theme": "dark",
    "source": "diagnostics.js:167"
   },
   {
    "name": "Screen / Web page",
-   "id": "1327529531:6364",
+   "id": "1649427613:6527",
    "page": "Screens",
    "theme": "light",
    "source": "design/preview/page.html:1"
   },
   {
    "name": "Screen / Lock",
-   "id": "1327529531:6369",
+   "id": "1649427613:6532",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention-overlay.js:513"
   },
   {
    "name": "Screen / Lock / Time budget",
-   "id": "1327529531:6407",
+   "id": "1649427613:6571",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention-overlay.js:19"
   },
   {
    "name": "Screen / Lock / Why missing",
-   "id": "1327529531:6443",
+   "id": "1649427613:6608",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention-overlay.js:582"
   },
   {
    "name": "Screen / Lock / Sending",
-   "id": "1327529531:6481",
+   "id": "1649427613:6647",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention-overlay.js:410"
   },
   {
    "name": "Screen / Lock / End session dialog",
-   "id": "1327529531:6518",
+   "id": "1649427613:6685",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention-overlay.js:700"
   },
   {
    "name": "Screen / Check-in",
-   "id": "1327529531:6567",
+   "id": "1649427613:6735",
    "page": "Screens",
    "theme": "lock",
    "source": "checkin-prompt.js:101"
   },
   {
    "name": "Screen / Check-in / Send failed",
-   "id": "1327529531:6592",
+   "id": "1649427613:6760",
    "page": "Screens",
    "theme": "lock",
    "source": "checkin-prompt.js:149"
   },
   {
    "name": "Screen / Fallback lock",
-   "id": "1327529531:6618",
+   "id": "1649427613:6786",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.html:11"
   },
   {
    "name": "Screen / Fallback lock / Time budget",
-   "id": "1327529531:6654",
+   "id": "1649427613:6823",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:222"
   },
   {
    "name": "Screen / Fallback lock / Why missing",
-   "id": "1327529531:6690",
+   "id": "1649427613:6860",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:388"
   },
   {
    "name": "Screen / Fallback lock / Update failed",
-   "id": "1327529531:6726",
+   "id": "1649427613:6897",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:120"
   },
   {
    "name": "Screen / Fallback lock / End session dialog",
-   "id": "1327529531:6761",
+   "id": "1649427613:6933",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:289"
   },
   {
    "name": "Screen / Fallback lock / Could not load",
-   "id": "1327529531:6808",
+   "id": "1649427613:6981",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:236"
   },
   {
    "name": "Screen / Fallback lock / No longer active",
-   "id": "1327529531:6827",
+   "id": "1649427613:7000",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:244"
   },
   {
    "name": "Screen / Fallback lock / Session ended",
-   "id": "1327529531:6846",
+   "id": "1649427613:7019",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:357"
   },
   {
    "name": "Screen / Fallback lock / Override accepted",
-   "id": "1327529531:6863",
+   "id": "1649427613:7036",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:405"
   },
   {
    "name": "Screen / Fallback lock / Lock disabled",
-   "id": "1327529531:6878",
+   "id": "1649427613:7051",
    "page": "Screens",
    "theme": "lock",
    "source": "intervention.js:83"
