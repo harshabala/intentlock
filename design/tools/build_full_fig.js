@@ -476,7 +476,7 @@ const TIMELINE = { Remaining: "27 min remaining", Elapsed: "18 min elapsed", Pau
 B["Time line"] = (c, v, s) => {
   c.layoutMode = "VERTICAL"; c.counterAxisAlignItems = "CENTER";
   sizeTo(c, 268, 20, "AUTO", "FIXED"); c.fills = [];
-  add(c, text(TIMELINE[s], { style: s === "Exceeded" ? "Bold" : "Medium", color: s === "Exceeded" ? "fg" : "muted", name: "Text" }));
+  add(c, text(TIMELINE[s], { style: s === "Exceeded" ? "Bold" : "Medium", color: s === "Exceeded" ? "fg" : "muted", name: "Time" }));
 };
 B["Stat"] = (c, v, s) => {
   if (v === "Row") {
@@ -552,7 +552,7 @@ B["Confirm dialog"] = (c, v, s) => {
   let cancel, confirm;
   if (lock) {
     const native = (label) => {
-      const b = box(`Button / ${label}`, { dir: "HORIZONTAL", justify: "CENTER", align: "CENTER", fill: "native-control", minH: "size/control" });
+      const b = box(`Native button · ${label}`, { dir: "HORIZONTAL", justify: "CENTER", align: "CENTER", fill: "native-control", minH: "size/control" });
       radius(b); add(b, text(label, { color: "fg-black", name: "Label" })); return b;
     };
     cancel = native("Cancel"); confirm = native("End session");
@@ -603,7 +603,7 @@ const STATUS = {
 B["Status text"] = (c, v) => {
   c.layoutMode = "VERTICAL"; sizeTo(c, 430, 20, "AUTO", "FIXED"); c.fills = [];
   const [copy, ink, style] = STATUS[v];
-  add(c, para(copy, { color: ink, style, lh: v === "Hint" || v === "Field error" ? 1.4 : 1.6, name: "Text" }));
+  add(c, para(copy, { color: ink, style, lh: v === "Hint" || v === "Field error" ? 1.4 : 1.6, name: "Message" }));
 };
 const EMPTY = {
   Popup: ["No active session."], History: ["No sessions recorded yet.", "Complete a session to see it here."],
@@ -680,10 +680,10 @@ const TEXT_PROPS = {
   "Button": [["Label", "Label"]], "Link button": [["Label", "Label"]], "Input": [["Value", "Value"]], "Select": [["Value", "Value"]],
   "Checkbox": [["Label", "Label"]], "Toggle": [["Label", "Label"]], "Segment": [["Label", "Label"]], "Category row": [["Label", "Label"]],
   "Filter chip": [["Label", "Label"]], "Disclosure": [["Label", "Label"]], "Header": [["Title", "Title"], ["Subtitle", "Subtitle"]],
-  "Intent quote": [["Intent", "Intent"]], "Session timer": [["Time", "Time"], ["Label", "Label"]], "Time line": [["Text", "Text"]],
+  "Intent quote": [["Intent", "Intent"]], "Session timer": [["Time", "Time"], ["Label", "Label"]], "Time line": [["Time", "Time"]],
   "Stat": [["Label", "Label"], ["Value", "Value"], ["Line", "Line"]], "Glance row": [["Label", "Label"], ["Value", "Value"]],
   "History card": [["Intent", "Intent"], ["Meta", "Meta"]], "Diagnostics entry": [["Meta", "Meta"], ["Message", "Message"], ["Details", "Details text"]],
-  "Key cap": [["Key", "Key"]], "Shortcut row": [["Description", "Description"]], "Status text": [["Text", "Text"]],
+  "Key cap": [["Key", "Key"]], "Shortcut row": [["Description", "Description"]], "Status text": [["Message", "Message"]],
   "Empty state": [["Title", "Title"], ["Detail", "Detail"]], "Confirm dialog": [["Body", "Body"]], "Check-in button": [["Label", "Label"]],
   "Check-in card": [["Error", "Error"]], "Copy log button": [], "Hold-to-clear button": [],
 };
@@ -801,7 +801,7 @@ for (const name of ORDER) {
   if (oneLine) gy += rh + 40;
   set.resize(Math.max(gw - 8, 200), gy - 8);
   set.fills = [paint("bg")];
-  set.setExplicitVariableModeForCollection(colour, MODE.light);
+  set.setExplicitVariableModeForCollection(colour, ["Check-in button", "Check-in card", "Lock rehearsal"].includes(name) ? MODE.lock : MODE.light);
   for (const [prop, nodeName] of TEXT_PROPS[name] || []) {
     const own = set.children.flatMap((c) => c.findAll((n) => n.type === "TEXT" && n.name === nodeName && !insideInstance(n, c)));
     const first = own[0];
@@ -836,14 +836,14 @@ for (const name of ORDER) {
   const label = R(docText(name, 24, DOC_INK, "SemiBold"), 30); statesPage.appendChild(label); label.x = 0;
   const src = R(docText(SRC[name].join("\n"), 12, DOC_MUTED), 70); statesPage.appendChild(src); src.x = 0; src.resize(320, src.height); src.textAutoResize = "HEIGHT";
   const modes = LOCK_ONLY.has(name) ? [["Lock", MODE.lock]] : [["Light", MODE.light], ["Dark", MODE.dark]];
-  const pair = box(`${name} / States`, { dir: "HORIZONTAL", gap: 60, align: "MIN" });
+  const pair = box(`${name} · states`, { dir: "HORIZONTAL", gap: 60, align: "MIN" });
   statesPage.appendChild(pair); pair.x = 380; R(pair, 0);
   for (const [modeName, modeId] of modes) {
-    const strip = box(`${name} / ${modeName}`, { gap: 32, pad: [24, 24, 24, 24], fill: "bg" });
+    const strip = box(`${name} · ${modeName}`, { gap: 32, pad: [24, 24, 24, 24], fill: "bg" });
     strip.setExplicitVariableModeForCollection(colour, modeId);
     add(strip, text(`${modeName} mode`, { color: "muted", name: "Mode" }));
     for (const row of rows) {
-      const line = box(`Row / ${row.variant}`, { dir: "HORIZONTAL", gap: 32 });
+      const line = box(`Row · ${row.variant}`, { dir: "HORIZONTAL", gap: 32 });
       add(strip, line);
       const states = row.states[0] === "—" ? [null] : row.states;
       for (const st of states) {
@@ -851,7 +851,7 @@ for (const name of ORDER) {
         if (PROPS[name].variant) props.Variant = row.variant;
         if (PROPS[name].state) props.State = st || "Default";
         const parts = [name, row.variant !== "—" ? row.variant : null, st].filter(Boolean);
-        const cell = box(`Cell / ${parts.slice(1).join(" / ") || "Default"}`, { gap: 10 });
+        const cell = box(`Cell · ${parts.slice(1).join(" · ") || "Default"}`, { gap: 10 });
         const i = inst(name, props, {}, parts.join(" / "));
         if (name === "Hatch") { i.resize(240, 240); }
         const cap = text(parts.slice(1).join(" / ") || "Default", { color: "muted", name: "Caption" });
@@ -892,7 +892,7 @@ const btn = (variant, label, state = "Default") => fill(inst("Button", { Variant
 const link = (variant, label, state = "Default") => inst("Link button", { Variant: variant, State: state }, { Label: label }, `Link / ${label}`);
 const input = (kind, state, value, name) => fill(inst("Input", { Variant: kind, State: state }, value != null ? { Value: value } : {}, `Input / ${name}`));
 const select = (value, state = "Default", name = value) => fill(inst("Select", { State: state }, { Value: value }, `Select / ${name}`));
-const status = (variant, copy, name) => fill(inst("Status text", { Variant: variant }, { Text: copy }, name || `Status / ${variant}`));
+const status = (variant, copy, name) => fill(inst("Status text", { Variant: variant }, { Message: copy }, name || `Status / ${variant}`));
 const header = (variant, title, subtitle, name = "Header") => {
   const h = inst("Header", { Variant: variant }, { Title: title }, name);
   if (variant === "Centered" || variant === "Left") { if (subtitle) setProp(h, "Subtitle", subtitle); else setProp(h, "Show subtitle", false); }
@@ -935,7 +935,7 @@ function onboardingCard(step, o = {}) {
     const kids = [header("Centered", "How hard should the lock be?", "Works on this device with no account. You can add optional AI later in Settings."), spacer(8),
       field("What kind of work is this usually?", select("Deep Work", "Focus", "Category")),
       field("How often should it lock?", select("Balanced — lock social, short video, streaming", "Default", "Strictness"))];
-    if (o.error) kids.push(fill(inst("Status text", { Variant: "Hint" }, { Text: "Unable to persist the change." }, "Status / Onboarding")));
+    if (o.error) kids.push(fill(inst("Status text", { Variant: "Hint" }, { Message: "Unable to persist the change." }, "Status / Onboarding")));
     kids.push(spacer(8), btn("Primary", o.busy ? "Saving..." : "Save and continue", o.busy ? "Busy" : "Default"));
     fillCard(c, ...kids);
     if (o.error) { const s = c.findOne((n) => n.name === "Status / Onboarding"); s.findOne((n) => n.type === "TEXT").textAlignHorizontal = "CENTER"; }
@@ -991,7 +991,7 @@ function popupCard(kind, o = {}) {
   const kids = [fill(inst("Header", { Variant: "Popup" }, { Title: "IntentLock" }, "Header"))];
   if (kind === "none") kids.push(fill(inst("Empty state", { Variant: "Popup" }, {}, "Empty / No session")), link("Muted", "Open a new tab to declare intent."));
   if (kind === "last") kids.push(text("Last session", { color: "muted", name: "Kicker" }), quote("Boxed"),
-    fill(inst("Time line", { State: "Remaining" }, { Text: "62 min" }, "Time / Last session")), link("Muted", "Open a new tab to declare intent."));
+    fill(inst("Time line", { State: "Remaining" }, { Time: "62 min" }, "Time / Last session")), link("Muted", "Open a new tab to declare intent."));
   if (kind === "active") {
     kids.push(quote("Boxed"), fill(inst("Time line", { State: o.time || "Remaining" }, {}, "Time / Remaining")), btn("Secondary", "End session"));
     if (o.backoff) kids.push(status("Muted note", "AI check paused (~4 min). Local lock still active.", "Note / AI paused"));
@@ -1206,7 +1206,7 @@ const BUILD = {
   "storage-error": (f) => {
     f.layoutMode = "HORIZONTAL"; f.primaryAxisAlignItems = "CENTER"; f.counterAxisAlignItems = "CENTER";
     f.primaryAxisSizingMode = "FIXED"; f.counterAxisSizingMode = "AUTO";
-    const a = inst("Status text", { Variant: "Alert" }, { Text: "Data deletion changed this page. Reload before continuing." }, "Alert / Storage");
+    const a = inst("Status text", { Variant: "Alert" }, { Message: "Data deletion changed this page. Reload before continuing." }, "Alert / Storage");
     add(f, newTabCard(), a); a.resize(300, a.height);
   },
   "shortcuts": (f) => { add(f, newTabCard()); return "shortcuts+modal"; },
