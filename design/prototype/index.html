@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IntentLock prototype</title>
+<style>
+:root {
+  --bg: #e9e9ec; --bar: #ffffff; --ink: #1c1c1f; --muted: #6b6b73; --line: #d9d9de;
+  --btn: #f3f3f5; --btn-hover: #e7e7eb; --accent: #2f6bff; --hot: rgba(47,107,255,.85); --hot-fill: rgba(47,107,255,.12);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #18181b; --bar: #232327; --ink: #ececef; --muted: #9a9aa3; --line: #34343a;
+          --btn: #2e2e33; --btn-hover: #3a3a40; --accent: #6b93ff; --hot: rgba(107,147,255,.9); --hot-fill: rgba(107,147,255,.16); }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+       display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--bar); border-bottom: 1px solid var(--line);
+         flex-wrap: wrap; min-height: 48px; }
+header h1 { font-size: 14px; font-weight: 600; margin: 0 6px 0 0; white-space: nowrap; }
+select, button.ctl { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+button.ctl:hover, select:hover { background: var(--btn-hover); }
+button.ctl:disabled { opacity: .45; cursor: default; }
+select:focus-visible, button.ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#step { color: var(--muted); min-width: 92px; font-variant-numeric: tabular-nums; }
+#screenName { color: var(--muted); margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+.spacer { flex: 1; }
+.keys { color: var(--muted); font-size: 11px; }
+@media (max-width: 720px) { .keys { display: none; } }
+kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+main { flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; }
+#stage { position: relative; box-shadow: 0 6px 30px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06); background: #fff; }
+#stage img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.hs { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; border-radius: 3px;
+      outline: 2px solid transparent; outline-offset: 0; transition: outline-color .12s, background-color .12s; }
+.hs:hover, .hs:focus-visible, body.show-hs .hs, body.flash .hs { outline-color: var(--hot); background: var(--hot-fill); }
+body.flash .hs { transition: none; }
+.hs.next { animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(47,107,255,0); } 50% { box-shadow: 0 0 0 6px rgba(47,107,255,.35); outline-color: var(--hot); } }
+@media (prefers-reduced-motion: reduce) {
+  .hs { transition: none; }
+  .hs.next { animation: none; outline-color: var(--hot); outline-style: dashed; }
+}
+footer { padding: 4px 14px 8px; color: var(--muted); font-size: 11px; text-align: center; }
+#offpath { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="product"></h1>
+  <label><span class="sr" hidden>Journey</span><select id="journey" aria-label="Journey"></select></label>
+  <span id="step" aria-live="polite"></span>
+  <button class="ctl" id="back" title="Back (←)">Back</button>
+  <button class="ctl" id="restart" title="Restart (R)">Restart</button>
+  <span class="keys"><kbd>←</kbd><kbd>→</kbd> step · <kbd>R</kbd> restart · <kbd>H</kbd> hotspots</span>
+  <span id="screenName"></span>
+</header>
+<main id="main"><div id="stage"><img id="shot" alt=""></div></main>
+<footer>Built from intentlock.fig on 2026-12-01 10:03</footer>
+<script id="data" type="application/json">{"product": "IntentLock", "slug": "intentlock", "fig": "intentlock.fig", "page": "Screens", "start": "Screen / New tab", "generated": "2026-12-01T10:03:23+05:30", "scale": 2, "screens": [{"name": "Screen / New tab", "id": "1845590300:2808", "file": "screens/screen-new-tab.png", "width": 1280, "height": 800}, {"name": "Screen / Onboarding / Declare intent", "id": "1845590300:2582", "file": "screens/screen-onboarding-declare-intent.png", "width": 1280, "height": 800}, {"name": "Screen / Onboarding / Lock strength", "id": "1845590300:2609", "file": "screens/screen-onboarding-lock-strength.png", "width": 1280, "height": 800}, {"name": "Screen / Onboarding / Lock rehearsal", "id": "1845590300:2766", "file": "screens/screen-onboarding-lock-rehearsal.png", "width": 1280, "height": 800}, {"name": "Screen / Onboarding / Lock strength saving", "id": "1845590300:2660", "file": "screens/screen-onboarding-lock-strength-saving.png", "width": 1280, "height": 800}, {"name": "Screen / Onboarding / Lock strength error", "id": "1845590300:2711", "file": "screens/screen-onboarding-lock-strength-error.png", "width": 1280, "height": 800}, {"name": "Screen / New tab / Filled", "id": "1845590300:2857", "file": "screens/screen-new-tab-filled.png", "width": 1280, "height": 800}, {"name": "Screen / New tab / Starting", "id": "1845590300:3012", "file": "screens/screen-new-tab-starting.png", "width": 1280, "height": 800}, {"name": "Screen / Active session", "id": "1845590300:3291", "file": "screens/screen-active-session.png", "width": 1280, "height": 800}, {"name": "Screen / New tab / Intent missing", "id": "1845590300:2906", "file": "screens/screen-new-tab-intent-missing.png", "width": 1280, "height": 800}, {"name": "Screen / New tab / Budget invalid", "id": "1845590300:2959", "file": "screens/screen-new-tab-budget-invalid.png", "width": 1280, "height": 800}, {"name": "Screen / New tab / Keyboard shortcuts", "id": "1845590300:3159", "file": "screens/screen-new-tab-keyboard-shortcuts.png", "width": 1280, "height": 800}, {"name": "Screen / Active session / Try the lock failed", "id": "1845590300:3465", "file": "screens/screen-active-session-try-the-lock-failed.png", "width": 1280, "height": 800}, {"name": "Screen / Active session / Paused", "id": "1845590300:3377", "file": "screens/screen-active-session-paused.png", "width": 1280, "height": 800}, {"name": "Screen / Web page", "id": "1845590300:6527", "file": "screens/screen-web-page.png", "width": 1280, "height": 800}, {"name": "Screen / Check-in", "id": "1845590300:6735", "file": "screens/screen-check-in.png", "width": 1280, "height": 800}, {"name": "Screen / Lock", "id": "1845590300:6532", "file": "screens/screen-lock.png", "width": 1280, "height": 800}, {"name": "Screen / Lock / Why missing", "id": "1845590300:6608", "file": "screens/screen-lock-why-missing.png", "width": 1280, "height": 800}, {"name": "Screen / Lock / Sending", "id": "1845590300:6647", "file": "screens/screen-lock-sending.png", "width": 1280, "height": 800}, {"name": "Screen / Lock / End session dialog", "id": "1845590300:6685", "file": "screens/screen-lock-end-session-dialog.png", "width": 1280, "height": 800}, {"name": "Screen / Active session / Budget exceeded", "id": "1845590300:3422", "file": "screens/screen-active-session-budget-exceeded.png", "width": 1280, "height": 800}, {"name": "Screen / Lock / Time budget", "id": "1845590300:6571", "file": "screens/screen-lock-time-budget.png", "width": 1280, "height": 800}, {"name": "Screen / Active session / End session dialog", "id": "1845590300:3510", "file": "screens/screen-active-session-end-session-dialog.png", "width": 1280, "height": 800}, {"name": "Screen / Session report", "id": "1845590300:3575", "file": "screens/screen-session-report.png", "width": 1280, "height": 1030}, {"name": "Screen / History", "id": "1845590300:5918", "file": "screens/screen-history.png", "width": 1280, "height": 900}, {"name": "Screen / Popup / Active", "id": "1845590300:3753", "file": "screens/screen-popup-active.png", "width": 300, "height": 332}, {"name": "Screen / Popup / End session dialog", "id": "1845590300:3921", "file": "screens/screen-popup-end-session-dialog.png", "width": 300, "height": 332}, {"name": "Screen / Popup / Last session", "id": "1845590300:3710", "file": "screens/screen-popup-last-session.png", "width": 300, "height": 363}, {"name": "Screen / Settings", "id": "1845590300:4008", "file": "screens/screen-settings.png", "width": 1280, "height": 4067}, {"name": "Screen / Settings / Saved", "id": "1845590300:5472", "file": "screens/screen-settings-saved.png", "width": 1280, "height": 2624}, {"name": "Screen / Settings / Advanced open", "id": "1845590300:4763", "file": "screens/screen-settings-advanced-open.png", "width": 1280, "height": 1100}, {"name": "Screen / Settings / API key error", "id": "1845590300:4846", "file": "screens/screen-settings-api-key-error.png", "width": 1280, "height": 1000}, {"name": "Screen / Settings / Delete armed", "id": "1845590300:5370", "file": "screens/screen-settings-delete-armed.png", "width": 1280, "height": 800}, {"name": "Screen / Settings / Deleting", "id": "1845590300:5423", "file": "screens/screen-settings-deleting.png", "width": 1280, "height": 800}, {"name": "Screen / Stats", "id": "1845590300:6061", "file": "screens/screen-stats.png", "width": 1280, "height": 700}, {"name": "Screen / History / No match", "id": "1845590300:6008", "file": "screens/screen-history-no-match.png", "width": 1280, "height": 700}, {"name": "Screen / Diagnostics", "id": "1845590300:6184", "file": "screens/screen-diagnostics.png", "width": 1280, "height": 1100}, {"name": "Screen / Diagnostics / Copied", "id": "1845590300:6342", "file": "screens/screen-diagnostics-copied.png", "width": 1280, "height": 886}, {"name": "Screen / Diagnostics / Hold to clear", "id": "1845590300:6431", "file": "screens/screen-diagnostics-hold-to-clear.png", "width": 1280, "height": 886}, {"name": "Screen / Diagnostics / Empty", "id": "1845590300:6273", "file": "screens/screen-diagnostics-empty.png", "width": 1280, "height": 700}, {"name": "Screen / Fallback lock", "id": "1845590300:6786", "file": "screens/screen-fallback-lock.png", "width": 1280, "height": 900}, {"name": "Screen / Fallback lock / Why missing", "id": "1845590300:6860", "file": "screens/screen-fallback-lock-why-missing.png", "width": 1280, "height": 900}, {"name": "Screen / Fallback lock / Override accepted", "id": "1845590300:7036", "file": "screens/screen-fallback-lock-override-accepted.png", "width": 1280, "height": 800}, {"name": "Screen / Fallback lock / Could not load", "id": "1845590300:6981", "file": "screens/screen-fallback-lock-could-not-load.png", "width": 1280, "height": 800}, {"name": "Screen / Fallback lock / Update failed", "id": "1845590300:6897", "file": "screens/screen-fallback-lock-update-failed.png", "width": 1280, "height": 900}, {"name": "Screen / Fallback lock / End session dialog", "id": "1845590300:6933", "file": "screens/screen-fallback-lock-end-session-dialog.png", "width": 1280, "height": 900}, {"name": "Screen / Fallback lock / Session ended", "id": "1845590300:7019", "file": "screens/screen-fallback-lock-session-ended.png", "width": 1280, "height": 800}, {"name": "Screen / Fallback lock / No longer active", "id": "1845590300:7000", "file": "screens/screen-fallback-lock-no-longer-active.png", "width": 1280, "height": 800}], "links": [{"from": "Screen / Onboarding / Declare intent", "hotspot": "Button / Continue", "to": "Screen / Onboarding / Lock strength", "label": "Continue", "back": false, "bounds": {"x": 424, "y": 448, "w": 432, "h": 44}}, {"from": "Screen / Onboarding / Lock strength", "hotspot": "Button / Save and continue", "to": "Screen / Onboarding / Lock rehearsal", "label": "Save and continue", "back": false, "bounds": {"x": 424, "y": 545, "w": 432, "h": 44}}, {"from": "Screen / Onboarding / Lock rehearsal", "hotspot": "Button / Got it", "to": "Screen / New tab", "label": "Got it", "back": false, "bounds": {"x": 448, "y": 446, "w": 384, "h": 44}}, {"from": "Screen / Onboarding / Lock strength", "hotspot": "Button / Save and continue", "to": "Screen / Onboarding / Lock strength saving", "label": "Save and continue", "back": false, "bounds": {"x": 424, "y": 545, "w": 432, "h": 44}}, {"from": "Screen / Onboarding / Lock strength saving", "hotspot": "Button / Saving...", "to": "Screen / Onboarding / Lock strength error", "label": "Save fails", "back": false, "bounds": {"x": 424, "y": 545, "w": 432, "h": 44}}, {"from": "Screen / New tab", "hotspot": "Input / Intent", "to": "Screen / New tab / Filled", "label": "Type an intent and minutes", "back": false, "bounds": {"x": 424, "y": 338, "w": 432, "h": 100}}, {"from": "Screen / New tab / Filled", "hotspot": "Button / Lock in", "to": "Screen / New tab / Starting", "label": "Lock in", "back": false, "bounds": {"x": 424, "y": 539, "w": 432, "h": 44}}, {"from": "Screen / New tab / Starting", "hotspot": "Button / Starting session…", "to": "Screen / Active session", "label": "Session starts", "back": false, "bounds": {"x": 424, "y": 539, "w": 432, "h": 44}}, {"from": "Screen / New tab", "hotspot": "Button / Lock in", "to": "Screen / New tab / Intent missing", "label": "Lock in with no intent", "back": false, "bounds": {"x": 424, "y": 539, "w": 432, "h": 44}}, {"from": "Screen / New tab / Intent missing", "hotspot": "Input / Intent", "to": "Screen / New tab / Filled", "label": "Type an intent", "back": false, "bounds": {"x": 424, "y": 325.5, "w": 432, "h": 100}}, {"from": "Screen / New tab / Filled", "hotspot": "Input / Minutes", "to": "Screen / New tab / Budget invalid", "label": "Minutes not 1–480, Lock in", "back": false, "bounds": {"x": 424, "y": 481, "w": 432, "h": 42}}, {"from": "Screen / New tab", "hotspot": "Button / Keyboard shortcuts", "to": "Screen / New tab / Keyboard shortcuts", "label": "?", "back": false, "bounds": {"x": 1216, "y": 736, "w": 44, "h": 44}}, {"from": "Screen / New tab / Keyboard shortcuts", "hotspot": "Button / Close", "to": "Screen / New tab", "label": "Close", "back": true, "bounds": {"x": 454, "y": 491, "w": 372, "h": 44}}, {"from": "Screen / Active session", "hotspot": "Button / Try the lock", "to": "Screen / Active session / Try the lock failed", "label": "Try the lock", "back": false, "bounds": {"x": 424, "y": 298, "w": 432, "h": 44}}, {"from": "Screen / Active session", "hotspot": "Button / Pause timer", "to": "Screen / Active session / Paused", "label": "Pause timer", "back": false, "bounds": {"x": 424, "y": 490, "w": 432, "h": 44}}, {"from": "Screen / Active session / Paused", "hotspot": "Button / Resume timer", "to": "Screen / Active session", "label": "Resume timer", "back": false, "bounds": {"x": 424, "y": 463, "w": 432, "h": 44}}, {"from": "Screen / Active session", "hotspot": "Next step", "to": "Screen / Web page", "label": "Go to a page", "back": false, "bounds": {"x": 424, "y": 244, "w": 432, "h": 38}}, {"from": "Screen / Web page", "hotspot": "Page / Content", "to": "Screen / Check-in", "label": "Page looks unrelated", "back": false, "bounds": {"x": 0, "y": 0, "w": 1280, "h": 800}}, {"from": "Screen / Check-in", "hotspot": "Check-in / Yes", "to": "Screen / Web page", "label": "Yes, this is for my task", "back": false, "bounds": {"x": 920, "y": 522, "w": 328, "h": 44}}, {"from": "Screen / Web page", "hotspot": "Page / Content", "to": "Screen / Lock", "label": "Drift detected", "back": false, "bounds": {"x": 0, "y": 0, "w": 1280, "h": 800}}, {"from": "Screen / Lock", "hotspot": "Button / Continue anyway", "to": "Screen / Lock / Why missing", "label": "Continue anyway, no why", "back": false, "bounds": {"x": 650, "y": 565, "w": 198, "h": 44}}, {"from": "Screen / Lock / Why missing", "hotspot": "Button / Continue anyway", "to": "Screen / Lock / Sending", "label": "Write why, Continue anyway", "back": false, "bounds": {"x": 650, "y": 565, "w": 198, "h": 44}}, {"from": "Screen / Lock / Sending", "hotspot": "Input / Why", "to": "Screen / Web page", "label": "Allowed for 5 minutes", "back": false, "bounds": {"x": 432, "y": 337, "w": 416, "h": 100}}, {"from": "Screen / Lock", "hotspot": "Link / End session", "to": "Screen / Lock / End session dialog", "label": "End session", "back": false, "bounds": {"x": 432, "y": 621, "w": 416, "h": 44}}, {"from": "Screen / Lock / End session dialog", "hotspot": "Dialog / End session", "to": "Screen / Web page", "label": "End session", "back": false, "bounds": {"x": 450, "y": 316, "w": 380, "h": 168}}, {"from": "Screen / Active session / Budget exceeded", "hotspot": "Session timer", "to": "Screen / Lock / Time budget", "label": "Budget runs out", "back": false, "bounds": {"x": 424, "y": 375, "w": 432, "h": 99}}, {"from": "Screen / Lock / Time budget", "hotspot": "Link / End session", "to": "Screen / Lock / End session dialog", "label": "End session", "back": false, "bounds": {"x": 432, "y": 567, "w": 416, "h": 44}}, {"from": "Screen / Active session", "hotspot": "Button / End session", "to": "Screen / Active session / End session dialog", "label": "End session", "back": false, "bounds": {"x": 424, "y": 550, "w": 432, "h": 44}}, {"from": "Screen / Active session / End session dialog", "hotspot": "Dialog / End session", "to": "Screen / Session report", "label": "End session", "back": false, "bounds": {"x": 450, "y": 316, "w": 380, "h": 168}}, {"from": "Screen / Session report", "hotspot": "Link / View in history", "to": "Screen / History", "label": "View in history", "back": false, "bounds": {"x": 424, "y": 930, "w": 109, "h": 44}}, {"from": "Screen / Popup / Active", "hotspot": "Button / End session", "to": "Screen / Popup / End session dialog", "label": "End session", "back": false, "bounds": {"x": 16, "y": 146, "w": 268, "h": 44}}, {"from": "Screen / Popup / End session dialog", "hotspot": "Dialog / End session", "to": "Screen / Session report", "label": "End session", "back": false, "bounds": {"x": 15, "y": 45, "w": 270, "h": 242}}, {"from": "Screen / Popup / Last session", "hotspot": "Link / Settings", "to": "Screen / Settings", "label": "Settings", "back": false, "bounds": {"x": 121, "y": 303, "w": 58, "h": 44}}, {"from": "Screen / Settings", "hotspot": "Button / Save site policies", "to": "Screen / Settings / Saved", "label": "Save site policies", "back": false, "bounds": {"x": 394, "y": 2973, "w": 492, "h": 44}}, {"from": "Screen / Settings", "hotspot": "Disclosure / Advanced", "to": "Screen / Settings / Advanced open", "label": "Advanced", "back": false, "bounds": {"x": 394, "y": 525, "w": 492, "h": 44}}, {"from": "Screen / Settings / Advanced open", "hotspot": "Button / Save provider settings", "to": "Screen / Settings / API key error", "label": "Save without a key", "back": false, "bounds": {"x": 394, "y": 743, "w": 492, "h": 44}}, {"from": "Screen / Settings", "hotspot": "Button / Delete all data", "to": "Screen / Settings / Delete armed", "label": "Delete all data", "back": false, "bounds": {"x": 394, "y": 3547, "w": 492, "h": 44}}, {"from": "Screen / Settings / Delete armed", "hotspot": "Button / Confirm delete", "to": "Screen / Settings / Deleting", "label": "Confirm delete", "back": false, "bounds": {"x": 394, "y": 426, "w": 492, "h": 44}}, {"from": "Screen / Popup / Active", "hotspot": "Link / View stats", "to": "Screen / Stats", "label": "View stats", "back": false, "bounds": {"x": 16, "y": 202, "w": 73, "h": 44}}, {"from": "Screen / Stats", "hotspot": "Link / Session history", "to": "Screen / History", "label": "Session history", "back": false, "bounds": {"x": 370, "y": 374, "w": 109, "h": 44}}, {"from": "Screen / History", "hotspot": "Input / Search", "to": "Screen / History / No match", "label": "Search", "back": false, "bounds": {"x": 370, "y": 184, "w": 540, "h": 42}}, {"from": "Screen / Settings", "hotspot": "Button / Open diagnostics log", "to": "Screen / Diagnostics", "label": "Open diagnostics log", "back": false, "bounds": {"x": 394, "y": 3750, "w": 492, "h": 44}}, {"from": "Screen / Diagnostics", "hotspot": "Button / Copy log", "to": "Screen / Diagnostics / Copied", "label": "Copy log", "back": false, "bounds": {"x": 394, "y": 200, "w": 240, "h": 44}}, {"from": "Screen / Diagnostics", "hotspot": "Button / Clear log", "to": "Screen / Diagnostics / Hold to clear", "label": "Press and hold", "back": false, "bounds": {"x": 646, "y": 200, "w": 240, "h": 44}}, {"from": "Screen / Diagnostics / Hold to clear", "hotspot": "Button / Clear log", "to": "Screen / Diagnostics / Empty", "label": "Hold 1.2 s", "back": false, "bounds": {"x": 646, "y": 200, "w": 240, "h": 44}}, {"from": "Screen / Fallback lock", "hotspot": "Button / Continue anyway", "to": "Screen / Fallback lock / Why missing", "label": "Continue anyway, no why", "back": false, "bounds": {"x": 650, "y": 634, "w": 206, "h": 44}}, {"from": "Screen / Fallback lock / Why missing", "hotspot": "Button / Continue anyway", "to": "Screen / Fallback lock / Override accepted", "label": "Write why, Continue anyway", "back": false, "bounds": {"x": 650, "y": 634, "w": 206, "h": 44}}, {"from": "Screen / Fallback lock / Could not load", "hotspot": "Button / Try again", "to": "Screen / Fallback lock", "label": "Try again", "back": false, "bounds": {"x": 424, "y": 421, "w": 432, "h": 44}}, {"from": "Screen / Fallback lock", "hotspot": "Input / Why", "to": "Screen / Fallback lock / Update failed", "label": "Write why, update fails", "back": false, "bounds": {"x": 424, "y": 323, "w": 432, "h": 100}}, {"from": "Screen / Fallback lock", "hotspot": "Link / End session", "to": "Screen / Fallback lock / End session dialog", "label": "End session", "back": false, "bounds": {"x": 424, "y": 690, "w": 432, "h": 44}}, {"from": "Screen / Fallback lock / End session dialog", "hotspot": "Dialog / End session", "to": "Screen / Fallback lock / Session ended", "label": "End session", "back": false, "bounds": {"x": 450, "y": 366, "w": 380, "h": 168}}, {"from": "Screen / Fallback lock / No longer active", "hotspot": "Button / Start a new session", "to": "Screen / New tab", "label": "Start a new session", "back": false, "bounds": {"x": 424, "y": 471.5, "w": 432, "h": 44}}], "flows": [{"name": "First run", "screens": ["Screen / Onboarding / Declare intent", "Screen / Onboarding / Lock strength", "Screen / Onboarding / Lock rehearsal", "Screen / New tab"]}, {"name": "Onboarding save fails", "screens": ["Screen / Onboarding / Lock strength", "Screen / Onboarding / Lock strength saving", "Screen / Onboarding / Lock strength error"]}, {"name": "Start a focus session", "screens": ["Screen / New tab", "Screen / New tab / Filled", "Screen / New tab / Starting", "Screen / Active session"]}, {"name": "Session start errors", "screens": ["Screen / New tab", "Screen / New tab / Intent missing", "Screen / New tab / Filled", "Screen / New tab / Budget invalid"]}, {"name": "Keyboard shortcuts", "screens": ["Screen / New tab", "Screen / New tab / Keyboard shortcuts", "Screen / New tab"]}, {"name": "Try the lock", "screens": ["Screen / Active session", "Screen / Active session / Try the lock failed"]}, {"name": "Pause and resume", "screens": ["Screen / Active session", "Screen / Active session / Paused", "Screen / Active session"]}, {"name": "Check-in on an unclear page", "screens": ["Screen / Active session", "Screen / Web page", "Screen / Check-in", "Screen / Web page"]}, {"name": "Drift intervention and override", "screens": ["Screen / Web page", "Screen / Lock", "Screen / Lock / Why missing", "Screen / Lock / Sending", "Screen / Web page"]}, {"name": "End session from the lock", "screens": ["Screen / Lock", "Screen / Lock / End session dialog", "Screen / Web page"]}, {"name": "Time budget runs out", "screens": ["Screen / Active session / Budget exceeded", "Screen / Lock / Time budget", "Screen / Lock / End session dialog"]}, {"name": "End session and review", "screens": ["Screen / Active session", "Screen / Active session / End session dialog", "Screen / Session report", "Screen / History"]}, {"name": "End session from the popup", "screens": ["Screen / Popup / Active", "Screen / Popup / End session dialog", "Screen / Session report"]}, {"name": "Change settings", "screens": ["Screen / Popup / Last session", "Screen / Settings", "Screen / Settings / Saved"]}, {"name": "Set up an AI provider", "screens": ["Screen / Settings", "Screen / Settings / Advanced open", "Screen / Settings / API key error"]}, {"name": "Delete all data", "screens": ["Screen / Settings", "Screen / Settings / Delete armed", "Screen / Settings / Deleting"]}, {"name": "Stats and history", "screens": ["Screen / Popup / Active", "Screen / Stats", "Screen / History", "Screen / History / No match"]}, {"name": "Diagnostics", "screens": ["Screen / Settings", "Screen / Diagnostics", "Screen / Diagnostics / Copied"]}, {"name": "Clear the diagnostic log", "screens": ["Screen / Diagnostics", "Screen / Diagnostics / Hold to clear", "Screen / Diagnostics / Empty"]}, {"name": "Fallback lock override", "screens": ["Screen / Fallback lock", "Screen / Fallback lock / Why missing", "Screen / Fallback lock / Override accepted"]}, {"name": "Fallback lock errors", "screens": ["Screen / Fallback lock / Could not load", "Screen / Fallback lock", "Screen / Fallback lock / Update failed"]}, {"name": "Fallback end session", "screens": ["Screen / Fallback lock", "Screen / Fallback lock / End session dialog", "Screen / Fallback lock / Session ended"]}, {"name": "Stale fallback lock", "screens": ["Screen / Fallback lock / No longer active", "Screen / New tab"]}]}</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const S = Object.fromEntries(D.screens.map(s => [s.name, s]));
+  const $ = id => document.getElementById(id);
+  const stage = $("stage"), shot = $("shot"), sel = $("journey"), main = $("main");
+  // Preload every screen so navigation is instant.
+  D.screens.forEach(s => { const i = new Image(); i.src = s.file; });
+
+  $("product").textContent = D.product;
+  document.title = D.product + " prototype";
+  const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
+  D.flows.forEach((f, i) => opt(String(i + 1), f.name));
+  opt("0", "Free explore");
+
+  // state: flow = 0 (free explore) or 1..n; step = index into the flow's screens, or -1 when off the journey.
+  let flow = 0, step = 0, cur = D.start, history = [];
+  const F = () => flow ? D.flows[flow - 1] : null;
+
+  function writeHash() {
+    const h = flow ? ("#flow=" + flow + (step >= 0 ? "&step=" + (step + 1) : "")) : "#flow=0";
+    if (location.hash !== h) window.history.replaceState(null, "", h);
+  }
+  function show(name, push) {
+    if (!S[name]) return;
+    if (push && cur && cur !== name) history.push({ cur, step });
+    cur = name;
+    render();
+  }
+  function render() {
+    const s = S[cur], f = F();
+    shot.src = s.file; shot.alt = s.name;
+    stage.dataset.w = s.width; stage.dataset.h = s.height;
+    fit();
+    stage.querySelectorAll(".hs").forEach(e => e.remove());
+    const nextName = f && step >= 0 ? f.screens[step + 1] : null;
+    D.links.forEach(l => {
+      if (l.from !== cur) return;
+      const b = document.createElement("button");
+      b.className = "hs" + (nextName && l.to === nextName ? " next" : "");
+      b.setAttribute("aria-label", l.label + " → " + l.to);
+      b.title = l.label;
+      Object.assign(b.style, { left: (l.bounds.x / s.width * 100) + "%", top: (l.bounds.y / s.height * 100) + "%",
+                               width: (l.bounds.w / s.width * 100) + "%", height: (l.bounds.h / s.height * 100) + "%" });
+      b.addEventListener("click", e => { e.stopPropagation(); follow(l); });
+      stage.appendChild(b);
+    });
+    const st = $("step");
+    if (f) st.innerHTML = step >= 0 ? ("Step " + (step + 1) + " of " + f.screens.length) : '<span id="offpath">Off journey</span>';
+    else st.textContent = "Free explore";
+    $("screenName").textContent = s.name;
+    $("back").disabled = history.length === 0;
+    sel.value = String(flow);
+    writeHash();
+  }
+  function follow(l) {
+    const f = F();
+    if (l.back && history.length && history[history.length - 1].cur === l.to) { goBack(); return; }
+    if (f) {
+      const after = f.screens.indexOf(l.to, Math.max(step, 0) + 1);
+      const idx = after >= 0 ? after : f.screens.indexOf(l.to);
+      history.push({ cur, step }); step = idx; cur = l.to; render();
+    } else show(l.to, true);
+  }
+  function goBack() {
+    const h = history.pop();
+    if (!h) return;
+    cur = h.cur; step = h.step; render();
+  }
+  function startFlow(n, k) {
+    flow = n >= 0 && n <= D.flows.length ? n : 0;
+    history = [];
+    const f = F();
+    if (f) { step = Math.min(Math.max(k || 0, 0), f.screens.length - 1); cur = f.screens[step]; }
+    else { step = 0; cur = D.start; }
+    render();
+  }
+  function stepBy(d) {
+    const f = F();
+    if (!f) { if (d < 0) goBack(); return; }
+    let k = step >= 0 ? step + d : (d > 0 ? 0 : -1);
+    if (step < 0 && d < 0) { goBack(); return; }
+    if (k < 0 || k >= f.screens.length) return;
+    history.push({ cur, step }); step = k; cur = f.screens[k]; render();
+  }
+  function fit() {
+    const w = +stage.dataset.w, h = +stage.dataset.h;
+    const r = main.getBoundingClientRect();
+    const k = Math.min((r.width - 32) / w, (r.height - 32) / h, D.scale || 2);
+    stage.style.width = Math.max(1, Math.floor(w * k)) + "px";
+    stage.style.height = Math.max(1, Math.floor(h * k)) + "px";
+  }
+  function fromHash() {
+    const m = /flow=(\d+)/.exec(location.hash), n = /step=(\d+)/.exec(location.hash);
+    if (m) startFlow(+m[1], n ? +n[1] - 1 : 0);
+    else startFlow(D.flows.length ? 1 : 0, 0);
+  }
+
+  let flashT;
+  stage.addEventListener("click", () => {
+    document.body.classList.add("flash");
+    clearTimeout(flashT); flashT = setTimeout(() => document.body.classList.remove("flash"), 450);
+  });
+  sel.addEventListener("change", () => { startFlow(+sel.value, 0); sel.blur(); });
+  $("back").addEventListener("click", goBack);
+  $("restart").addEventListener("click", () => startFlow(flow, 0));
+  window.addEventListener("resize", fit);
+  window.addEventListener("hashchange", () => {
+    const m = /flow=(\d+)/.exec(location.hash), n = /step=(\d+)/.exec(location.hash);
+    const want = m ? +m[1] : 0, ws = n ? +n[1] - 1 : 0;
+    if (want !== flow || (flow && ws !== step)) startFlow(want, ws);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target === sel) return;
+    if (e.key === "ArrowRight") { stepBy(1); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { stepBy(-1); e.preventDefault(); }
+    else if (e.key === "r" || e.key === "R") startFlow(flow, 0);
+    else if (e.key === "h" || e.key === "H") document.body.classList.toggle("show-hs");
+  });
+  fromHash();
+})();
+</script>
+</body>
+</html>
