@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "design/preview/page.html"
+        ],
+        "createdAt": "2026-12-01T03:46:55.844Z",
+        "reason": "coordinator: fixture host page standing in for an arbitrary third-party site under the IntentLock intervention overlay; not product UI (product tokens are black/white in newtab.css)"
+      }
+    ]
+  }
+}
