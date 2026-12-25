@@ -49,7 +49,7 @@ test('manifest references only present extension assets and minimum V1 permissio
 
   assert.deepEqual(
     manifest.content_scripts[0].js,
-    ['page-tracker.js', 'intervention-overlay.js', 'checkin-prompt.js', 'content.js'],
+    ['overlay-design.js', 'page-tracker.js', 'intervention-overlay.js', 'checkin-prompt.js', 'content.js'],
   );
   assert.equal('type' in manifest.content_scripts[0], false);
 });
@@ -306,19 +306,14 @@ test('shortcuts button exposes accessible label without innerHTML', async () => 
   const code = await text('newtab.js');
 
   assert.match(code, /shortcutsBtn\.setAttribute\(['"]aria-label['"],\s*['"]Keyboard shortcuts['"]\)/);
-  assert.match(code, /shortcutsBtn\.textContent\s*=\s*['"]\?['"]/);
+  assert.match(code, /iconButton\(\s*['"]Shortcuts['"],\s*['"]keyboard['"]/);
   assert.equal(code.includes('shortcutsBtn.innerHTML'), false);
 });
 
 test('live numeric displays use tabular-nums for stable alignment', async () => {
   const css = await text('newtab.css');
 
-  for (const selector of [
-    '.time-remaining',
-    '.timer-value',
-    '.stat-value',
-    '.stat-box .stat-value',
-  ]) {
+  for (const selector of ['#time-budget', '.timer-value', '.report-facts', '.site-time']) {
     const escaped = selector.replace(/\./g, '\\.');
     const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`, 's'));
     assert.ok(block, `${selector} styles required`);
@@ -366,7 +361,7 @@ test('first-run copy drops jargon and active session has a next step', async () 
   assert.doesNotMatch(policy, /\$\{intentCat\.label\} \(heuristic\)/);
   assert.match(policy, /This looks like \$\{siteCat\.label\} during \$\{intentCat\.label\}\./);
 
-  const active = extractNamedFunction(await text('newtab.js'), 'showActiveState');
+  const active = extractNamedFunction(await text('newtab.js'), 'renderActiveState');
   assert.match(active, /className\s*=\s*['"]next-step['"]/);
   assert.match(active, /Use the address bar to go to your work\. Drift locks the page\./);
 
@@ -392,7 +387,7 @@ test('onboarding lock rehearsal is a local preview after policy save', async () 
 });
 
 test('active session can try the lock', async () => {
-  const active = extractNamedFunction(await text('newtab.js'), 'showActiveState');
+  const active = extractNamedFunction(await text('newtab.js'), 'renderActiveState');
   assert.match(active, /Try the lock/);
   assert.match(active, /TEST_INTERVENTION/);
 });
@@ -487,11 +482,9 @@ test('history.js does not claim sanitize persists pruned history', async () => {
 test('fallback lock actions match overlay pair layout', async () => {
   const css = await text('intervention.css');
   const newtab = await text('newtab.css');
-  assert.match(css, /\.intervention-actions\s*\{[^}]*display:\s*flex/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*flex:\s*1 1 calc\(50% - 6px\)/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*width:\s*auto/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*max-width:\s*100%/s);
-  assert.match(css, /\.intervention-actions \.end-session-btn\s*\{[^}]*flex:\s*1 1 100%/s);
+  assert.match(css, /\.intervention-actions\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s);
+  assert.match(css, /\.intervention-actions \.end-session-btn\s*\{[^}]*margin-left:\s*auto/s);
+  assert.match(css, /max-width:\s*640px[\s\S]*\.intervention-actions button\s*\{[^}]*flex:\s*1 1 100%/);
   assert.doesNotMatch(newtab, /\.override-btn\s*\{\s*margin-top:\s*10px/);
 });
 
@@ -629,7 +622,7 @@ test('settings do not assign providerSelect to none', async () => {
 });
 
 test('visualized value tokens and no glass kit', async () => {
-  const css = await text('newtab.css') + '\n' + await text('intervention.css');
+  const css = [await text('tokens.css'), await text('newtab.css'), await text('intervention.css')].join('\n');
   assert.match(css, /--bg-white:\s*#ffffff/);
   assert.match(css, /--fg-black:\s*#000000/);
   assert.match(css, /--corner-radius:\s*2px/);
@@ -667,7 +660,7 @@ test('popup.js sets is-open on the confirm overlay after append', async () => {
 
 test('showSummary uses session.overrides when events is missing', async () => {
   const code = await text('newtab.js');
-  const summary = extractNamedFunction(code, 'showSummary');
+  const summary = extractNamedFunction(code, 'renderSummary');
   const overrideIdx = summary.indexOf('session.overrides');
   assert.ok(overrideIdx >= 0, 'showSummary must read session.overrides');
   const eventsFilterIdx = summary.search(/events\.filter\(\s*(?:e|\()\s*=>\s*e\.actionType\s*===\s*['"]OVERRIDE['"]/);
@@ -831,15 +824,9 @@ test('options status uses 160ms ease-out and button active includes transform', 
   assert.match(buttonBlock[1], /transition:[^;]*transform/);
 });
 
-test('status history diagnostics left rails are 1px and unused preset CSS removed', async () => {
+test('lists use hairlines, not thick side rails, and unused preset CSS is removed', async () => {
   const css = await text('newtab.css');
-  for (const selector of ['#status-message', '.reflection-item', '.history-card', '.diagnostics-entry']) {
-    const escaped = selector.replace(/\./g, '\\.').replace(/#/g, '\\#');
-    const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`, 's'));
-    assert.ok(block, `${selector} styles required`);
-    assert.match(block[1], /border-left(?:-width)?:\s*1px/);
-    assert.doesNotMatch(block[1], /border-left(?:-width)?:\s*2px/);
-  }
+  assert.doesNotMatch(css, /border-left(?:-width)?:\s*[2-9]px/);
   assert.doesNotMatch(css, /#intent-preset/);
   assert.doesNotMatch(css, /#session-strictness/);
   assert.doesNotMatch(css, /\.plan-list\s*\{/);
@@ -848,17 +835,21 @@ test('status history diagnostics left rails are 1px and unused preset CSS remove
 });
 
 test('bundled VV fonts or documented family names remain and no outline none regression', async () => {
-  const css = await text('newtab.css');
-  assert.match(css, /IBM Plex Mono/);
-  assert.match(css, /Source Serif 4/);
-  assert.match(css, /@font-face/);
-  assert.match(css, /fonts\/IBMPlexMono-Regular\.woff2/);
-  assert.match(css, /fonts\/SourceSerif4-Regular\.woff2/);
-  assert.match(css, /fonts\/SourceSerif4-Italic\.woff2/);
-  assert.equal(/outline:\s*none/.test(css), false);
-  assert.match(css, /--bg-white:\s*#ffffff/);
-  assert.match(css, /--fg-black:\s*#000000/);
-  assert.match(css, /--muted-black:\s*#666666/);
+  const tokens = await text('tokens.css');
+  assert.match(tokens, /IBM Plex Mono/);
+  assert.match(tokens, /Source Serif 4/);
+  assert.match(tokens, /@font-face/);
+  assert.match(tokens, /fonts\/IBMPlexMono-Regular\.woff2/);
+  assert.match(tokens, /fonts\/IBMPlexMono-Medium\.woff2/);
+  assert.match(tokens, /fonts\/SourceSerif4-Regular\.woff2/);
+  assert.match(tokens, /fonts\/SourceSerif4-Italic\.woff2/);
+  assert.match(tokens, /--bg-white:\s*#ffffff/);
+  assert.match(tokens, /--fg-black:\s*#000000/);
+  assert.match(tokens, /--muted-black:\s*#666666/);
+  assert.match(await text('newtab.html'), /href="tokens\.css"[\s\S]*href="newtab\.css"/);
+  for (const sheet of ['tokens.css', 'newtab.css', 'intervention.css']) {
+    assert.equal(/outline:\s*none/.test(await text(sheet)), false);
+  }
 });
 
 test('onboarding second step is not named showStep3', async () => {

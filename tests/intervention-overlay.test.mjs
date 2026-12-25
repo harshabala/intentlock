@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { loadClassicScript } from './helpers/load-classic-script.mjs';
+import { loadClassicScript, runClassicScript } from './helpers/load-classic-script.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
 
 const chrome = {
@@ -10,25 +10,26 @@ const chrome = {
   },
 };
 
-const overlayRuntime = await loadClassicScript(new URL('../intervention-overlay.js', import.meta.url), {
+const overlayRuntime = await loadClassicScript(new URL('../overlay-design.js', import.meta.url), {
   chrome,
 });
+await runClassicScript(new URL('../intervention-overlay.js', import.meta.url), overlayRuntime);
 const { buildOverlayStyles, createInterventionOverlay, registerOverlayFonts } = overlayRuntime.IntentLock.interventionOverlay;
 
 test('buildOverlayStyles includes core intervention layout rules', () => {
   const css = buildOverlayStyles();
   assert.match(css, /\.panel|\.override-btn/);
   assert.match(css, /z-index:\s*2147483647/);
-  assert.match(css, /flex:\s*1 1 calc\(50% - 6px\)/);
-  assert.match(css, /\.end-session-btn[\s\S]*flex:\s*1 1 100%/);
+  assert.match(css, /\.actions\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /\.shutter-top[\s\S]*\.shutter-bottom/);
 });
 
 test('overlay styles use the IntentLock-registered font families', () => {
   const css = buildOverlayStyles();
   // @font-face inside a shadow root is ignored by Chrome; fonts are registered on the document instead.
   assert.doesNotMatch(css, /@font-face/);
-  assert.match(css, /font-family:\s*"IntentLock Plex Mono"/);
-  assert.match(css, /font-family:\s*"IntentLock Source Serif"/);
+  assert.match(css, /--font-mono:\s*"IntentLock Plex Mono"/);
+  assert.match(css, /--font-serif:\s*"IntentLock Source Serif"/);
 });
 
 test('registerOverlayFonts adds the packaged fonts to the document once', () => {
@@ -42,12 +43,14 @@ test('registerOverlayFonts adds the packaged fonts to the document once', () => 
   assert.equal(registerOverlayFonts(doc), false);
   assert.deepEqual(added.map(face => [face.family, face.descriptors.style]), [
     ['IntentLock Plex Mono', 'normal'],
+    ['IntentLock Plex Mono', 'normal'],
     ['IntentLock Source Serif', 'normal'],
     ['IntentLock Source Serif', 'italic'],
+    ['IntentLock Source Serif Display', 'italic'],
   ]);
   assert.match(added[0].source, /chrome-extension:\/\/mock\/fonts\/IBMPlexMono-Regular\.woff2/);
-  assert.match(added[1].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Regular\.woff2/);
-  assert.match(added[2].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Italic\.woff2/);
+  assert.match(added[2].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Regular\.woff2/);
+  assert.match(added[3].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Italic\.woff2/);
 });
 
 test('overlay styles include overlayEnter 160ms and no infinite animation', () => {
@@ -56,8 +59,8 @@ test('overlay styles include overlayEnter 160ms and no infinite animation', () =
   assert.match(css, /160ms/);
   assert.match(css, /scale\(0\.98\)/);
   assert.equal(/\binfinite\b/.test(css), false);
-  const isIn = css.match(/\.panel\.is-in\s*\{([^}]+)\}/);
-  assert.ok(isIn, '.panel.is-in block required');
+  const isIn = css.match(/\.is-in > \.panel\s*\{([^}]+)\}/);
+  assert.ok(isIn, '.is-in > .panel block required');
   assert.doesNotMatch(isIn[1], /animation:\s*overlayEnter/);
 });
 
@@ -152,7 +155,6 @@ test('overlay hide timeout is 180ms and host uses page tokens', async () => {
   assert.match(css, /--bg-white:\s*#ffffff/);
   assert.match(css, /--fg-black:\s*#000000/);
   assert.match(css, /-webkit-font-smoothing:\s*antialiased/);
-  assert.match(css, /vv-hatch/);
   assert.match(css, /text-underline-offset:\s*0\.2em/);
   assert.match(css, /\.related-row input[\s\S]*width:\s*18px/);
   const buttonBlock = css.match(/\n\s*button\s*\{([^}]+)\}/);

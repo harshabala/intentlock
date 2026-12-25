@@ -1,107 +1,69 @@
 # IntentLock Design System
 
-**Version:** 1.0 · Identity Lock (2026-11-19)  
-**Authority:** Describes the design system for IntentLock. Canonical token source lives in `newtab.css`, `intervention.css`, and `checkin-prompt.js`.  
-**Product:** Chrome MV3 extension — local-first intentional browsing enforcer, drift detector, and reflection threshold.
+**Version:** 2.0 · One line (2026-12-25)
+**Source of truth:** `tokens.css` (colour, type, size, motion) and `design/icons/` (Phosphor). `newtab.css` styles the extension pages. `intervention-overlay.js` and `checkin-prompt.js` style the two shadow-root surfaces from the same tokens.
 
----
+## 1. The idea
 
-## 1. North Star & Identity
+Your statement is the interface. One hairline runs under it on every screen, and the line says how the session is going.
 
-IntentLock is a **personal discipline instrument**, not a punitive parental control blocker and not a gamified productivity toy.
+| Line | Meaning |
+|---|---|
+| Solid | Time on intent, or time remaining |
+| Hatch | Drift, or time over budget |
+| Dashed | Paused |
 
-- **Dignity & Clarity:** When drift happens, acknowledge it calmly without shame, scolding, or visual hostility.
-- **Friction with Agency:** Offer clear ways out (reflect & continue, close tab, pause, or end session) with explicit consequences.
-- **Local-first & Ephemeral:** Sessions and statements belong solely to the user; transient page snippets are never stored.
+No cards, boxes or badges. Space and hairlines separate things.
 
-**Recommended Design Direction (Agent Choice):** **Direction A: Terminal Discipline (Visualized Value Monochrome)**  
-High-contrast Swiss/brutalist instrument: pure black (`#000000`) and pure white (`#ffffff`), 1px hairlines, 2px radius, monospace telemetry (IBM Plex Mono) with Source Serif 4 italic quotes for the user's vow/intent.
+## 2. Colour
 
----
+Strictly monochrome. Drift is never a colour; it is the hatch. Absolute black belongs to the lock only, so the lock reads as a different place.
 
-## 2. Design Directions Evaluated
+Pages follow the system theme unless Settings says otherwise. Tokens are in `tokens.css` under `.page` and `.lock-surface`.
 
-We generated, evaluated, and screenshotted three distinct design directions across the three primary user moments:
-1. Full-Screen Lock (Intervention)
-2. Non-blocking Check-in Card ("Still on task?")
-3. New Tab (Intent Declaration & Active Session)
+## 3. Type
 
-Mockups and screenshots are stored in `docs/design/directions-preview.html` and `docs/design/screenshots/`.
+| Role | Face |
+|---|---|
+| The user's statement | Source Serif 4 Display, italic |
+| Headings and quotes | Source Serif 4 |
+| Controls, numbers, everything else | IBM Plex Mono |
 
-| Direction | Mood & Aesthetic | Palette & Accents | Typography | Strengths / Trade-offs |
-|---|---|---|---|---|
-| **A: Terminal Discipline** *(Chosen)* | Strict high-density Swiss/brutalist instrument; monochrome precision. | Pure black `#000` / Pure white `#fff`; `.vv-hatch` texture. | IBM Plex Mono + Source Serif 4 | Zero distraction; authoritative; completely cohesive with existing MV3 bundle; passes all contrast tests at maximum ratio (21:1). |
-| **B: Warm Obsidian** | Monastic contemplative sanctuary; calm notebook feel. | Obsidian charcoal `#121316`, ivory `#f4f3ef`, warm amber `#f59e0b`. | Source Serif 4 + System Mono | Low eye fatigue; gentle on late-night drift; but amber can dilute the urgency of a true drift intervention. |
-| **C: The Shutter** | Industrial camera / optical instrument; technical HUD. | Matte slate `#0d0e11`, wireframe border `#334155`, safety orange `#ea580c`. | Technical Mono with corner crosshairs | Highly distinctive tactile feel; but higher visual noise and feels slightly more "developer tool" than personal discipline. |
+- Two weights only: 400 and 500. `tests/design-system.test.mjs` enforces this.
+- Nothing below 12px. Body is 14px.
+- The statement steps down in size as it gets longer (`statementSize` in `ui.js`).
+- Numbers that change use tabular figures.
 
----
+## 4. Shape and icons
 
-## 3. Color Tokens (Direction A)
+- 2px corners. 44px minimum touch height.
+- Phosphor regular only. Add the SVG to `design/icons/`, then run `npm run design:build`. Never draw an icon by hand.
+- `icons.css` and `overlay-design.js` are generated. A test fails if they are stale.
 
-IntentLock uses an uncompromising dual-state palette:
+## 5. Motion
 
-### Dark Theme (Default)
-| Token | Value | Role |
+| Token | Time | Use |
 |---|---|---|
-| `--bg` | `#000000` | Canvas and panel background |
-| `--fg` | `#ffffff` | Primary text, titles, borders |
-| `--muted` | `#a3a3a3` | Secondary metadata, durations, helpers |
-| `--line` | `#ffffff` | 1px hairline wireframes and dividers |
-| `--surface` | `#000000` | Floating card surface |
-| `--focus-ring` | `#ffffff` | 2px solid offset outline |
+| `--press` | 120ms | Press, fast exits |
+| `--hover` | 160ms | Hover, fades |
+| `--move` | 220ms | Thumbs, dialogs |
+| `--enter` | 280ms | Arrivals |
+| `--morph` | 420ms | Screen changes and the line |
 
-### Light Theme
-| Token | Value | Role |
-|---|---|---|
-| `--bg` | `#ffffff` | Canvas |
-| `--fg` | `#000000` | Primary text and borders |
-| `--muted` | `#666666` | Secondary text |
-| `--line` | `#000000` | 1px border |
-| `--surface` | `#ffffff` | Cards |
+- Screens change with view transitions. The statement and the line travel; the rest hands over.
+- The lock closes as two shutters that meet at the line.
+- The check-in leaves faster than it arrives.
+- `prefers-reduced-motion` removes all of it.
 
----
+## 6. Screens
 
-## 4. Typography
+| Screen | What it does |
+|---|---|
+| New tab | Type the intent, drag the line to set minutes, press Enter |
+| Locked in | Statement, line, timer, pause, end |
+| Report | The same statement, its line split into on intent and drift |
+| Lock | Why you are locked, your words, a reason field, three ways out |
+| Check-in | A small non-blocking card with four answers |
+| Popup, History, This week, Settings, Diagnostics | The same line and type, no new patterns |
 
-Dual-font editorial & technical pairing (both bundled locally as `.woff2` in `fonts/`):
-
-| Role | Face | CSS Family | Use Case |
-|---|---|---|---|
-| **Telemetry & UI** | **IBM Plex Mono** | `"IBM Plex Mono", ui-monospace, "SF Mono", monospace` | Controls, buttons, countdown timers, tags, system messages, options |
-| **Statement & Inscription** | **Source Serif 4** | `"Source Serif 4", Georgia, serif` | Headings, declaration headline, user intent quote (in italic) |
-
----
-
-## 5. Shape, Space & Motion
-
-- **Border Radius:** Ultra-tight `--radius: 2px`. Avoid rounded pill buttons or bubbly corners.
-- **Wireframes:** Strict `1px solid var(--line)`.
-- **Elevation:** Flat with pure border separation; floating cards (check-in) use `box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4)`.
-- **Motion:**
-  - Standard transition: `160ms ease-out` (`opacity` and subtle `transform: translateY(4px)`).
-  - Reduced motion (`prefers-reduced-motion: reduce`): Instantaneous 0ms swap (`animation: none !important; transition: none !important;`).
-- **Touch Targets:** Minimum 44px height on all interactive elements.
-
----
-
-## 6. The Three Core Moments
-
-### 1. New Tab (Declare & Launch)
-- Single prominent prompt: *"Declare your intent."*
-- Auto-focused input line for frictionless entry.
-- Optional duration budget (e.g. `[45 min]`).
-- Single keystroke launch (`Enter` to Lock In).
-
-### 2. Check-in Card ("Still on task?")
-- Position: Bottom-right fixed HUD (`right: 16px; bottom: 16px; width: 340px`).
-- Non-blocking: Host page remains scrollable and interactive; focus is not trapped.
-- Clear 3-way triage:
-  1. `[1] Yes, this is for my task` (aligns host/page for this session).
-  2. `[2] Just a quick check` (2-minute temporary grace window).
-  3. `[3] I drifted` (navigates back or closes tab).
-
-### 3. Full-Screen Lock (Intervention)
-- Fixed full-screen backdrop with faint `.vv-hatch` pattern.
-- Centered 480px panel with hairline border.
-- Displays the drift reason and the user's own intent as an italic serif quote.
-- Requires deliberate action: Reflect & continue (with written prompt), Close tab, or End session.
+Earlier explorations are in `docs/design/`.

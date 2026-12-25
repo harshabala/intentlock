@@ -1,29 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IntentLock — History</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="newtab.css">
 </head>
 <body class="options">
-  <div class="options-container">
-    <div class="header">
+  <main class="options-container">
+    <header class="page-header">
+      <a href="newtab.html" class="quiet-link back-link"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>New tab</span></a>
       <h1>Session history</h1>
-      <p>A local summary of completed sessions.</p>
-    </div>
-
-    <div id="empty-state" class="hidden">
-      <p class="no-session">No sessions recorded yet.</p>
-      <p class="no-session">Complete a session to see it here.</p>
-    </div>
+    </header>
 
     <div class="history-controls">
       <div class="search-container">
-        <label for="history-search">Search sessions</label>
-        <input type="text" id="history-search" placeholder="Search sessions..." class="search-input">
+        <label for="history-search" class="visually-hidden">Search sessions</label>
+        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+        <input type="text" id="history-search" placeholder="Search sessions" autocomplete="off" class="search-input">
       </div>
-      <div class="history-filters">
+      <div class="history-filters" role="group" aria-label="Show sessions from">
         <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
         <button type="button" class="filter-btn" data-filter="today" aria-pressed="false">Today</button>
         <button type="button" class="filter-btn" data-filter="week" aria-pressed="false">This week</button>
@@ -31,8 +29,13 @@
       </div>
     </div>
 
+    <div id="empty-state" class="empty-state hidden" role="status">
+      <p class="empty-title">No sessions recorded yet.</p>
+      <p class="no-session">Complete a session to see it here.</p>
+    </div>
+
     <div id="history-list"></div>
-  </div>
+  </main>
 
   <script type="module" src="history.js"></script>
 </body>

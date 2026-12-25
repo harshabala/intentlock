@@ -59,7 +59,7 @@ jobs:
   # Real Chromium journeys load the unpacked MV3 extension against synthetic
   # localhost fixtures only; no secrets, no network beyond installation.
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out repository

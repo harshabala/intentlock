@@ -2,6 +2,13 @@
 
 ## [Unreleased] — production hardening
 
+### Design
+- Redesigned every screen around one idea: your statement is the interface, and one line under it shows the session (solid on intent, hatch drift, dashed paused).
+- New local design system: `tokens.css`, Phosphor icons in `design/icons/` with generated `icons.css` and `overlay-design.js` (`npm run design:build`), two font weights.
+- Drag the line on the new tab to set minutes. Screens morph into each other; the lock closes as two shutters. Reduced motion turns movement off.
+- History is grouped by day; Settings has a section list and sliding segmented controls.
+- Chrome 123 or newer is now required (`light-dark()` colours).
+
 ### Security
 - API keys live only in `chrome.storage.session`; no local-storage fallback is written or read. Without session storage a key cannot be saved and AI stays off.
 - A saved key is removed when the provider, custom endpoint, auth placement or API style changes without a new key, so it is never sent to a new destination.

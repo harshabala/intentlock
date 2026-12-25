@@ -1,33 +1,62 @@
-.lock-container {
-  position: relative;
-  z-index: 1;
-  animation: fadeIn 160ms ease-out both;
+/* The fallback lock: the same screen as the in-page lock, for pages where that one cannot run. */
+
+.intervention .lock-container {
+  width: min(760px, 100% - 48px);
+  margin: 0 auto;
+  padding-bottom: 40px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.intervention .lock-container:focus-visible {
+  outline-color: transparent;
 }
 
-@keyframes slideUpFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.lock-line::before {
+  inset: 2px 0 auto;
+  height: var(--line-strong);
+  background: var(--fg);
+  animation: draw-line var(--morph) var(--ease-in-out) backwards;
 }
 
-.stagger-1,
-.stagger-2,
-.stagger-3 {
+@keyframes draw-line {
+  from { transform: scaleX(0); }
+}
+
+.reason {
+  margin: 28px 0 20px;
+  color: var(--muted);
+}
+
+.stagger-1 {
   animation: none;
 }
 
-.intent-quote {
-  font-family: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
-  font-style: italic;
-  font-synthesis: none;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.35;
-  margin: 0 0 16px;
+#reflection-input {
+  min-height: 76px;
+  max-height: 30vh;
+  margin: 8px 0 4px;
+  field-sizing: content;
+  resize: none;
+}
+
+.related-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.related-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--fg);
+  cursor: pointer;
+}
+
+.intervention-actions,
+.lock-container > button {
+  margin-top: 20px;
 }
 
 .intervention-actions {
@@ -36,42 +65,23 @@
   gap: 12px;
 }
 
-.intervention-actions button {
-  flex: 1 1 calc(50% - 6px);
-  width: auto;
-  max-width: 100%;
-  min-height: 44px;
-}
-
-.intervention-actions .override-btn {
-  margin-top: 0;
-}
-
 .intervention-actions .end-session-btn {
-  flex: 1 1 100%;
+  margin-left: auto;
 }
 
-.related-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--muted, #a3a3a3);
-  cursor: pointer;
+.lock-container > button + button {
+  margin-left: 12px;
 }
 
-.related-toggle input {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
+#lock-explanation {
+  margin-top: 24px;
 }
 
-.transition-error {
-  min-height: 1.4em;
-  color: var(--fg, #ffffff);
+.transition-error:empty {
+  display: none;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .intervention-actions button {
     flex: 1 1 100%;
   }

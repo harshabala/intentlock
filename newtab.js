@@ -11,6 +11,8 @@ import {
 } from './session-metrics.js';
 import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardStorageContinuation } from './storage-client.js';
 import { showOnboardingWizard } from './onboarding.js';
+import { cancelPendingScreen, createLine, drawLine, icon, iconButton, setLabel, showScreen, statement, statementSize } from './ui.js';
+import { createRuler } from './ruler.js';
 
 let dataDeletionInProgress = false;
 let privacyRevision = 0;
@@ -45,26 +47,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function italicFaceLoaded(familyPart) {
-    if (!document.fonts) return false;
-    for (const face of document.fonts) {
-      const family = String(face.family || '').replace(/["']/g, '');
-      if (face.style === 'italic' && family.includes(familyPart) && face.status === 'loaded') return true;
-    }
-    return false;
-  }
-
-  function applyLoadedVowItalic(element) {
-    if (!element) return;
-    const apply = () => {
-      if (!italicFaceLoaded('Source Serif')) return;
-      element.style.fontStyle = 'italic';
-      element.style.fontSynthesis = 'none';
-    };
-    apply();
-    document.fonts?.ready?.then(apply).catch(() => {});
-  }
 
   function setFieldError(field, message, hintId) {
     let errorEl = field._errorEl;
@@ -195,6 +177,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   let timerInterval = null;
+  let shownSession = null;
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    shownSession = null;
+  }
+
+  function createNav() {
+    const nav = document.createElement('nav');
+    nav.className = 'quiet-nav';
+    nav.setAttribute('aria-label', 'IntentLock');
+    for (const [label, iconName, href] of [
+      ['History', 'clock-counter-clockwise', 'history.html'],
+      ['This week', 'chart-line', 'analytics.html'],
+      ['Settings', 'gear-six', 'options.html'],
+    ]) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.className = 'quiet-link';
+      const text = document.createElement('span');
+      text.textContent = label;
+      link.append(icon(iconName), text);
+      nav.appendChild(link);
+    }
+    const shortcutsBtn = iconButton('Shortcuts', 'keyboard', 'quiet-link shortcuts-btn');
+    shortcutsBtn.setAttribute('aria-label', 'Keyboard shortcuts');
+    shortcutsBtn.addEventListener('click', (e) => showShortcutsModal(e.currentTarget));
+    nav.appendChild(shortcutsBtn);
+    return nav;
+  }
 
   const wantReport = new URLSearchParams(location.search).get('report') === 'last';
 
@@ -227,8 +240,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   chrome.runtime.onMessage.addListener(message => {
     if (message?.type === 'DATA_DELETION_STARTED' || message?.type === 'DATA_DELETED') {
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = null;
+      stopTimer();
       document.querySelectorAll('.confirm-overlay').forEach(el => el.remove());
       showNewSessionForm(document.querySelector('.lock-container'));
     }
@@ -244,10 +256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (session && session.isActive) {
         showActiveState(session);
       } else {
-        if (timerInterval) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-        }
+        stopTimer();
         document.querySelectorAll('.confirm-overlay').forEach(el => el.remove());
         
         const oldSession = changes.activeSession.oldValue;
@@ -287,7 +296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  function createTimer(session, parent) {
+  function createTimer(session, parent, line) {
     const timerEl = document.createElement('div');
     timerEl.className = 'session-timer';
 
@@ -297,7 +306,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const timeValue = document.createElement('span');
     timeValue.className = 'timer-value';
 
-    timerEl.append(timeLabel, timeValue);
+    timerEl.append(timeValue, timeLabel);
     parent.appendChild(timerEl);
 
     function getElapsed() {
@@ -308,27 +317,31 @@ document.addEventListener('DOMContentLoaded', async () => {
       const elapsed = getElapsed();
       timerEl.classList.toggle('timer-paused', isSessionPaused(session));
       if (isSessionPaused(session)) {
-        timeLabel.textContent = 'Paused';
+        timeLabel.textContent = session.timeBudget && elapsed < session.timeBudget * 60000 ? 'left, paused' : 'paused';
         timeValue.textContent = formatTime(session.timeBudget
           ? Math.abs(session.timeBudget * 60000 - elapsed)
           : elapsed);
+        drawLine(line, { fill: session.timeBudget ? 1 - elapsed / (session.timeBudget * 60000) : 1, state: 'paused' });
         return;
       }
       if (session.timeBudget) {
         const budgetMs = session.timeBudget * 60000;
         const remaining = budgetMs - elapsed;
         if (remaining > 0) {
-          timeLabel.textContent = 'Remaining';
+          timeLabel.textContent = 'left';
           timeValue.textContent = formatTime(remaining);
           timerEl.classList.remove('timer-exceeded');
+          drawLine(line, { fill: remaining / budgetMs });
         } else {
-          timeLabel.textContent = 'Exceeded by';
+          timeLabel.textContent = 'over budget';
           timeValue.textContent = formatTime(Math.abs(remaining));
           timerEl.classList.add('timer-exceeded');
+          drawLine(line, { hatch: 1, state: 'exceeded' });
         }
       } else {
-        timeLabel.textContent = 'Elapsed';
+        timeLabel.textContent = 'so far';
         timeValue.textContent = formatTime(elapsed);
+        drawLine(line, { fill: 1 });
       }
     }
 
@@ -340,22 +353,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ── Active session state ────────────────────────────────────────────
 
   function showActiveState(session) {
-    if (timerInterval) clearInterval(timerInterval);
+    // The storage event and the worker's reply both report the same change. Draw it once.
+    const key = `${session.id}:${isSessionPaused(session)}:${session.timeBudget || 0}`;
+    if (timerInterval && shownSession === key) return;
+    showScreen(() => renderActiveState(session, key));
+  }
+
+  function renderActiveState(session, key) {
+    stopTimer();
+    shownSession = key;
     const container = document.querySelector('.lock-container');
     container.textContent = '';
+    container.setAttribute('data-screen', 'active');
 
-    const header = document.createElement('div');
-    header.className = 'header';
-    const intentQuote = document.createElement('p');
-    intentQuote.className = 'intent-quote intent-statement';
-    intentQuote.textContent = session.intent;
-    applyLoadedVowItalic(intentQuote);
+    const line = createLine();
+    const header = document.createElement('header');
+    header.className = 'above-line';
+    const kicker = document.createElement('h1');
+    kicker.className = 'kicker';
+    kicker.textContent = 'Locked in';
+    header.append(kicker, statement(session.intent));
+    container.append(header, line);
+
+    const below = document.createElement('div');
+    below.className = 'below-line';
+    container.appendChild(below);
+    createTimer(session, below, line);
+
     const nextStep = document.createElement('p');
     nextStep.className = 'next-step';
     nextStep.textContent = 'Use the address bar to go to your work. Drift locks the page.';
     const tryLock = document.createElement('button');
     tryLock.type = 'button';
-    tryLock.className = 'btn--ghost try-lock-btn';
+    tryLock.className = 'text-btn try-lock-btn';
     tryLock.textContent = 'Try the lock';
     const tryLockStatus = document.createElement('p');
     tryLockStatus.className = 'try-lock-status hidden';
@@ -377,21 +407,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         tryLockStatus.classList.add('hidden');
       });
     });
-    header.append(intentQuote, nextStep, tryLock, tryLockStatus);
-    container.appendChild(header);
-
-    createTimer(session, container);
-
     const actions = document.createElement('div');
     actions.className = 'session-actions';
 
     // Pausing stops the timer, the budget and dwell-based locks until resumed.
-    const pauseBtn = document.createElement('button');
-    pauseBtn.type = 'button';
-    pauseBtn.className = 'btn--ghost pause-btn';
     const paused = isSessionPaused(session);
-    pauseBtn.textContent = paused ? 'Resume timer' : 'Pause timer';
-    pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    const pauseBtn = iconButton(paused ? 'Resume timer' : 'Pause timer', paused ? 'play' : 'pause', 'btn--ghost pause-btn');
     const pauseStatus = document.createElement('p');
     pauseStatus.className = 'pause-status';
     pauseStatus.setAttribute('role', 'status');
@@ -411,13 +432,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    const btn = document.createElement('button');
-    btn.className = 'complete-btn';
-    btn.textContent = 'End session';
+    const btn = iconButton('End session', 'stop', 'complete-btn');
     btn.addEventListener('click', (e) => showConfirmEndDialog(container, session, e.currentTarget));
     actions.append(pauseBtn, btn);
 
-    container.append(actions, pauseStatus);
+    below.appendChild(actions);
+
+    const note = document.createElement('div');
+    note.className = 'session-note';
+    note.append(pauseStatus, nextStep, tryLock, tryLockStatus);
+    nextStep.hidden = paused;
+    container.append(note, createNav());
   }
 
   // ── Confirmation dialog ─────────────────────────────────────────────
@@ -448,6 +473,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cancelBtn.textContent = 'Cancel';
 
     const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'primary-btn';
     confirmBtn.textContent = 'End session';
 
     actions.append(cancelBtn, confirmBtn);
@@ -467,7 +493,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const epoch = captureStorageEpoch();
     sendStorageAction({ type: 'END_ACTIVE_SESSION', sessionId: session.id }, epoch).then(guardStorageContinuation(response => {
       if (!response.session) throw new Error('The session could not be ended.');
-      if (timerInterval) clearInterval(timerInterval);
       showSummary(container, response.session);
     })).catch(error => {
       const status = document.createElement('p');
@@ -478,23 +503,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function showSummary(container, session) {
+    stopTimer();
+    showScreen(() => renderSummary(container, session));
+  }
+
+  function renderSummary(container, session) {
     container.textContent = '';
-
-    const header = document.createElement('div');
-    header.className = 'header';
-    const h1 = document.createElement('h1');
-    h1.textContent = 'Session report';
-    header.appendChild(h1);
-    container.appendChild(header);
-
-    // Intent
-    const intentBox = document.createElement('div');
-    intentBox.className = 'intent-display';
-    const intentText = document.createElement('p');
-    intentText.className = 'intent-text';
-    intentText.textContent = session.intent || '—';
-    intentBox.appendChild(intentText);
-    container.appendChild(intentBox);
+    container.setAttribute('data-screen', 'report');
 
     const events = Array.isArray(session.events) ? session.events : [];
     const storedOverrides = Array.isArray(session.overrides) ? session.overrides : [];
@@ -519,100 +534,75 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? session.overrideCount
         : overrideRecords.length;
 
-    // Hero on-intent %
+    const header = document.createElement('header');
+    header.className = 'above-line';
+    const h1 = document.createElement('h1');
+    h1.className = 'kicker';
+    h1.textContent = 'Session report';
+    header.append(h1, statement(session.intent));
+
+    // The line is the session: solid for time on the intent, hatched for drift.
+    const line = ratio == null ? createLine() : createLine({ fill: ratio, hatch: 1 - ratio });
+    container.append(header, line);
+
+    const below = document.createElement('div');
+    below.className = 'below-line report';
     const hero = document.createElement('div');
-    hero.className = 'summary-stats';
-    hero.style.textAlign = 'center';
-    const heroValue = document.createElement('div');
-    heroValue.className = 'stat-value';
-    heroValue.style.fontSize = '2.4rem';
-    heroValue.style.fontWeight = '600';
+    hero.className = 'report-score';
+    const heroValue = document.createElement('span');
+    heroValue.className = 'timer-value';
     heroValue.textContent = ratio == null ? '—' : `${Math.round(ratio * 100)}%`;
-    const heroLabel = document.createElement('div');
-    heroLabel.className = 'stat-label';
-    heroLabel.textContent = 'On-intent';
-    const heroLine = document.createElement('p');
-    heroLine.className = 'field-hint';
-    heroLine.style.marginTop = '8px';
-    if (ratio == null) {
-      heroLine.textContent =
-        'Not enough activity data to score this session.';
-    } else {
-      heroLine.textContent = `${alignedMin} of ${activeMin} minutes matched your intent.`;
-    }
-    const method = document.createElement('p');
-    method.className = 'field-hint';
-    method.style.fontSize = '0.75rem';
-    method.style.opacity = '0.8';
-    method.textContent = ON_INTENT_METHOD_COPY;
-    hero.append(heroValue, heroLabel, heroLine, method);
-    container.appendChild(hero);
+    const heroLabel = document.createElement('span');
+    heroLabel.className = 'timer-label';
+    heroLabel.textContent = ratio == null ? 'Not enough activity data to score this session.' : 'on intent';
+    hero.append(heroValue, heroLabel);
+    below.appendChild(hero);
 
-    // Stats
-    const stats = document.createElement('div');
-    stats.className = 'summary-stats';
-
-    const statItems = [
-      { label: 'Duration', value: `${durationMin} min` },
-      { label: 'Interventions', value: String(interventions) },
-      { label: 'Overrides', value: String(overridesCount) },
+    const facts = [
+      `${durationMin} min in total`,
+      `${interventions} lock${interventions === 1 ? '' : 's'}`,
+      `${overridesCount} override${overridesCount === 1 ? '' : 's'}`,
     ];
-
+    if (ratio != null) facts.unshift(`${alignedMin} of ${activeMin} active min matched`);
     if (session.timeBudget) {
       const diff = durationMin - session.timeBudget;
-      statItems.push({
-        label: 'Budget',
-        value: diff <= 0 ? `${Math.abs(diff)} min under` : `${diff} min over`,
-      });
+      facts.push(diff <= 0 ? `${Math.abs(diff)} min under budget` : `${diff} min over budget`);
     }
-
-    statItems.forEach((item) => {
-      const row = document.createElement('div');
-      row.className = 'stat-row';
-      const label = document.createElement('span');
-      label.className = 'stat-label';
-      label.textContent = item.label;
-      const value = document.createElement('span');
-      value.className = 'stat-value';
-      value.textContent = item.value;
-      row.append(label, value);
-      stats.appendChild(row);
+    const stats = document.createElement('ul');
+    stats.className = 'report-facts';
+    facts.forEach((fact) => {
+      const item = document.createElement('li');
+      item.textContent = fact;
+      stats.appendChild(item);
     });
-    container.appendChild(stats);
+    below.appendChild(stats);
+    container.appendChild(below);
 
-    // Top domains from metrics (prefer) or override fallback
-    const domains =
-      Array.isArray(session.topDomains) && session.topDomains.length > 0
-        ? session.topDomains
-        : null;
-    if (domains) {
-      const section = document.createElement('div');
-      section.className = 'plan-section';
-      const title = document.createElement('h3');
-      title.className = 'plan-heading';
-      title.textContent = 'Top domains';
+    // Where the time went: each site is a line in proportion to the longest one.
+    const domains = Array.isArray(session.topDomains) ? session.topDomains : [];
+    if (domains.length > 0) {
+      const section = document.createElement('section');
+      section.className = 'report-section';
+      const title = document.createElement('h2');
+      title.textContent = 'Where the time went';
       section.appendChild(title);
+      const longest = Math.max(1, ...domains.map((d) => d.activeMs || 0));
       domains.forEach((d) => {
+        const share = (d.activeMs || 0) / longest;
         const row = document.createElement('div');
-        row.className = 'stat-row';
+        row.className = 'site-row';
         const name = document.createElement('span');
-        name.className = 'stat-label';
+        name.className = 'site-name';
         name.textContent = d.hostname;
         const val = document.createElement('span');
-        val.className = 'stat-value';
+        val.className = 'site-time';
         const mins = Math.max(1, Math.round((d.activeMs || 0) / 60000));
-        val.textContent = `${mins}m · ${d.aligned ? 'aligned' : 'drift'}`;
-        row.append(name, val);
+        val.textContent = `${mins} min${d.aligned ? '' : ', drift'}`;
+        row.append(name, val, createLine(d.aligned ? { fill: share } : { hatch: share }));
         section.appendChild(row);
       });
       container.appendChild(section);
     }
-
-    const privacy = document.createElement('p');
-    privacy.className = 'field-hint';
-    privacy.style.marginTop = '12px';
-    privacy.textContent = PRIVACY_COPY;
-    container.appendChild(privacy);
 
     // Mark report viewed → activation metric
     if (session.id) {
@@ -625,10 +615,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const reflections = overrideRecords.filter((o) => o.reflection);
     if (reflections.length > 0) {
       const reflSection = document.createElement('div');
-      reflSection.className = 'plan-section';
-      const reflTitle = document.createElement('h3');
-      reflTitle.className = 'plan-heading';
-      reflTitle.textContent = 'Reflections';
+      reflSection.className = 'report-section';
+      const reflTitle = document.createElement('h2');
+      reflTitle.textContent = 'Why you continued';
       reflSection.appendChild(reflTitle);
 
       reflections.forEach((o) => {
@@ -640,70 +629,93 @@ document.addEventListener('DOMContentLoaded', async () => {
       container.appendChild(reflSection);
     }
 
-    const skipBtn = document.createElement('button');
-    skipBtn.className = 'complete-btn';
-    skipBtn.textContent = 'Start new session';
-    skipBtn.addEventListener('click', () => showNewSessionForm(container));
-    container.appendChild(skipBtn);
-
-    const histLink = document.createElement('button');
-    histLink.className = 'popup-link';
-    histLink.textContent = 'View in history';
+    const actions = document.createElement('div');
+    actions.className = 'session-actions';
+    const skipBtn = iconButton('Start new session', 'plus', 'primary-btn');
+    skipBtn.addEventListener('click', () => showScreen(() => showNewSessionForm(container)));
+    const histLink = iconButton('View in history', 'clock-counter-clockwise', 'btn--ghost');
     histLink.addEventListener('click', () => {
       chrome.tabs.create({ url: chrome.runtime.getURL('history.html') });
     });
-    container.appendChild(histLink);
+    actions.append(skipBtn, histLink);
+    container.appendChild(actions);
+
+    const how = document.createElement('details');
+    how.className = 'how-counted';
+    const summary = document.createElement('summary');
+    summary.textContent = 'How this is counted';
+    const method = document.createElement('p');
+    method.textContent = ON_INTENT_METHOD_COPY;
+    const privacy = document.createElement('p');
+    privacy.textContent = PRIVACY_COPY;
+    how.append(summary, method, privacy);
+    container.append(how, createNav());
   }
 
   // ── New session form (post-session) ─────────────────────────────────
 
   function showNewSessionForm(container) {
-    if (timerInterval) clearInterval(timerInterval);
+    cancelPendingScreen(); // a deleted session must never be drawn after this form
+    stopTimer();
     container.textContent = '';
-
-    const header = document.createElement('div');
-    header.className = 'header';
-    const h1 = document.createElement('h1');
-    h1.textContent = 'What are you trying to achieve?';
-    header.appendChild(h1);
-    container.appendChild(header);
+    container.setAttribute('data-screen', 'declare');
 
     const form = document.createElement('form');
     form.id = 'intent-form';
     form.noValidate = true;
 
     const intentGroup = document.createElement('div');
-    intentGroup.className = 'input-group';
+    intentGroup.className = 'above-line';
+    const h1 = document.createElement('h1');
+    h1.className = 'kicker';
     const intentLabel = document.createElement('label');
     intentLabel.setAttribute('for', 'intent-input');
-    intentLabel.textContent = 'Intent';
+    intentLabel.textContent = 'What are you trying to achieve?';
+    h1.appendChild(intentLabel);
     const intentInput = document.createElement('textarea');
     intentInput.id = 'intent-input';
-    intentInput.placeholder = "Enter your task (e.g., 'Write Q3 report')";
+    intentInput.className = 'intent-statement';
+    intentInput.placeholder = 'Enter your task';
     intentInput.required = true;
     intentInput.autofocus = true;
     intentInput.maxLength = 250;
-    intentGroup.append(intentLabel, intentInput);
+    intentInput.rows = 1;
+    intentInput.setAttribute('data-size', 'l');
+    intentInput.addEventListener('input', () => {
+      intentInput.setAttribute('data-size', statementSize(intentInput.value));
+      if (intentInput.getAttribute('aria-invalid')) clearFieldError(intentInput);
+    });
+    // The statement is one sentence, so Enter locks in rather than starting a second line.
+    intentInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      form.requestSubmit();
+    });
+    intentGroup.append(h1, intentInput);
 
+    const timeInput = document.createElement('input');
+    const ruler = createRuler(timeInput);
+
+    const below = document.createElement('div');
+    below.className = 'below-line';
     const timeGroup = document.createElement('div');
-    timeGroup.className = 'input-group';
+    timeGroup.className = 'minutes-field';
     const timeLabel = document.createElement('label');
     timeLabel.setAttribute('for', 'time-budget');
     timeLabel.textContent = 'Minutes (optional)';
-    const timeInput = document.createElement('input');
     timeInput.type = 'text';
     timeInput.inputMode = 'numeric';
     timeInput.pattern = '[0-9]*';
     timeInput.id = 'time-budget';
     timeInput.autocomplete = 'off';
-    timeInput.placeholder = '30';
+    timeInput.placeholder = '–';
     timeInput.addEventListener('input', () => clearFieldError(timeInput));
-    timeGroup.append(timeLabel, timeInput);
+    timeGroup.append(timeInput, timeLabel);
 
-    const btn = document.createElement('button');
+    const btn = iconButton('Lock in', 'lock-simple', 'primary-btn');
     btn.type = 'submit';
     btn.id = 'start-btn';
-    btn.textContent = 'Lock in';
+    below.append(timeGroup, btn);
 
     // Show the rules this session will actually use before it starts: the
     // same merged policy the worker enforces, the budget, and AI status.
@@ -748,25 +760,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     rulesSummary.hidden = true;
     rulesSummary.setAttribute('aria-hidden', 'true');
     rulesSummary.removeAttribute('aria-live');
-    form.append(intentGroup, timeGroup, btn, rulesSummary);
+    form.append(intentGroup, ruler, below, rulesSummary);
     container.appendChild(form);
 
-    const statusMsg = document.createElement('div');
-    statusMsg.id = 'status-message';
-    statusMsg.className = 'hidden';
-    container.appendChild(statusMsg);
-
-    const shortcutsBtn = document.createElement('button');
-    shortcutsBtn.className = 'shortcuts-btn';
-    shortcutsBtn.type = 'button';
-    shortcutsBtn.setAttribute('aria-label', 'Keyboard shortcuts');
-    shortcutsBtn.textContent = '?';
-    shortcutsBtn.addEventListener('click', (e) => showShortcutsModal(e.currentTarget));
-    container.appendChild(shortcutsBtn);
-
-    intentInput.addEventListener('input', () => {
-      clearFieldError(intentInput);
-    });
+    container.appendChild(createNav());
 
     bindForm();
   }
@@ -788,9 +785,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modKey = /mac|iphone|ipad|ipod/i.test(platform) ? '⌘' : 'Ctrl';
     const shortcuts = [
       { keys: [modKey, 'Shift', 'L'], desc: 'Start/End session' },
-      { keys: ['Tab'], desc: 'Navigate form fields' },
-      { keys: ['Enter'], desc: 'Submit form' },
-      { keys: ['Esc'], desc: 'Close modal' }
+      { keys: ['Tab'], desc: 'Next field' },
+      { keys: ['Enter'], desc: 'Lock in' },
+      { keys: ['Esc'], desc: 'Close this window' }
     ];
 
     shortcuts.forEach(shortcut => {
@@ -871,7 +868,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       startBtn.disabled = true;
-      startBtn.textContent = 'Starting session…';
+      setLabel(startBtn, 'Starting session…');
 
       const sessionData = {
         id: crypto.randomUUID(),
@@ -891,7 +888,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (dataDeletionInProgress) {
           setFieldError(intentInput, 'Data deletion is in progress. Please try again afterward.');
           startBtn.disabled = false;
-          startBtn.textContent = 'Lock in';
+          setLabel(startBtn, 'Lock in');
           return;
         }
         sendStorageAction({ type: 'SESSION_STARTED', session: sessionData }, epoch).then(guardStorageContinuation(() => {
@@ -899,7 +896,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }), error => {
           setFieldError(intentInput, error.message);
           startBtn.disabled = false;
-          startBtn.textContent = 'Lock in';
+          setLabel(startBtn, 'Lock in');
         });
       };
 
