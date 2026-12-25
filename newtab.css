@@ -1149,9 +1149,15 @@ body.session .lock-container {
   color: var(--fg);
 }
 
+/* Once the thumb has arrived, the chosen label carries the same fill itself, so its contrast does not depend on a pseudo-element. */
 .category-radios input[type="radio"]:checked + label,
 .theme-btn.active {
   color: var(--bg);
+  background-color: var(--fg);
+  background-clip: padding-box;
+  border-block: 6px solid transparent;
+  border-radius: var(--corner-radius);
+  transition: background-color 0s var(--move), color var(--hover) ease-out;
 }
 
 .category-radios input[type="radio"]:focus-visible + label {
