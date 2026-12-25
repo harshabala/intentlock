@@ -1,4 +1,5 @@
 // Apply the stored theme as soon as a page module loads.
+// The page stays hidden until this has run (see .theme-ready in newtab.css), so it never flashes the wrong theme.
 export function applyStoredTheme(theme = 'auto', root = document.documentElement) {
   if (theme === 'dark') {
     root.classList.remove('theme-light');
@@ -15,8 +16,9 @@ export function applyStoredTheme(theme = 'auto', root = document.documentElement
     syncAutoTheme();
     colorSchemeMedia.addEventListener('change', syncAutoTheme);
   }
+  root.classList.add('theme-ready');
 }
 
 chrome.storage.local.get(['theme'], (result) => {
-  applyStoredTheme(result.theme || 'auto');
+  applyStoredTheme(result?.theme || 'auto');
 });

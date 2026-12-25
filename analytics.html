@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IntentLock — Stats</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="newtab.css">
 </head>
 <body class="options">
-  <div class="options-container">
-    <div class="header">
+  <main class="options-container">
+    <header class="page-header">
+      <a href="newtab.html" class="quiet-link back-link"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>New tab</span></a>
       <h1>This week</h1>
-      <p>Sessions and average on-intent for the last 7 days.</p>
-    </div>
+    </header>
     <div id="week-summary" class="week-glance"></div>
-    <p>
+    <nav class="page-links" aria-label="Next">
       <a href="newtab.html" class="popup-link">Open a new tab to declare intent.</a>
-    </p>
-    <p>
       <a href="history.html" class="popup-link">Session history</a>
-    </p>
-  </div>
+    </nav>
+  </main>
   <script type="module" src="analytics.js"></script>
 </body>
 </html>

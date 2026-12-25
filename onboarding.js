@@ -3,42 +3,39 @@ import {
   INTENT_CATEGORIES,
   buildDefaultPolicy,
 } from './heuristic-policy.js';
+import { createLine, icon, iconButton, setLabel, showScreen } from './ui.js';
 
 export function showOnboardingWizard(container, { showNewSessionForm, isDeletionInProgress }) {
-  function showStep1() {
+  function openStep(title, text) {
     container.textContent = '';
-
-    const header = document.createElement('div');
-    header.className = 'header onboarding-header';
-
+    container.setAttribute('data-screen', 'onboarding');
+    const header = document.createElement('header');
+    header.className = 'above-line';
     const h1 = document.createElement('h1');
-    h1.textContent = 'Declare your intent.';
-
+    h1.className = 'step-title';
+    h1.textContent = title;
+    header.appendChild(h1);
     const desc = document.createElement('p');
-    desc.textContent = 'Declare an intent before you browse. If you drift, IntentLock locks the page until you reflect or leave.';
+    desc.className = 'step-text';
+    desc.textContent = text;
+    container.append(header, createLine({ fill: 1 }), desc);
+  }
 
-    header.append(h1, desc);
-    container.appendChild(header);
-
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'primary-btn onboarding-btn';
-    nextBtn.textContent = 'Continue';
-    nextBtn.addEventListener('click', showStep2);
+  function showStep1() {
+    openStep(
+      'Declare your intent.',
+      'Declare an intent before you browse. If you drift, IntentLock locks the page until you reflect or leave.',
+    );
+    const nextBtn = iconButton('Continue', 'arrow-right', 'primary-btn onboarding-btn');
+    nextBtn.addEventListener('click', () => showScreen(showStep2));
     container.appendChild(nextBtn);
   }
 
   function showStep2() {
-    container.textContent = '';
-
-    const header = document.createElement('div');
-    header.className = 'header onboarding-header';
-    const h1 = document.createElement('h1');
-    h1.textContent = 'How hard should the lock be?';
-    const desc = document.createElement('p');
-    desc.textContent = 'Works on this device with no account. You can add optional AI later in Settings.';
-    header.append(h1, desc);
-    container.appendChild(header);
+    openStep(
+      'How hard should the lock be?',
+      'Works on this device with no account. You can add optional AI later in Settings.',
+    );
 
     // Intent category selector
     const categoryGroup = document.createElement('div');
@@ -58,26 +55,37 @@ export function showOnboardingWizard(container, { showNewSessionForm, isDeletion
     categoryGroup.append(categoryLabel, categorySelect);
     container.appendChild(categoryGroup);
 
-    // Strictness selector
-    const strictnessGroup = document.createElement('div');
-    strictnessGroup.className = 'input-group onboarding-input-group';
-    const strictnessLabel = document.createElement('label');
-    strictnessLabel.setAttribute('for', 'onboarding-strictness');
-    strictnessLabel.textContent = 'How often should it lock?';
-    const strictnessSelect = document.createElement('select');
-    strictnessSelect.id='onboarding-strictness';
+    // Each choice names what it locks, so all three stay in view instead of behind a menu.
+    let strictness = 'balanced';
+    const strictnessGroup = document.createElement('fieldset');
+    strictnessGroup.id='onboarding-strictness';
+    strictnessGroup.className = 'choices';
+    const strictnessLegend = document.createElement('legend');
+    strictnessLegend.textContent = 'How often should it lock?';
+    strictnessGroup.appendChild(strictnessLegend);
     [
       { value: 'relaxed', text: 'Relaxed — only lock short video' },
       { value: 'balanced', text: 'Balanced — lock social, short video, streaming' },
       { value: 'strict', text: 'Strict — lock social, video, gaming, forums' },
     ].forEach(({ value, text }) => {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = text;
-      if (value === 'balanced') option.selected = true;
-      strictnessSelect.appendChild(option);
+      const row = document.createElement('label');
+      row.className = 'choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'strictness';
+      radio.value = value;
+      radio.checked = value === strictness;
+      radio.addEventListener('change', () => { strictness = value; });
+      const [name, detail] = text.split(' — ');
+      const nameEl = document.createElement('span');
+      nameEl.className = 'choice-name';
+      nameEl.textContent = name;
+      const detailEl = document.createElement('span');
+      detailEl.className = 'choice-detail';
+      detailEl.textContent = `${detail[0].toUpperCase()}${detail.slice(1)}`;
+      row.append(radio, nameEl, detailEl, icon('check'));
+      strictnessGroup.appendChild(row);
     });
-    strictnessGroup.append(strictnessLabel, strictnessSelect);
     container.appendChild(strictnessGroup);
 
     const statusEl = document.createElement('p');
@@ -86,79 +94,66 @@ export function showOnboardingWizard(container, { showNewSessionForm, isDeletion
     statusEl.setAttribute('aria-live', 'polite');
     container.appendChild(statusEl);
 
-    const actionsRow = document.createElement('div');
-    actionsRow.className = 'onboarding-actions';
-
-    const saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'primary-btn onboarding-lock-btn';
-    saveBtn.textContent = 'Save and continue';
+    const saveBtn = iconButton('Save and continue', 'arrow-right', 'primary-btn onboarding-lock-btn');
     saveBtn.addEventListener('click', () => {
       const epoch = captureStorageEpoch();
       epoch.catch(() => {});
-      const policy = buildDefaultPolicy(categorySelect.value, strictnessSelect.value);
+      const policy = buildDefaultPolicy(categorySelect.value, strictness);
       policy.setupCompleted = true;
       saveBtn.disabled = true;
-      saveBtn.textContent = 'Saving...';
+      setLabel(saveBtn, 'Saving...');
       if (isDeletionInProgress()) {
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Save and continue';
+        setLabel(saveBtn, 'Save and continue');
         return;
       }
-      mutateStorage('onboarding', { category: categorySelect.value, strictness: strictnessSelect.value }, epoch).then(guardStorageContinuation(() => {
+      mutateStorage('onboarding', { category: categorySelect.value, strictness: strictness }, epoch).then(guardStorageContinuation(() => {
         chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }, () => { void chrome.runtime.lastError; });
-        showLockRehearsal();
+        showScreen(showLockRehearsal);
       }), error => {
         statusEl.textContent = error.message;
         statusEl.classList.remove('hidden');
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Save and continue';
+        setLabel(saveBtn, 'Save and continue');
       });
     });
 
-    actionsRow.append(saveBtn);
-    container.appendChild(actionsRow);
+    container.appendChild(saveBtn);
     categorySelect.focus();
   }
 
   function showLockRehearsal() {
-    container.textContent = '';
+    openStep('This is the lock.', 'When you drift, the page looks like this. Write why to continue, or leave.');
 
-    const header = document.createElement('div');
-    header.className = 'header onboarding-header';
-    const h1 = document.createElement('h1');
-    h1.textContent = 'This is the lock.';
-    const desc = document.createElement('p');
-    desc.textContent = 'When you drift, the page looks like this. Write why to continue, or leave.';
-    header.append(h1, desc);
-    container.appendChild(header);
-
+    // A small page the real lock closes over: two black panels meet at the line.
     const card = document.createElement('div');
-    card.className = 'lock-rehearsal rehearsal-lock';
-
-    const lockHeading = document.createElement('h1');
+    card.className = 'lock-rehearsal rehearsal-lock lock-surface';
+    for (const side of ['rehearsal-page', 'shutter shutter-top', 'shutter shutter-bottom']) {
+      const part = document.createElement('div');
+      part.className = side;
+      part.setAttribute('aria-hidden', 'true');
+      card.appendChild(part);
+    }
+    const lock = document.createElement('div');
+    lock.className = 'rehearsal-content';
+    const lockHeading = document.createElement('h2');
     lockHeading.textContent = 'You are drifting from your intent.';
-    card.appendChild(lockHeading);
 
     const actions = document.createElement('div');
     actions.className = 'lock-rehearsal-actions';
-
-    const gotIt = document.createElement('button');
-    gotIt.type = 'button';
-    gotIt.className = 'primary-btn btn--primary';
-    gotIt.textContent = 'Got it';
-    gotIt.addEventListener('click', () => showNewSessionForm(container));
-
+    const gotIt = iconButton('Got it', 'check', 'primary-btn btn--primary');
+    gotIt.addEventListener('click', () => showScreen(() => showNewSessionForm(container)));
     const continueBtn = document.createElement('button');
     continueBtn.type = 'button';
     continueBtn.className = 'override-btn btn--ghost';
     continueBtn.textContent = 'Continue anyway';
     continueBtn.disabled = true;
-
     actions.append(gotIt, continueBtn);
-    card.appendChild(actions);
+
+    lock.append(lockHeading, createLine({ fill: 1 }), actions);
+    card.appendChild(lock);
     container.appendChild(card);
-    gotIt.focus();
+    gotIt.focus({ preventScroll: true });
   }
 
   showStep1();

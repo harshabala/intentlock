@@ -640,7 +640,7 @@ B["Check-in card"] = (c, v, s) => {
   sizeTo(c, 360, 100, "AUTO", "FIXED"); bind(c, "width", "width/checkin");
   c.fills = [paint("bg")]; stroke(c); radius(c);
   c.effects = [{ type: "DROP_SHADOW", color: { r: 0, g: 0, b: 0, a: 0.35 }, offset: { x: 0, y: 8 }, radius: 24, spread: 0, visible: true, blendMode: "NORMAL" }];
-  try { c.setBoundVariable && figma.variables.setBoundVariableForEffect && (c.effects = [figma.variables.setBoundVariableForEffect(c.effects[0], "color", V["card-shadow"])]); } catch (_) {}
+  try { c.setBoundVariable && figma.variables.setBoundVariableForEffect && (c.effects = [figma.variables.setBoundVariableForEffect(c.effects[0], "color", V["card-shadow"])]); } catch (_) { /* older OpenPencil builds cannot bind a shadow variable */ }
   const busy = s === "Busy" ? "Disabled" : "Default";
   const actions = box("Actions", { gap: 8 });
   add(actions,

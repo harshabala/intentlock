@@ -24,16 +24,21 @@ function replaceWithMessage(title, body) {
   container.textContent = '';
   container.setAttribute('aria-labelledby', 'intervention-title');
   container.setAttribute('aria-describedby', 'reason-text');
-  const header = document.createElement('div');
-  header.className = 'header';
+  const header = document.createElement('header');
+  header.className = 'above-line';
   const h1 = document.createElement('h1');
   h1.id = 'intervention-title';
+  h1.className = 'step-title';
   h1.textContent = title;
+  header.appendChild(h1);
+  const line = document.createElement('div');
+  line.className = 'line lock-line';
+  line.setAttribute('aria-hidden', 'true');
   const p = document.createElement('p');
   p.id = 'reason-text';
+  p.className = 'reason';
   p.textContent = body;
-  header.append(h1, p);
-  container.appendChild(header);
+  container.append(header, line, p);
   const error = document.createElement('p');
   error.id = 'transition-error';
   error.className = 'transition-error';
@@ -123,22 +128,6 @@ async function submitTransition(transition, details = {}) {
   return result.response;
 }
 
-function applyLoadedVowItalic(element) {
-  if (!element || !document.fonts) return;
-  const apply = () => {
-    let loaded = false;
-    for (const face of document.fonts) {
-      const family = String(face.family || '').replace(/["']/g, '');
-      if (face.style === 'italic' && family.includes('Source Serif') && face.status === 'loaded') loaded = true;
-    }
-    if (!loaded) return;
-    element.style.fontStyle = 'italic';
-    element.style.fontSynthesis = 'none';
-  };
-  apply();
-  document.fonts.ready.then(apply).catch(() => {});
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
   const reasonText = document.getElementById('reason-text');
   const currentIntent = document.getElementById('current-intent');
@@ -217,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } else {
     currentIntent.textContent = 'No active session found.';
   }
-  applyLoadedVowItalic(currentIntent);
+  currentIntent.setAttribute('data-size', intent.length <= 44 ? 'l' : intent.length <= 110 ? 'm' : 's');
   const title = document.getElementById('intervention-title');
   if (interventionState?.reason === 'Time budget exceeded.') {
     if (title) title.textContent = 'Time budget exceeded.';
@@ -308,6 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cancelBtn.textContent = 'Cancel';
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
+    confirmBtn.className = 'primary-btn';
     confirmBtn.textContent = 'End session';
     function closeDialog() {
       document.removeEventListener('keydown', onKeydown, true);

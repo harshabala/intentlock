@@ -25,8 +25,10 @@
   // clash with the host page's own fonts.
   const OVERLAY_FONTS = [
     { family: 'IntentLock Plex Mono', file: 'fonts/IBMPlexMono-Regular.woff2', style: 'normal' },
+    { family: 'IntentLock Plex Mono', file: 'fonts/IBMPlexMono-Medium.woff2', style: 'normal', weight: '500' },
     { family: 'IntentLock Source Serif', file: 'fonts/SourceSerif4-Regular.woff2', style: 'normal' },
     { family: 'IntentLock Source Serif', file: 'fonts/SourceSerif4-Italic.woff2', style: 'italic' },
+    { family: 'IntentLock Source Serif Display', file: 'fonts/SourceSerif4Display-Italic.woff2', style: 'italic' },
   ];
   let fontsRegistered = false;
 
@@ -36,13 +38,42 @@
     fontsRegistered = true;
     for (const font of OVERLAY_FONTS) {
       const face = new FontFaceCtor(font.family, `url("${chrome.runtime.getURL(font.file)}") format("woff2")`, {
-        style: font.style, weight: '400', display: 'swap',
+        style: font.style, weight: font.weight || '400', display: 'swap',
       });
       doc.fonts.add(face);
       // A page CSP that blocks extension fonts leaves the system fallbacks in place.
       face.load().catch(() => {});
     }
     return true;
+  }
+
+  // overlay-design.js loads first and carries the tokens and Phosphor icons. Without it the lock still locks:
+  // CSS falls back to the initial values and the buttons keep their words.
+  function design() {
+    return root.IntentLock?.design || { tokens: '', icons: '' };
+  }
+
+  function statementSize(text) {
+    const length = String(text || '').trim().length;
+    if (length <= 44) return 'l';
+    return length <= 110 ? 'm' : 's';
+  }
+
+  function icon(name) {
+    const el = document.createElement('i');
+    el.className = `ph ph-${name}`;
+    el.setAttribute('aria-hidden', 'true');
+    return el;
+  }
+
+  function buttonWithIcon(label, iconName, className) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    const text = document.createElement('span');
+    text.textContent = label;
+    button.append(icon(iconName), text);
+    return button;
   }
 
   function buildOverlayStyles() {
@@ -52,246 +83,191 @@
       position: fixed;
       inset: 0;
       z-index: 2147483647;
-      font-family: "IntentLock Plex Mono", ui-monospace, "SF Mono", monospace;
-      --bg-white: #ffffff;
-      --fg-black: #000000;
-      --muted-black: #666666;
-      --line-width: 1px;
-      --corner-radius: 2px;
-      --bg: #000000;
-      --fg: #ffffff;
-      --muted: #a3a3a3;
-      --line: #ffffff;
-      --surface: #000000;
-      --error: #ffffff;
-      --success: #ffffff;
+      ${design().tokens}
+      /* Only the registered names: the host page may have its own "IBM Plex Mono". */
+      --font-mono: "IntentLock Plex Mono", ui-monospace, "SF Mono", monospace;
+      --font-serif: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
+      --font-statement: "IntentLock Source Serif Display", "Iowan Old Style", Palatino, Georgia, serif;
+      --seam: 42vh;
+      color: var(--fg, #fff);
+      font: var(--regular) var(--text-body, 14px) / 1.6 var(--font-mono);
       -webkit-font-smoothing: antialiased;
     }
-    .backdrop {
+    ${design().icons}
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    /* Two panels close over the page and meet at the line. */
+    .shutter {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background: var(--bg, #000);
+      transition: transform var(--hover, 160ms) var(--ease-in-out, ease-in-out);
+    }
+    .shutter-top { top: 0; height: var(--seam); transform: translateY(-101%); }
+    .shutter-bottom { top: var(--seam); bottom: 0; transform: translateY(101%); }
+    .is-in > .shutter {
+      transform: none;
+      transition-duration: var(--enter, 280ms);
+      transition-timing-function: var(--ease-out, ease-out);
+    }
+
+    .panel {
       position: absolute;
       inset: 0;
-      background: var(--bg);
-    }
-    .panel {
-      position: relative;
-      z-index: 1;
-      max-width: 480px;
-      max-height: 80vh;
       overflow-y: auto;
-      margin: 10vh auto 0;
-      padding: 48px 32px;
-      background-color: var(--bg);
-      color: var(--fg);
-      text-align: left;
-      border: var(--line-width) solid var(--line);
-      border-radius: var(--corner-radius);
+      overscroll-behavior: contain;
       opacity: 0;
-      transform: scale(0.98);
-      transition: opacity 160ms ease-out, transform 160ms ease-out;
+      transition: opacity var(--press, 120ms) ease-out;
     }
-    .panel.is-in {
+    .is-in > .panel {
       opacity: 1;
-      transform: scale(1);
+      transition: opacity var(--move, 220ms) ease-out 200ms;
     }
-    .vv-hatch {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 12L20 0' stroke='rgba(255,255,255,0.06)' stroke-width='1' fill='none'/%3E%3C/svg%3E");
-      background-size: 20px 12px;
+    .above, .below, .line { width: min(760px, 100% - 48px); margin: 0 auto; }
+    .above {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 14px;
+      min-height: calc(var(--seam) - 3px);
+      padding: 48px 0 22px;
     }
-    @keyframes overlayEnter {
-      from { opacity: 0; transform: scale(0.98); }
-      to { opacity: 1; transform: scale(1); }
+    .below { padding: 28px 0 40px; }
+    .line {
+      height: 3px;
+      background: var(--fg, #fff);
+      transform: scaleX(0);
+      transition: transform var(--press, 120ms) ease-out;
     }
-    h1 {
-      font-family: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
-      font-size: 18px;
-      font-weight: 400;
-      line-height: 1.35;
-      margin: 0 0 12px;
-      color: var(--fg);
+    .is-in .line {
+      transform: none;
+      transition: transform var(--morph, 420ms) var(--ease-in-out, ease-in-out) 160ms;
     }
-    .reason, .hint {
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.6;
-      margin: 0 0 16px;
-    }
+
+    h1, p { margin: 0; font-weight: 400; }
+    h1 { font: 400 var(--text-title, 22px) / 1.3 var(--font-serif); color: var(--fg, #fff); }
     .intent-quote {
-      font-family: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
+      color: var(--fg, #fff);
+      font-family: var(--font-statement);
+      font-size: var(--statement-l, 56px);
       font-style: italic;
       font-synthesis: none;
-      font-size: 16px;
-      font-weight: 400;
-      line-height: 1.35;
-      margin: 0 0 16px;
-      color: var(--fg);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
     }
-    label {
-      display: block;
-      text-align: left;
-      font-size: 12px;
-      margin-bottom: 8px;
-      color: var(--muted);
-    }
+    .intent-quote[data-size="m"] { font-size: var(--statement-m, 40px); line-height: 1.14; }
+    .intent-quote[data-size="s"] { font-size: var(--statement-s, 28px); line-height: 1.24; }
+    .reason { color: var(--muted, #a8a8a8); margin-bottom: 20px; }
+    .hint { max-width: 66ch; color: var(--muted, #a8a8a8); font-size: var(--text-small, 12px); margin-top: 24px; }
+    label { display: block; color: var(--fg, #fff); }
     textarea {
+      display: block;
       width: 100%;
-      min-height: 96px;
-      background: var(--bg);
-      color: var(--fg);
-      border: var(--line-width) solid var(--line);
-      border-radius: var(--corner-radius);
+      min-height: 76px;
+      margin: 8px 0 4px;
       padding: 12px;
+      border: 1px solid var(--field-line, #8a8a8a);
+      border-radius: var(--corner-radius, 2px);
+      background: var(--bg, #000);
+      color: var(--fg, #fff);
       font: inherit;
-      resize: vertical;
-      box-sizing: border-box;
-      margin-bottom: 16px;
+      field-sizing: content;
+      max-height: 30vh;
+      resize: none;
     }
-    textarea:focus {
-      outline: 2px solid var(--fg);
-      outline-offset: 2px;
-    }
-    button:focus-visible, textarea:focus-visible, input:focus-visible {
-      outline: 2px solid var(--fg);
-      outline-offset: 3px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    button {
-      flex: 1 1 calc(50% - 6px);
-      width: auto;
-      max-width: 100%;
-      min-height: 44px;
-      border-radius: var(--corner-radius);
-      font: inherit;
-      font-size: 12px;
-      cursor: pointer;
-      transition: color 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out;
-    }
-    button:hover {
-      background-color: var(--bg);
-      color: var(--fg);
-      border-color: var(--fg);
-    }
-    button:active {
-      transform: translateY(1px);
-    }
-    .btn--primary,
-    .close-tab-btn {
-      background: var(--fg);
-      color: var(--bg);
-      border: var(--line-width) solid var(--fg);
-    }
-    .btn--primary:hover,
-    .close-tab-btn:hover {
-      background: var(--bg);
-      color: var(--fg);
-    }
-    .btn--ghost,
-    .override-btn {
-      background: transparent;
-      color: var(--fg);
-      border: var(--line-width) solid var(--line);
-    }
-    .btn--ghost:hover,
-    .override-btn:hover {
-      background: var(--fg);
-      color: var(--bg);
-      border-color: var(--fg);
-    }
-    .end-session-btn {
-      flex: 1 1 100%;
-      background: transparent;
-      border: none;
-      color: var(--fg);
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-      padding: 8px 16px;
-      cursor: pointer;
-      font-size: 12px;
-      min-height: 44px;
-    }
-    .end-session-btn:hover {
-      background: transparent;
-      color: var(--fg);
-    }
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .confirm-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-    }
-    .confirm-dialog {
-      box-sizing: border-box;
-      width: min(380px, calc(100% - 32px));
-      padding: 24px;
-      background: #000;
-      color: #fff;
-      border: 1px solid #fff;
-      border-radius: 2px;
-    }
-    .confirm-dialog h3 {
-      font-family: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
-      font-size: 16px;
-      font-weight: 400;
-      margin: 0 0 12px;
-      color: #fff;
-    }
-    .confirm-dialog p {
-      margin: 0 0 24px;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #a3a3a3;
-    }
-    .confirm-actions {
-      display: flex;
-      gap: 12px;
-    }
-    .confirm-actions button {
-      flex: 1 1 0;
-    }
+    textarea::placeholder { color: var(--muted, #a8a8a8); opacity: 1; }
+    textarea[aria-invalid="true"] { border-color: var(--fg, #fff); }
+    :focus-visible { outline: 2px solid var(--fg, #fff); outline-offset: 3px; }
+    textarea:focus-visible { border-color: var(--fg, #fff); outline-offset: 1px; }
+
     .related-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      text-align: left;
-      color: var(--muted);
-      font-size: 12px;
+      gap: 12px;
       min-height: 44px;
-      margin-bottom: 16px;
+      width: fit-content;
+      cursor: pointer;
     }
     .related-row input {
       width: 18px;
       height: 18px;
       margin: 0;
+      accent-color: var(--fg, #fff);
+      cursor: pointer;
     }
-    .error {
-      min-height: 1.4em;
-      color: var(--fg);
-      font-size: 12px;
-      margin: 8px 0;
+    .error { color: var(--fg, #fff); margin-top: 4px; }
+    .error:empty { display: none; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: var(--corner-radius, 2px);
+      background: transparent;
+      color: var(--fg, #fff);
+      font: var(--medium, 500) var(--text-body, 14px) / 1.2 var(--font-mono);
+      cursor: pointer;
+      transition: background-color var(--hover, 160ms) ease-out, border-color var(--hover, 160ms) ease-out,
+        transform var(--press, 120ms) var(--ease-out, ease-out);
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .btn--primary { background: var(--fg, #fff); color: var(--bg, #000); }
+    .btn--ghost { border-color: var(--field-line, #8a8a8a); }
+    @media (hover: hover) {
+      .btn--primary:hover:not(:disabled) { background: #dcdcdc; }
+      .btn--ghost:hover:not(:disabled) { border-color: var(--fg, #fff); background: var(--surface, #161616); }
+      .end-session-btn:hover { text-decoration-color: var(--fg, #fff); }
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .end-session-btn {
+      margin-left: auto;
+      padding: 0;
+      font-weight: 400;
+      text-decoration: underline;
+      text-decoration-color: var(--field-line, #8a8a8a);
+      text-underline-offset: 0.2em;
+    }
+
+    .confirm-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgb(0 0 0 / 0.72);
+      animation: overlayEnter 160ms ease-out;
+    }
+    .confirm-dialog {
+      width: min(420px, 100%);
+      padding: 28px;
+      border-radius: var(--corner-radius, 2px);
+      background: var(--surface, #161616);
+      box-shadow: 0 0 0 1px var(--line, #3a3a3a);
+      animation: dialogEnter var(--move, 220ms) var(--ease-out, ease-out);
+    }
+    .confirm-dialog h3 { margin: 0; font: 400 var(--text-title, 22px) / 1.3 var(--font-serif); }
+    .confirm-dialog p { margin: 8px 0 24px; color: var(--muted, #a8a8a8); }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 12px; }
+    @keyframes overlayEnter { from { opacity: 0; } }
+    @keyframes dialogEnter { from { transform: translateY(8px) scale(0.98); } }
+
+    @media (max-width: 640px) {
+      :host { --statement-l: 38px; --statement-m: 32px; --statement-s: 24px; --seam: 34vh; }
+      .actions button { flex: 1 1 100%; }
+      .end-session-btn { margin: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *,
-      *::before,
-      *::after {
-        animation: none !important;
-        transition: none !important;
-      }
-      .panel,
-      .panel.is-in {
-        opacity: 1;
-        transform: none;
-      }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
     `;
   }
@@ -299,6 +275,7 @@
   function createInterventionOverlay({ onOverride, onEndSession, onCloseTab } = {}) {
     let host = null;
     let shadow = null;
+    let stageEl = null;
     let panelEl = null;
     let reflectionInput = null;
     let markRelatedInput = null;
@@ -318,7 +295,6 @@
     let transitionInFlight = false;
     let rootVisibilitySnapshot = null;
     let hideFinishTimer = null;
-    let hideEndHandler = null;
     let endConfirm = null;
     let endConfirmToken = 0;
 
@@ -511,23 +487,35 @@
       style.textContent = buildOverlayStyles();
       shadow.appendChild(style);
 
-      const backdrop = document.createElement('div');
-      backdrop.className = 'backdrop';
+      stageEl = document.createElement('div');
+      stageEl.className = 'stage';
+      for (const side of ['top', 'bottom']) {
+        const shutter = document.createElement('div');
+        shutter.className = `shutter shutter-${side}`;
+        stageEl.appendChild(shutter);
+      }
 
       panelEl = document.createElement('div');
-      panelEl.className = 'panel vv-hatch';
+      panelEl.className = 'panel';
       panelEl.setAttribute('role', 'dialog');
       panelEl.setAttribute('aria-modal', 'true');
       panelEl.setAttribute('aria-labelledby', 'intentlock-intervention-title');
       panelEl.setAttribute('aria-describedby', 'intentlock-intervention-reason intentlock-intervention-explanation');
-      panelEl.innerHTML = `
-      <h1>You are drifting from your intent.</h1>
-      <p class="reason" id="intentlock-intervention-reason" data-role="reason"></p>
+
+      const above = document.createElement('div');
+      above.className = 'above';
+      above.innerHTML = `
+      <h1 id="intentlock-intervention-title">You are drifting from your intent.</h1>
       <p class="intent-quote" data-role="intent"></p>
-      <p class="hint" id="intentlock-intervention-explanation" data-role="explanation"></p>
+      `;
+      const line = document.createElement('div');
+      line.className = 'line';
+      const below = document.createElement('div');
+      below.className = 'below';
+      below.innerHTML = `
+      <p class="reason" id="intentlock-intervention-reason" data-role="reason"></p>
       <label for="intentlock-reflection">Why?</label>
       `;
-      panelEl.querySelector('h1')?.setAttribute('id', 'intentlock-intervention-title');
 
       reflectionInput = document.createElement('textarea');
       reflectionInput.id = 'intentlock-reflection';
@@ -560,20 +548,20 @@
 
       const continueHint = document.createElement('p');
       continueHint.id = CONTINUE_HINT_ID;
-      continueHint.className = 'hint';
+      continueHint.className = 'visually-hidden';
+      continueHint.hidden = true; // read out as the button's description; the field label already shows it
       continueHint.textContent = 'Write why to continue.';
+
+      const explanation = document.createElement('p');
+      explanation.className = 'hint';
+      explanation.id = 'intentlock-intervention-explanation';
+      explanation.setAttribute('data-role', 'explanation');
 
       const actions = document.createElement('div');
       actions.className = 'actions';
 
-      dismissBtn = document.createElement('button');
-      dismissBtn.type = 'button';
-      dismissBtn.className = 'close-tab-btn btn--primary';
-      dismissBtn.textContent = 'Close this tab';
-      overrideBtn = document.createElement('button');
-      overrideBtn.type = 'button';
-      overrideBtn.className = 'override-btn btn--ghost';
-      overrideBtn.textContent = 'Continue anyway';
+      dismissBtn = buttonWithIcon('Close this tab', 'x', 'close-tab-btn btn--primary');
+      overrideBtn = buttonWithIcon('Continue anyway', 'arrow-right', 'override-btn btn--ghost');
       overrideBtn.setAttribute('aria-describedby', CONTINUE_HINT_ID);
       overrideBtn.addEventListener('click', () => {
         if (transitionInFlight) return;
@@ -622,8 +610,10 @@
           .finally(() => setTransitionBusy(false));
       });
 
-      panelEl.append(reflectionInput, relatedRow, errorText, continueHint, actions);
-      shadow.append(backdrop, panelEl);
+      below.append(reflectionInput, errorText, relatedRow, continueHint, actions, explanation);
+      panelEl.append(above, line, below);
+      stageEl.appendChild(panelEl);
+      shadow.appendChild(stageEl);
       shadow.addEventListener('keydown', onKeyDown);
       document.documentElement.appendChild(host);
       if (typeof MutationObserver === 'function') {
@@ -646,11 +636,6 @@
       if (hideFinishTimer) {
         clearTimeout(hideFinishTimer);
         hideFinishTimer = null;
-      }
-      if (hideEndHandler && panelEl) {
-        panelEl.removeEventListener('transitionend', hideEndHandler);
-        panelEl.removeEventListener('animationend', hideEndHandler);
-        hideEndHandler = null;
       }
     }
 
@@ -724,9 +709,11 @@
       actions.className = 'confirm-actions';
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
+      cancelBtn.className = 'btn--ghost';
       cancelBtn.textContent = 'Cancel';
       const confirmBtn = document.createElement('button');
       confirmBtn.type = 'button';
+      confirmBtn.className = 'btn--primary';
       confirmBtn.textContent = 'End session';
       cancelBtn.addEventListener('click', () => closeEndConfirm());
       confirmBtn.addEventListener('click', () => {
@@ -741,28 +728,6 @@
       cancelBtn.focus();
     }
 
-    function italicFaceLoaded(doc, familyPart) {
-      if (!doc?.fonts) return false;
-      for (const face of doc.fonts) {
-        const family = String(face.family || '').replace(/["']/g, '');
-        if (face.style === 'italic' && family.includes(familyPart) && face.status === 'loaded') return true;
-      }
-      return false;
-    }
-
-    function applyLoadedVowItalic(element) {
-      if (!element) return;
-      const apply = () => {
-        if (!italicFaceLoaded(document, 'Source Serif')) return;
-        element.style.fontStyle = 'italic';
-        element.style.fontSynthesis = 'none';
-      };
-      apply();
-      try {
-        document.fonts?.ready?.then(apply).catch(() => {});
-      } catch { /* the stylesheet already requests italic */ }
-    }
-
     function show({ reason = DRIFT_COPY, intent = '', state = null } = {}) {
       ensureHost();
       cancelHideAnimation();
@@ -773,8 +738,10 @@
       setHeading(reason);
       setReasonDisplay(reason);
       const intentEl = shadow.querySelector('[data-role="intent"]');
-      if (intentEl) intentEl.textContent = intent || 'No active session intent.';
-      applyLoadedVowItalic(intentEl);
+      if (intentEl) {
+        intentEl.textContent = intent || 'No active session intent.';
+        intentEl.setAttribute('data-size', statementSize(intentEl.textContent));
+      }
       reflectionInput.value = '';
       reflectionInput.removeAttribute('aria-invalid');
       if (markRelatedInput) markRelatedInput.checked = false;
@@ -784,19 +751,21 @@
       lockedVisible = true;
       enforceDocumentRootVisibility();
       enforceHostVisibility();
-      panelEl?.classList.remove('is-in');
+      stageEl?.classList.remove('is-in');
       const enter = () => {
         if (!lockedVisible) return;
-        panelEl?.classList.add('is-in');
+        stageEl?.classList.add('is-in');
       };
       if (prefersReducedMotion()) {
         enter();
       } else if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(enter);
+        // Two frames, so the open shutters are painted once before they close.
+        requestAnimationFrame(() => requestAnimationFrame(enter));
       } else {
         enter();
       }
-      reflectionInput.focus();
+      panelEl.scrollTop = 0;
+      reflectionInput.focus({ preventScroll: true });
     }
 
     function hide() {
@@ -805,22 +774,17 @@
       lockedVisible = false;
       setTransitionBusy(false);
       setPageInteractionBlocked(false);
-      panelEl?.classList.remove('is-in');
+      stageEl?.classList.remove('is-in');
       if (!host) {
         restoreDocumentRootVisibility();
         previousFocus = null;
         return;
       }
-      if (prefersReducedMotion() || !panelEl) {
+      if (prefersReducedMotion() || !stageEl) {
         finishHide();
         return;
       }
-      hideEndHandler = (event) => {
-        if (event.target !== panelEl) return;
-        finishHide();
-      };
-      panelEl.addEventListener('transitionend', hideEndHandler);
-      panelEl.addEventListener('animationend', hideEndHandler);
+      // The page is already usable; the shutters only have to clear it (--hover, plus a frame).
       hideFinishTimer = setTimeout(finishHide, 180);
     }
 

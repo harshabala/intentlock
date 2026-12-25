@@ -2,6 +2,7 @@ import './theme.js';
 import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardStorageContinuation } from './storage-client.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
+import { createLine, drawLine, icon, iconButton, statement } from './ui.js';
 
 let dataDeletionInProgress = false;
 let privacyRevision = 0;
@@ -35,68 +36,41 @@ function formatSessionMinutes(session) {
   return `${Math.max(0, fromActive)} min`;
 }
 
-function applyLoadedVowItalic(element) {
-  if (!element || !document.fonts) return;
-  const apply = () => {
-    let loaded = false;
-    for (const face of document.fonts) {
-      const family = String(face.family || '').replace(/["']/g, '');
-      if (face.style === 'italic' && family.includes('Source Serif') && face.status === 'loaded') loaded = true;
-    }
-    if (!loaded) return;
-    element.style.fontStyle = 'italic';
-    element.style.fontSynthesis = 'none';
-  };
-  apply();
-  document.fonts.ready.then(apply).catch(() => {});
-}
-
-function quotedIntent(text) {
-  const el = document.createElement('p');
-  el.className = 'session-intent intent-quote intent-statement';
-  el.textContent = text || '';
-  applyLoadedVowItalic(el);
-  return el;
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
   try { await initializeStorageClient(); }
   catch (error) {
     const status = document.createElement('p');
     status.setAttribute('role', 'alert');
     status.textContent = error.message;
-    document.body.appendChild(status);
+    document.getElementById('content').textContent = '';
+    document.getElementById('content').appendChild(status);
     return;
   }
   const content = document.getElementById('content');
 
-  function addFooter(parent) {
-    const footer = document.createElement('div');
-    footer.className = 'popup-footer';
-
-    const settingsLink = document.createElement('a');
-    settingsLink.href = '#';
-    settingsLink.className = 'popup-link';
-    settingsLink.textContent = 'Settings';
-    settingsLink.addEventListener('click', (e) => {
+  function footerLink(label, iconName, open) {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.className = 'popup-link';
+    const text = document.createElement('span');
+    text.textContent = label;
+    link.append(icon(iconName), text);
+    link.addEventListener('click', (e) => {
       e.preventDefault();
-      chrome.runtime.openOptionsPage();
+      open();
     });
-
-    footer.appendChild(settingsLink);
-    parent.appendChild(footer);
+    return link;
   }
 
-  function addViewStats(parent) {
-    const statsLink = document.createElement('a');
-    statsLink.href = '#';
-    statsLink.className = 'popup-link';
-    statsLink.textContent = 'View stats';
-    statsLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      chrome.tabs.create({ url: chrome.runtime.getURL('analytics.html') });
-    });
-    parent.appendChild(statsLink);
+  function addFooter(parent) {
+    const footer = document.createElement('nav');
+    footer.className = 'popup-footer';
+    footer.setAttribute('aria-label', 'IntentLock pages');
+    footer.append(
+      footerLink('View stats', 'chart-line', () => chrome.tabs.create({ url: chrome.runtime.getURL('analytics.html') })),
+      footerLink('Settings', 'gear-six', () => chrome.runtime.openOptionsPage()),
+    );
+    parent.appendChild(footer);
   }
 
   function showConfirmEndDialog(session, trigger, onConfirm) {
@@ -132,6 +106,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cancelBtn.textContent = 'Cancel';
 
     const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'primary-btn';
     confirmBtn.textContent = 'End session';
 
     function closeDialog() {
@@ -181,32 +156,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (last) {
       const kicker = document.createElement('p');
-      kicker.className = 'session-kicker';
+      kicker.className = 'kicker';
       kicker.textContent = 'Last session';
-      content.appendChild(kicker);
-      content.appendChild(quotedIntent(last.intent));
+      const ratio = last.onIntentRatio;
+      const line = typeof ratio === 'number' ? createLine({ fill: ratio, hatch: 1 - ratio }) : createLine();
       const timeEl = document.createElement('p');
       timeEl.className = 'time-remaining';
-      timeEl.textContent = formatSessionMinutes(last);
-      content.appendChild(timeEl);
+      timeEl.textContent = typeof ratio === 'number'
+        ? `${formatSessionMinutes(last)}, ${Math.round(ratio * 100)}% on intent`
+        : formatSessionMinutes(last);
+      content.append(kicker, statement(last.intent, 'session-intent'), line, timeEl);
     } else {
       const p1 = document.createElement('p');
-      p1.className = 'no-session';
+      p1.className = 'empty-title';
       p1.textContent = 'No active session.';
-      content.appendChild(p1);
+      content.append(p1, createLine());
     }
 
-    const newTabLink = document.createElement('a');
-    newTabLink.href = '#';
-    newTabLink.className = 'popup-link';
-    newTabLink.textContent = 'Open a new tab to declare intent.';
-    newTabLink.addEventListener('click', (e) => {
-      e.preventDefault();
+    const declareBtn = iconButton('Declare intent', 'plus', 'primary-btn');
+    declareBtn.addEventListener('click', () => {
       chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
     });
-    content.appendChild(newTabLink);
-
-    addViewStats(content);
+    content.appendChild(declareBtn);
     addFooter(content);
   }
 
@@ -222,21 +193,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       content.textContent = '';
-      content.appendChild(quotedIntent(session.intent));
-
+      const line = createLine();
       const timeEl = document.createElement('p');
       timeEl.className = 'time-remaining';
-      content.appendChild(timeEl);
+      content.append(statement(session.intent, 'session-intent'), line, timeEl);
 
       function updateTime() {
         const elapsed = Math.round(activeElapsedMs(session) / 60000);
+        const left = session.timeBudget ? 1 - elapsed / session.timeBudget : 1;
         if (isSessionPaused(session)) {
+          drawLine(line, { fill: left, state: 'paused' });
           timeEl.textContent = session.timeBudget
             ? `Paused · ${Math.max(0, session.timeBudget - elapsed)} min remaining`
             : `Paused · ${elapsed} min elapsed`;
           timeEl.classList.remove('time-exceeded');
           return;
         }
+        drawLine(line, left > 0 ? { fill: left } : { hatch: 1, state: 'exceeded' });
         if (session.timeBudget) {
           const remaining = session.timeBudget - elapsed;
           if (remaining > 0) {
@@ -254,9 +227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       updateTime();
       setInterval(updateTime, 10000);
 
-      const btn = document.createElement('button');
-      btn.className = 'complete-btn';
-      btn.textContent = 'End session';
+      const btn = iconButton('End session', 'stop', 'complete-btn');
       btn.addEventListener('click', (e) => {
         if (dataDeletionInProgress) return;
         showConfirmEndDialog(session, e.currentTarget || btn, () => {
@@ -287,7 +258,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         content.appendChild(notice);
       }
 
-      addViewStats(content);
       addFooter(content);
     });
   }
