@@ -1,5 +1,7 @@
 # IntentLock design system
 
+> **2026-12-25:** `intentlock.fig`, `tokens.json`, `motion.json`, `inventory.md` and `screenshots/` still describe the previous design. `preview/renders/` shows the current one. See `../DESIGN.md`.
+
 The complete design of IntentLock in OpenPencil, generated from the code so the owner can refine it in
 `intentlock.fig` and hand the changes back to a coding agent. Reference example for the other products
 (2026-12-01, branch `design/full`). Everything here except `CHANGES.md` is generated; edit the code or the tools,
