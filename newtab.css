@@ -1505,9 +1505,13 @@ body.popup {
 
 /* ── Moving between screens ───────────────────────────────────────── */
 
-.session .above-line .intent-statement,
-.session .step-title {
+.session .above-line .intent-statement {
   view-transition-name: statement;
+}
+
+/* Titles whose words change hand over one after the other; only the user's own statement is carried across. */
+.session .step-title {
+  view-transition-name: step-title;
 }
 
 .session .above-line .kicker {
@@ -1554,12 +1558,33 @@ body.popup {
   animation: none;
 }
 
+::view-transition-old(step-title),
+::view-transition-old(kicker) {
+  animation: screen-out var(--press) ease-out both;
+}
+
+::view-transition-new(step-title),
+::view-transition-new(kicker) {
+  animation: screen-in var(--enter) var(--press) var(--ease-out) both;
+}
+
 @keyframes screen-out {
   to { opacity: 0; }
 }
 
 @keyframes screen-in {
   from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Revealed content settles in instead of popping. */
+#provider-model-fields,
+details[open] > :not(summary) {
+  transition: opacity var(--hover) ease-out, transform var(--hover) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 /* ── Small windows and reduced motion ─────────────────────────────── */
