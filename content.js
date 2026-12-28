@@ -13,6 +13,13 @@ let privacyRevision = 0;
 let systemIdle = false;
 let sessionPaused = false;
 
+// Photosensitive safe mode ("Reduce dither" in Settings) applies to the lock and the check-in too.
+function applySafeMode(reduced) {
+  globalThis.IntentLock.dither?.setSafeMode(reduced === true);
+  if (overlay) overlay.syncSafeMode();
+  if (checkin) checkin.syncSafeMode();
+}
+
 function applyTrackerIdle() {
   if (pageTracker) pageTracker.setIdle(systemIdle || sessionPaused);
 }
@@ -73,38 +80,43 @@ function ensureTracker() {
   return pageTracker;
 }
 
-function showTransitionError(message) {
-  if (overlay) overlay.setError(message);
+async function sendTransition(transition, state, details = {}) {
+  const result = await sendRuntimeMessage({
+    type: 'INTERVENTION_TRANSITION',
+    transition,
+    sessionId: state?.sessionId,
+    nonce: state?.nonce,
+    ...details,
+  });
+  return { ok: result.response?.ok === true, error: result.response?.error || result.error?.message };
 }
 
-function sendInterventionTransition(transition, extra = {}, fallbackError) {
-  return async (arg) => {
-    const state = extra.stateFrom ? extra.stateFrom(arg) : arg;
-    const result = await sendRuntimeMessage({
-      type: 'INTERVENTION_TRANSITION',
-      transition,
-      sessionId: state?.sessionId,
-      nonce: state?.nonce,
-      ...(extra.payloadFrom ? extra.payloadFrom(arg) : {}),
-    });
-    if (result.response?.ok) {
-      pendingIntervention = null;
-      overlay.hide();
-    } else {
-      showTransitionError(result.response?.error || result.error?.message || fallbackError);
-    }
-  };
+async function resolveLock(transition, state, details, fallbackError) {
+  const result = await sendTransition(transition, state, details);
+  // The overlay shows the message of a rejected action.
+  if (!result.ok) throw new Error(result.error || fallbackError);
+  pendingIntervention = null;
+  overlay.hide();
 }
 
 function ensureOverlay() {
   if (!overlay) {
     overlay = createInterventionOverlay({
-      onOverride: sendInterventionTransition('override', {
-        stateFrom: (arg) => arg.state,
-        payloadFrom: ({ reflection, markRelated }) => ({ reflection, markRelated }),
-      }, 'Unable to continue.'),
-      onCloseTab: sendInterventionTransition('close-tab', {}, 'Unable to close this lock.'),
-      onEndSession: sendInterventionTransition('end-session', {}, 'Unable to end the session.'),
+      onOverride: ({ state, reflection, markRelated }) => (
+        resolveLock('override', state, { reflection, markRelated }, 'Unable to continue.')
+      ),
+      onCloseTab: (state) => resolveLock('close-tab', state, {}, 'Unable to close this lock.'),
+      onEndSession: (state) => resolveLock('end-session', state, {}, 'Unable to end the session.'),
+      onReturn: async (state) => {
+        const result = await sendTransition('return-to-session', state);
+        if (result.ok) return;
+        // Closing the tab also leaves the blocked page for good.
+        await resolveLock('close-tab', state, {}, 'Unable to return to your session.');
+      },
+      onEditPolicies: async () => {
+        const { response } = await sendRuntimeMessage({ type: 'OPEN_SITE_POLICIES' });
+        if (response?.status !== 'ok') throw new Error('Open Settings from the IntentLock toolbar button to edit your site policies.');
+      },
     });
   }
   return overlay;
@@ -125,7 +137,6 @@ function ensureCheckin() {
       onAnswer: async ({ id, answer, reason }) => {
         const result = await sendRuntimeMessage({ type: 'CHECKIN_ANSWER', id, answer, reason });
         if (!result.response?.ok) throw new Error(result.response?.error || result.error?.message || 'Unable to send your answer.');
-        checkin.hide();
       },
     });
   }
@@ -140,8 +151,9 @@ function stopTracking() {
 
 function syncSessionState() {
   const revision = privacyRevision;
-  chrome.storage.local.get(['activeSession', 'trackingEnabled', 'privacyMutationState'], (result) => {
+  chrome.storage.local.get(['activeSession', 'trackingEnabled', 'privacyMutationState', 'reduceDither'], (result) => {
     if (revision !== privacyRevision || result.privacyMutationState?.deleting) return;
+    applySafeMode(result.reduceDither);
     setSessionPaused(result.activeSession);
     if (result.activeSession?.isActive && result.trackingEnabled !== false) {
       startTracking();
@@ -163,6 +175,7 @@ function syncSessionState() {
           reason: response.state.reason,
           intent: response.state.intent || '',
           state: response.state,
+          session: result.activeSession || null,
         });
       }
     });
@@ -176,7 +189,14 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     changes.activeSession.oldValue?.isActive !== changes.activeSession.newValue?.isActive
   );
   if (changes.privacyMutationState || sessionChanged || changes.trackingEnabled) privacyRevision++;
-  if (changes.activeSession) setSessionPaused(changes.activeSession.newValue);
+  if (changes.reduceDither) applySafeMode(changes.reduceDither.newValue);
+  if (changes.activeSession) {
+    setSessionPaused(changes.activeSession.newValue);
+    if (changes.activeSession.newValue?.isActive) {
+      if (overlay) overlay.setSession(changes.activeSession.newValue);
+      if (checkin) checkin.setSession(changes.activeSession.newValue);
+    }
+  }
   if (changes.privacyMutationState?.newValue?.deleting) {
     stopTracking();
     if (overlay) overlay.hide();
@@ -226,6 +246,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         reason: message.reason,
         intent: message.intent,
         state: pendingIntervention,
+        session: result.activeSession,
       });
       sendResponse({ shown: true });
     });
@@ -252,7 +273,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ shown: false });
         return;
       }
-      prompt.show({ id: message.id, intent: result.activeSession.intent || '', why: String(message.why || '').slice(0, 300) });
+      prompt.show({ id: message.id, intent: result.activeSession.intent || '', why: String(message.why || '').slice(0, 300), session: result.activeSession });
       sendResponse({ shown: true });
     });
     return true;

@@ -1,0 +1,6 @@
+/* The date filters keep the design's size; the area that takes the click is 44px tall. */
+.history-filter-btn::before { content: ""; position: absolute; inset: -10px 0; }
+/* The design's dark theme leaves placeholders at their light-theme grey, which is unreadable on black. */
+html.workspace-dark #history-search::placeholder { color: #A3A3A3; }
+/* Safe mode and reduced motion remove the dither patterns; bars and cells that carry data keep a flat grey. */
+html[data-reduce-dither="true"] .safe-fill { background-color: #A3A3A3; }

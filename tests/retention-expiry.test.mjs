@@ -129,3 +129,19 @@ test('startup migration reduces live session events to origins', () => {
   assert.equal(nav.intentMatch, false);
   assert.equal(JSON.stringify(result.local).includes('synthetic-secret'), false);
 });
+
+test('startup prunes the decision trace to its age and count, and to hostnames', () => {
+  const now = Date.now();
+  const entry = (i, extra = {}) => ({ id: `t${i}`, at: now - i * 1000, type: 'ai_trace', host: 'a.example', message: 'checked', ...extra });
+  const result = startWorker({ decisionTrace: [
+    entry(0, { host: 'https://a.example/private-path', message: 'seen at https://a.example/private-path' }),
+    ...Array.from({ length: 210 }, (_, i) => entry(i + 1)), entry(999, { at: now - 15 * DAY }),
+  ] });
+  assert.equal(result.local.decisionTrace.length, 200);
+  assert.equal(result.local.decisionTrace.some(item => item.id === 't999'), false);
+  assert.equal(JSON.stringify(result.local).includes('private-path'), false);
+  assert.ok(result.alarms.includes('intentlock-retention'));
+  const old = startWorker({ decisionTrace: [entry(1, { at: now - 15 * DAY })] });
+  assert.deepEqual(old.local.decisionTrace, []);
+  assert.equal(old.alarms.includes('intentlock-retention'), false);
+});

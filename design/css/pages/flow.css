@@ -1,0 +1,80 @@
+/* Onboarding, session complete and token limit */
+.keycap-primary {
+  box-shadow: 0 2px 0 0 #525252;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease;
+}
+.keycap-primary:active { transform: translateY(2px); box-shadow: none; }
+.keycap-secondary {
+  box-shadow: 0 2px 0 0 #000000;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease;
+}
+.keycap-secondary:active { transform: translateY(2px); box-shadow: none; }
+
+/* Line drawings follow the workspace theme. */
+.flow-svg { --flow-ink: #000000; --flow-paper: #FFFFFF; --flow-rule: #D4D4D4; }
+html.workspace-dark .flow-svg { --flow-ink: #FFFFFF; --flow-paper: #000000; --flow-rule: #525252; }
+.flow-svg .stroke-ink { stroke: var(--flow-ink); }
+.flow-svg .stroke-rule { stroke: var(--flow-rule); }
+.flow-svg .fill-ink { fill: var(--flow-ink); }
+.setup-line { stroke: var(--flow-rule); }
+.setup-line.is-reached { stroke: var(--flow-ink); }
+.setup-node { fill: var(--flow-paper); stroke: var(--flow-rule); }
+.setup-node.is-reached { stroke: var(--flow-ink); }
+.setup-node.is-done { fill: var(--flow-ink); }
+
+/* Setup has no app header in the design. */
+body:has(#onboarding) #app-header { display: none; }
+
+/* A small text control with a full-size target. */
+.hit-area::after { content: ""; position: absolute; inset: -14px 0; }
+
+/* The rehearsed lock is dark whatever the workspace theme is. */
+#lock-rehearsal button:not([data-component-variant="icon"]):not(:disabled) { box-shadow: 0 2px 0 0 #FFFFFF; }
+#lock-rehearsal .info-tip-btn { color: #A3A3A3; }
+#lock-rehearsal .info-tip-btn:hover,
+#lock-rehearsal .info-tip-btn:focus-visible { color: #FFFFFF; background-color: #1E1E1E; }
+
+@keyframes card-reveal-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes seal-ring-lock {
+  0% { stroke-dashoffset: 339.3; }
+  100% { stroke-dashoffset: var(--seal-gap, 0); }
+}
+@keyframes seal-pulse-out {
+  0% { transform: scale(0.76); opacity: 0.8; }
+  100% { transform: scale(1.32); opacity: 0; }
+}
+@keyframes seal-pulse-dither {
+  0% { transform: scale(0.82); opacity: 0.55; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+@keyframes seal-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes seal-orbit-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes chevron-lock-snap {
+  0%, 72% { opacity: 0; transform: translateY(-5px); }
+  88% { opacity: 1; transform: translateY(1px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.seal-card-enter { animation: card-reveal-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+#seal-progress-arc { stroke-dasharray: 339.3; stroke-dashoffset: var(--seal-gap, 0); }
+.seal-arc-animate { animation: seal-ring-lock 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.seal-wave { opacity: 0; animation: seal-pulse-out 1.4s cubic-bezier(0.16, 1, 0.3, 1) 760ms 1 forwards; }
+.seal-wave-dither { opacity: 0; animation: seal-pulse-dither 1.7s cubic-bezier(0.16, 1, 0.3, 1) 880ms 1 forwards; }
+.seal-orbit { animation: seal-orbit-spin 48s linear infinite; }
+.seal-orbit-ccw { animation: seal-orbit-reverse 32s linear infinite; }
+.seal-chevron-snap { animation: chevron-lock-snap 960ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .seal-wave, .seal-wave-dither { opacity: 0 !important; }
+  .seal-chevron-snap { opacity: 1 !important; transform: none !important; }
+}
+
+/* Pulse on the spot: without its own box the node would scale from the middle of the drawing. */
+#onboarding .vv-pulse-node { transform-box: fill-box; }

@@ -494,6 +494,7 @@ test('fallback and overlay expose the same authoritative controls', async () => 
   }
   assert.doesNotMatch(overlay, /Dismiss/);
   assert.doesNotMatch(content, /OVERLAY_DISMISS/);
-  assert.match(html, /intentlock-mark-related/);
-  assert.match(html, /end-session|end-session-btn/);
+  // One card serves both: the page loads the overlay's own.
+  assert.match(html, /src="intervention-overlay\.js"/);
+  assert.match(intervention, /createLockView/);
 });

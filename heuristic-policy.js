@@ -596,10 +596,18 @@ export function buildDefaultPolicy(intentCategoryId, strictness) {
   };
 }
 
+/**
+ * The policy for one session: a clear intent sets the category, an unclear one uses the stored work mode.
+ * `intentCategoryAssumed` marks the second case, so sites that suit the mode count as aligned while the
+ * drift rules still only ask, and never lock, for an intent they cannot read.
+ */
 export function mergePolicyWithIntent(intentText, existingPolicy = null) {
-  const classification = classifyIntentCategory(intentText);
-  const base = existingPolicy ? { ...existingPolicy } : buildDefaultPolicy(classification.categoryId, null);
-  base.intentCategoryId = classification.categoryId;
+  const { categoryId } = classifyIntentCategory(intentText);
+  const base = existingPolicy ? { ...existingPolicy } : buildDefaultPolicy(categoryId, null);
+  const stored = INTENT_CATEGORIES.some(category => category.id === base.intentCategoryId) ? base.intentCategoryId : null;
+  base.intentCategoryId = categoryId || stored;
+  delete base.intentCategoryAssumed;
+  if (!categoryId && stored) base.intentCategoryAssumed = true;
   return base;
 }
 

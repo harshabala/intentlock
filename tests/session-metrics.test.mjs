@@ -108,3 +108,19 @@ test('formatWeekExport includes privacy line', () => {
   assert.match(text, /50%/);
   assert.match(text, new RegExp(PRIVACY_COPY));
 });
+
+test('active minutes are named after the class that took most of them', async () => {
+  const { MAX_MINUTES } = await import('../session-metrics.js');
+  const add = (metrics, seconds, extra) => applyDwellDelta(metrics, { hostname: 'a.com', deltaMs: seconds * 1000, aligned: false, ...extra });
+  let m = add(createSessionMetrics(), 40, { aligned: true });
+  assert.equal(m.minutes, '', 'an unfinished minute is not shown');
+  m = add(m, 30, { drifting: true });
+  assert.equal(m.minutes, 'a');
+  m = add(m, 50, { drifting: true });
+  assert.equal(m.minutes, 'ad');
+  m = add(m, 120);
+  assert.equal(m.minutes, 'adll');
+  assert.equal(add(m, 0).minutes, 'adll');
+  assert.equal(add(m, 86_400).minutes.length, MAX_MINUTES);
+  assert.equal(add({ ...m, minuteTally: { a: 'x', l: -5 } }, 60).minutes, 'adlll', 'a corrupted tally is ignored');
+});

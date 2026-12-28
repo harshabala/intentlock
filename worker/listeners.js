@@ -1,6 +1,6 @@
 import { isSessionPaused, budgetEndsAt } from '../session-metrics.js';
 import { getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
-import { IDLE_SWITCH_WINDOW_MS, INTERVENTION_STATE_KEY, RETENTION_ALARM } from './constants.js';
+import { BUDGET_REASON, IDLE_SWITCH_WINDOW_MS, INTERVENTION_STATE_KEY, RETENTION_ALARM } from './constants.js';
 
 export function installListeners(s) {
   chrome.idle.setDetectionInterval(180); // 3 minutes
@@ -108,7 +108,7 @@ export function installListeners(s) {
           if (session && session.isActive && !isSessionPaused(session)) {
             const endsAt = budgetEndsAt(session);
             if (endsAt !== null && endsAt <= Date.now() + 1000) {
-              s.triggerIntervention("Time budget exceeded.");
+              s.triggerIntervention(BUDGET_REASON);
             } else {
               s.scheduleBudgetAlarm(session);
             }

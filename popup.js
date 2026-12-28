@@ -1,266 +1,301 @@
+// popup.js — the 380px toolbar popup: the running session at a glance, pause and end, and links to the full pages.
 import './theme.js';
 import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardStorageContinuation } from './storage-client.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
-import { createLine, drawLine, icon, iconButton, statement } from './ui.js';
+import { announce, formatClock, installPage, isStill, setDisclosure } from './ui.js';
+
+const CIRCUMFERENCE = 427.26;
+const VERDICTS = { aligned: 'Aligned', uncertain: 'Uncertain', drift: 'Drift', blocked: 'Blocked' };
+const KEYS = ['activeSession', 'sessionHistory', 'llmBackoffUntil', 'trackingEnabled', 'privacyMutationState'];
+
+const el = (id) => document.getElementById(id);
 
 let dataDeletionInProgress = false;
 let privacyRevision = 0;
+let current = null; // the running session, or null
+let trackingOff = false;
+let justEnded = false;
+let busy = false;
 
 chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type === 'DATA_DELETION_STARTED' || message?.type === 'DATA_DELETED') {
-    privacyRevision++;
-    const content = document.getElementById('content');
-    if (content) content.textContent = '';
-  }
-  if (message?.type === 'DATA_DELETION_STARTED') dataDeletionInProgress = true;
-  if (message?.type === 'DATA_DELETED') dataDeletionInProgress = false;
+  if (message?.type !== 'DATA_DELETION_STARTED' && message?.type !== 'DATA_DELETED') return;
+  privacyRevision++;
+  dataDeletionInProgress = message.type === 'DATA_DELETION_STARTED';
+  justEnded = false;
+  busy = false;
+  if (el('popup')) renderIdle([]);
 });
 
-function loadSessionHistory(callback) {
+function setText(id, text) {
+  el(id).textContent = text;
+}
+
+// An empty readout is not shown at all.
+function setReadout(id, text) {
+  setText(id, text || '');
+  el(id).hidden = !text;
+}
+
+function setStatus(text, dot) {
+  setText('popup-status-text', text);
+  el('popup-status-dot').className = `${dot} inline-block w-2 h-2 rounded-none`;
+}
+
+function setIntent(label, text) {
+  setText('popup-intent-label', label);
+  setText('popup-intent-title', text);
+  el('popup-intent-title').title = text;
+}
+
+function setTelemetry(host, vec) {
+  setReadout('popup-host-readout', host);
+  setReadout('popup-vec-readout', vec);
+  el('popup-telemetry').hidden = !host && !vec;
+}
+
+function setTimer(label, clock, note, ratio, over = false) {
+  setText('popup-timer-label', label);
+  setText('popup-timer', clock);
+  // An hour or more needs seven characters inside the same 104px disc.
+  el('popup-timer').classList.toggle('text-[30px]', clock.length <= 5);
+  el('popup-timer').classList.toggle('text-[22px]', clock.length > 5);
+  setReadout('popup-elapsed-pct', note);
+  el('popup-progress-arc').setAttribute('stroke-dashoffset', (CIRCUMFERENCE * (1 - ratio)).toFixed(2));
+  el('popup-progress-arc').setAttribute('data-over', String(over));
+}
+
+function showPopup() {
+  const popup = el('popup');
+  if (!popup.hidden) return;
+  popup.hidden = false;
+  if (!isStill()) popup.classList.add('spring-enter');
+}
+
+function showError(message) {
+  setReadout('popup-error', message);
+}
+
+function hostOf(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return /^https?:$/.test(protocol) ? hostname.replace(/^www\./, '').toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function activeTabHost() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return hostOf(tab?.url);
+  } catch {
+    return null;
+  }
+}
+
+// ── The running session ───────────────────────────────────────────────
+
+function renderTimer() {
+  if (!current) return;
+  const elapsed = activeElapsedMs(current);
+  const budget = current.timeBudget * 60000;
+  if (!(budget > 0)) {
+    setTimer('Elapsed', formatClock(elapsed), 'NO BUDGET', 0);
+    return;
+  }
+  const note = `${Math.round((elapsed / budget) * 100)}% ELAPSED`;
+  if (elapsed >= budget) setTimer('Over by', formatClock(elapsed - budget), note, 1, true);
+  else setTimer('Remaining', formatClock(budget - elapsed), note, elapsed / budget);
+}
+
+// The last check describes one site, so it is shown only while that site is the active tab.
+function checkFor(session, host) {
+  const check = session.lastCheck;
+  if (trackingOff || !host || check?.host !== host || !VERDICTS[check.verdict] || !Number.isFinite(check.score)) return null;
+  return check;
+}
+
+function renderActive(session, host) {
+  current = session;
+  const paused = isSessionPaused(session);
+  const check = checkFor(session, host);
+  el('popup-fui-core').setAttribute('data-fui-state', paused ? 'paused' : 'active');
+  setStatus(paused ? 'Paused' : 'Active', paused ? 'bg-light-on-surface-variant' : 'signal-pulse bg-signal');
+  setIntent('01 // Intent', session.intent || '');
+  setReadout('popup-align-readout', paused ? 'PAUSED · HOLD'
+    : check && `${VERDICTS[check.verdict]} · ${Math.round(check.score * 100)}%`);
+  setTelemetry(host, check && `VEC +${check.score.toFixed(2)}`);
+  renderTimer();
+
+  el('popup-pause-icon').className = `ph ${paused ? 'ph-play' : 'ph-pause'} text-[16px]`;
+  setText('popup-pause-label', paused ? 'Resume' : 'Pause');
+  el('popup-fullpage-btn').setAttribute('aria-label', paused ? 'Open paused session view' : 'Open full extension view');
+  el('popup-actions').hidden = false;
+  el('popup-ended-panel').hidden = true;
+  showPopup();
+}
+
+// ── No session ────────────────────────────────────────────────────────
+
+function sessionMinutes(session) {
+  const range = Math.round(((session.endTime || 0) - (session.startTime || 0)) / 60000);
+  return range > 0 ? range : Math.max(0, Math.round((session.activeMs || 0) / 60000));
+}
+
+function renderIdle(history) {
+  current = null;
+  closeRows();
+  const last = history[history.length - 1];
+  el('popup-fui-core').setAttribute('data-fui-state', 'idle');
+  setStatus('Idle', 'bg-light-outline-variant');
+  if (last) {
+    const ratio = last.onIntentRatio;
+    setIntent('01 // Last session', last.intent || '');
+    setReadout('popup-align-readout', justEnded ? 'ENDED · SAVED'
+      : typeof ratio === 'number' && `${Math.round(ratio * 100)}% on intent`);
+    setTelemetry(`${sessionMinutes(last)} min`, null);
+  } else {
+    setIntent('01 // Intent', 'No active session.');
+    setReadout('popup-align-readout', null);
+    setTelemetry(null, null);
+  }
+  setTimer('Idle', '--:--', null, 0);
+  setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Declare an intent to start a session.');
+  el('popup-fullpage-btn').setAttribute('aria-label', 'Open full extension view');
+  el('popup-actions').hidden = true;
+  el('popup-ended-panel').hidden = false;
+  setReadout('popup-notice', null);
+  showPopup();
+}
+
+function renderNotice(backoffUntil) {
+  const minutesLeft = Math.ceil((backoffUntil - Date.now()) / 60000);
+  setReadout('popup-notice', trackingOff
+    ? 'Tracking is off, so pages are not checked. Turn it on in Settings.'
+    : minutesLeft > 0 && `AI check paused (~${minutesLeft} min). Local lock still active.`);
+}
+
+function refresh() {
   const revision = privacyRevision;
-  chrome.storage.local.get(['sessionHistory', 'privacyMutationState'], (result) => {
-    if (dataDeletionInProgress || revision !== privacyRevision || result.privacyMutationState?.deleting) return;
-    const rawHistory = Array.isArray(result.sessionHistory) ? result.sessionHistory : [];
-    const sanitizedHistory = sanitizeSessionHistory(rawHistory);
-    callback(sanitizedHistory);
+  chrome.storage.local.get(KEYS, async (result) => {
+    const stale = () => dataDeletionInProgress || revision !== privacyRevision;
+    if (stale() || result.privacyMutationState?.deleting) return;
+    const session = result.activeSession;
+    trackingOff = result.trackingEnabled === false;
+    if (!session?.isActive) {
+      const rawHistory = Array.isArray(result.sessionHistory) ? result.sessionHistory : [];
+      renderIdle(sanitizeSessionHistory(rawHistory));
+      renderNotice(0);
+      return;
+    }
+    justEnded = false;
+    const host = await activeTabHost();
+    if (stale()) return;
+    renderActive(session, host);
+    renderNotice(Number(result.llmBackoffUntil) || 0);
   });
 }
 
-function formatSessionMinutes(session) {
-  const start = session.startTime || 0;
-  const end = session.endTime || Date.now();
-  const fromRange = Math.max(0, Math.round((end - start) / 60000));
-  if (fromRange > 0) return `${fromRange} min`;
-  const fromActive = Math.round((session.activeMs || 0) / 60000);
-  return `${Math.max(0, fromActive)} min`;
+// ── Pause, resume and end, each confirmed in place ────────────────────
+
+const ROWS = [
+  ['popup-pause-btn', 'popup-cancel-pause'],
+  ['popup-end-btn', 'popup-cancel-end'],
+];
+
+function isOpen(trigger) {
+  return trigger.getAttribute('aria-expanded') === 'true';
+}
+
+function closeRows() {
+  for (const [id] of ROWS) if (isOpen(el(id))) setDisclosure(el(id), false);
+}
+
+function toggleRow(triggerId, cancelId) {
+  const trigger = el(triggerId);
+  const open = !isOpen(trigger);
+  closeRows();
+  if (!open) return;
+  setDisclosure(trigger, true);
+  el(cancelId).focus();
+}
+
+// Chrome closes the popup on Escape unless the page handles it, so an open confirmation takes it first.
+function onEscape(event) {
+  if (event.key !== 'Escape') return;
+  const row = ROWS.find(([id]) => isOpen(el(id)));
+  if (!row) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeRows();
+  el(row[0]).focus();
+}
+
+function run(message, onDone) {
+  if (dataDeletionInProgress || busy || !current) return;
+  const epoch = captureStorageEpoch();
+  busy = true;
+  showError(null);
+  sendStorageAction({ ...message, sessionId: current.id }, epoch).then(guardStorageContinuation((response) => {
+    busy = false;
+    onDone(response);
+  })).catch((error) => {
+    busy = false;
+    closeRows();
+    showError(error.message);
+  });
+}
+
+function setPaused(paused) {
+  run({ type: 'PAUSE_SESSION', paused }, () => {
+    closeRows();
+    el('popup-pause-btn').focus();
+    announce(paused ? 'Session paused.' : 'Session resumed.');
+    refresh();
+  });
+}
+
+function endSession() {
+  run({ type: 'END_ACTIVE_SESSION' }, (response) => {
+    if (!response.session) throw new Error('The session could not be ended.');
+    justEnded = true;
+    renderIdle([response.session]);
+    chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html?report=last') });
+    window.close();
+  });
+}
+
+function bind() {
+  el('popup-pause-btn').addEventListener('click', () => {
+    if (current && isSessionPaused(current)) setPaused(false);
+    else toggleRow('popup-pause-btn', 'popup-cancel-pause');
+  });
+  el('popup-end-btn').addEventListener('click', () => toggleRow('popup-end-btn', 'popup-cancel-end'));
+  for (const [triggerId, cancelId] of ROWS) {
+    el(cancelId).addEventListener('click', () => {
+      closeRows();
+      el(triggerId).focus();
+    });
+  }
+  el('popup-confirm-pause').addEventListener('click', () => setPaused(true));
+  el('popup-confirm-end').addEventListener('click', endSession);
+  document.addEventListener('keydown', onEscape, true);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  try { await initializeStorageClient(); }
-  catch (error) {
-    const status = document.createElement('p');
-    status.setAttribute('role', 'alert');
-    status.textContent = error.message;
-    document.getElementById('content').textContent = '';
-    document.getElementById('content').appendChild(status);
+  installPage();
+  try {
+    await initializeStorageClient();
+  } catch (error) {
+    renderIdle([]);
+    showError(error.message);
     return;
   }
-  const content = document.getElementById('content');
-
-  function footerLink(label, iconName, open) {
-    const link = document.createElement('a');
-    link.href = '#';
-    link.className = 'popup-link';
-    const text = document.createElement('span');
-    text.textContent = label;
-    link.append(icon(iconName), text);
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      open();
-    });
-    return link;
-  }
-
-  function addFooter(parent) {
-    const footer = document.createElement('nav');
-    footer.className = 'popup-footer';
-    footer.setAttribute('aria-label', 'IntentLock pages');
-    footer.append(
-      footerLink('View stats', 'chart-line', () => chrome.tabs.create({ url: chrome.runtime.getURL('analytics.html') })),
-      footerLink('Settings', 'gear-six', () => chrome.runtime.openOptionsPage()),
-    );
-    parent.appendChild(footer);
-  }
-
-  function showConfirmEndDialog(session, trigger, onConfirm) {
-    const overlay = document.createElement('div');
-    overlay.className = 'confirm-overlay';
-
-    const dialog = document.createElement('div');
-    dialog.className = 'confirm-dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-
-    const h3 = document.createElement('h3');
-    h3.id = 'popup-end-title';
-    h3.textContent = 'End session?';
-    dialog.setAttribute('aria-labelledby', h3.id);
-
-    const p = document.createElement('p');
-    const elapsed = Math.round(activeElapsedMs(session) / 60000);
-    const events = Array.isArray(session.events) ? session.events : [];
-    const storedOverrides = Array.isArray(session.overrides) ? session.overrides : [];
-    const overrides = typeof session.overrideCount === 'number'
-      ? session.overrideCount
-      : storedOverrides.length > 0
-        ? storedOverrides.length
-        : events.filter((e) => e?.actionType === 'OVERRIDE').length;
-    p.textContent = `${elapsed} minutes. ${overrides} override${overrides !== 1 ? 's' : ''}. End this session?`;
-
-    const actions = document.createElement('div');
-    actions.className = 'confirm-actions';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.className = 'complete-btn';
-    cancelBtn.textContent = 'Cancel';
-
-    const confirmBtn = document.createElement('button');
-    confirmBtn.className = 'primary-btn';
-    confirmBtn.textContent = 'End session';
-
-    function closeDialog() {
-      document.removeEventListener('keydown', onKeydown, true);
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      if (trigger && typeof trigger.focus === 'function') trigger.focus();
-    }
-
-    // Modal keyboard contract: Escape cancels, Tab and Shift+Tab stay inside.
-    function onKeydown(event) {
-      if (!overlay.parentNode) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeDialog();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusable = [cancelBtn, confirmBtn].filter(button => !button.disabled);
-      const index = focusable.indexOf(document.activeElement);
-      event.preventDefault();
-      const next = event.shiftKey
-        ? focusable[(index <= 0 ? focusable.length : index) - 1]
-        : focusable[(index + 1) % focusable.length];
-      next?.focus();
-    }
-    document.addEventListener('keydown', onKeydown, true);
-
-    cancelBtn.addEventListener('click', () => closeDialog());
-    confirmBtn.addEventListener('click', () => {
-      closeDialog();
-      onConfirm();
-    });
-
-    actions.append(cancelBtn, confirmBtn);
-    dialog.append(h3, p, actions);
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
-    requestAnimationFrame(() => {
-      overlay.classList.add('is-open');
-    });
-    cancelBtn.focus();
-  }
-
-  function renderIdle(sessionHistory) {
-    content.textContent = '';
-    const last = sessionHistory.length > 0 ? sessionHistory[sessionHistory.length - 1] : null;
-
-    if (last) {
-      const kicker = document.createElement('p');
-      kicker.className = 'kicker';
-      kicker.textContent = 'Last session';
-      const ratio = last.onIntentRatio;
-      const line = typeof ratio === 'number' ? createLine({ fill: ratio, hatch: 1 - ratio }) : createLine();
-      const timeEl = document.createElement('p');
-      timeEl.className = 'time-remaining';
-      timeEl.textContent = typeof ratio === 'number'
-        ? `${formatSessionMinutes(last)}, ${Math.round(ratio * 100)}% on intent`
-        : formatSessionMinutes(last);
-      content.append(kicker, statement(last.intent, 'session-intent'), line, timeEl);
-    } else {
-      const p1 = document.createElement('p');
-      p1.className = 'empty-title';
-      p1.textContent = 'No active session.';
-      content.append(p1, createLine());
-    }
-
-    const declareBtn = iconButton('Declare intent', 'plus', 'primary-btn');
-    declareBtn.addEventListener('click', () => {
-      chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
-    });
-    content.appendChild(declareBtn);
-    addFooter(content);
-  }
-
-  function updateUI() {
-    const revision = privacyRevision;
-    chrome.storage.local.get(['activeSession', 'llmBackoffUntil', 'privacyMutationState'], (result) => {
-      if (dataDeletionInProgress || revision !== privacyRevision || result.privacyMutationState?.deleting) return;
-      const session = result.activeSession;
-
-      if (!session || !session.isActive) {
-        loadSessionHistory(renderIdle);
-        return;
-      }
-
-      content.textContent = '';
-      const line = createLine();
-      const timeEl = document.createElement('p');
-      timeEl.className = 'time-remaining';
-      content.append(statement(session.intent, 'session-intent'), line, timeEl);
-
-      function updateTime() {
-        const elapsed = Math.round(activeElapsedMs(session) / 60000);
-        const left = session.timeBudget ? 1 - elapsed / session.timeBudget : 1;
-        if (isSessionPaused(session)) {
-          drawLine(line, { fill: left, state: 'paused' });
-          timeEl.textContent = session.timeBudget
-            ? `Paused · ${Math.max(0, session.timeBudget - elapsed)} min remaining`
-            : `Paused · ${elapsed} min elapsed`;
-          timeEl.classList.remove('time-exceeded');
-          return;
-        }
-        drawLine(line, left > 0 ? { fill: left } : { hatch: 1, state: 'exceeded' });
-        if (session.timeBudget) {
-          const remaining = session.timeBudget - elapsed;
-          if (remaining > 0) {
-            timeEl.textContent = `${remaining} min remaining`;
-            timeEl.classList.remove('time-exceeded');
-          } else {
-            timeEl.textContent = `Budget exceeded by ${Math.abs(remaining)} min`;
-            timeEl.classList.add('time-exceeded');
-          }
-        } else {
-          timeEl.textContent = `${elapsed} min elapsed`;
-        }
-      }
-
-      updateTime();
-      setInterval(updateTime, 10000);
-
-      const btn = iconButton('End session', 'stop', 'complete-btn');
-      btn.addEventListener('click', (e) => {
-        if (dataDeletionInProgress) return;
-        showConfirmEndDialog(session, e.currentTarget || btn, () => {
-          const epoch = captureStorageEpoch();
-          btn.disabled = true;
-          sendStorageAction({ type: 'END_ACTIVE_SESSION', sessionId: session.id }, epoch).then(guardStorageContinuation(response => {
-            if (!response.session) throw new Error('The session could not be ended.');
-            chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html?report=last') });
-            window.close();
-          })).catch(error => {
-            btn.disabled = false;
-            const status = document.createElement('p');
-            status.setAttribute('role', 'alert');
-            status.textContent = error.message;
-            content.appendChild(status);
-          });
-        });
-      });
-      content.appendChild(btn);
-
-      const backoffUntil = result.llmBackoffUntil || 0;
-      const isBackedOff = backoffUntil > Date.now();
-      if (isBackedOff) {
-        const notice = document.createElement('p');
-        notice.className = 'muted-note';
-        const minutesLeft = Math.ceil((backoffUntil - Date.now()) / 60000);
-        notice.textContent = `AI check paused (~${minutesLeft} min). Local lock still active.`;
-        content.appendChild(notice);
-      }
-
-      addFooter(content);
-    });
-  }
-
-  updateUI();
+  bind();
+  refresh();
+  setInterval(renderTimer, 1000);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && KEYS.some((key) => key in changes)) refresh();
+  });
 });

@@ -7,13 +7,18 @@ export const lockHost = '#intentlock-intervention-host';
 export async function onboard(journey) {
   const page = await journey.context.newPage();
   await page.goto(journey.extensionUrl('newtab.html'));
-  await expect(page.getByRole('heading', { name: 'Declare your intent.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How IntentLock works' })).toBeVisible();
+  await page.getByRole('button', { name: 'Rehearse lock' }).click();
+  await expect(page.getByRole('heading', { name: 'You are drifting from your intent.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue 5 min' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Close this tab' }).click();
+  await page.getByRole('button', { name: 'Return to setup' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByText('Works on this device with no account.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(page.getByRole('heading', { name: 'This is the lock.', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue anyway' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Got it', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Set your first intent' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Save & continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Calibration ready' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start first session' }).click();
   return page;
 }
 
@@ -21,8 +26,10 @@ export async function configure(journey) {
   const options = await journey.context.newPage();
   await options.goto(journey.extensionUrl('options.html'));
   await expect(options.locator('#api-key')).toHaveValue('');
+  await options.locator('#policies-disclosure-btn').click();
+  await options.locator('#custom-domains-btn').click();
   await options.locator('#custom-block-domains').fill('distraction.localhost\nother.localhost');
-  await options.getByRole('button', { name: 'Save site policies' }).click();
+  await options.getByRole('button', { name: 'Save domains' }).click();
   await expect(options.locator('#sites-status')).toHaveText('Site policies saved.');
   await expect.poll(async () => (await journey.storage()).heuristicPolicy.customBlockDomains)
     .toEqual(['distraction.localhost', 'other.localhost']);

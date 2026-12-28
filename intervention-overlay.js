@@ -1,302 +1,562 @@
-// intervention-overlay.js — In-page shadow-DOM intervention UI
+// intervention-overlay.js — the lock: its card, and the in-page overlay that holds it.
+// intervention.html shows the same card when a page cannot host the overlay.
 // The host contract is INTERVENTION_TRANSITION; content.js supplies the nonce-bound sender.
 
 (function exposeInterventionOverlay(root) {
-  const DRIFT_COPY = 'You are drifting from your intent.';
   const TIME_BUDGET_COPY = 'Time budget exceeded.';
-  const CONTINUE_HINT_ID = 'intentlock-continue-hint';
-
-  // What each way out actually does, so the choice is informed.
-  const DRIFT_EXPLANATION = 'Continue anyway allows this site for 5 minutes. '
-    + 'Tick "related" to allow it for the rest of this session. Your time budget runs separately.';
-  const BUDGET_EXPLANATION = 'Your time budget has run out. Continuing does not add time; '
-    + 'end the session when you are done.';
-
-  function lockExplanation(reason) {
-    return reason === TIME_BUDGET_COPY ? BUDGET_EXPLANATION : DRIFT_EXPLANATION;
-  }
-
-  function lockHeading(reason) {
-    return reason === TIME_BUDGET_COPY ? TIME_BUDGET_COPY : DRIFT_COPY;
-  }
+  const TEXT = {
+    drift: {
+      badge: 'Drift detected',
+      heading: 'You are drifting from your intent.',
+      hint: 'Grants 5 min on this site. Check below to allow for the full session.',
+      tip: 'A brief reason unlocks a 5-minute grace window. Checking the box below allows this domain for the rest of the session.',
+      action: 'Continue 5 min',
+    },
+    budget: {
+      badge: 'Budget exceeded',
+      heading: TIME_BUDGET_COPY,
+      reason: 'Your time budget has run out. End the session when you are done.',
+      hint: 'Continuing does not add time to your budget.',
+      tip: 'A brief reason lets you carry on past your budget. Continuing does not add time. Checking the box below allows this domain for the rest of the session.',
+      action: 'Continue anyway',
+    },
+  };
+  const EXIT_MS = 150;
 
   // Chrome ignores @font-face inside shadow trees, so the packaged fonts are
-  // registered on the document under IntentLock-only family names that cannot
+  // registered on the document under an IntentLock-only family name that cannot
   // clash with the host page's own fonts.
-  const OVERLAY_FONTS = [
-    { family: 'IntentLock Plex Mono', file: 'fonts/IBMPlexMono-Regular.woff2', style: 'normal' },
-    { family: 'IntentLock Plex Mono', file: 'fonts/IBMPlexMono-Medium.woff2', style: 'normal', weight: '500' },
-    { family: 'IntentLock Source Serif', file: 'fonts/SourceSerif4-Regular.woff2', style: 'normal' },
-    { family: 'IntentLock Source Serif', file: 'fonts/SourceSerif4-Italic.woff2', style: 'italic' },
-    { family: 'IntentLock Source Serif Display', file: 'fonts/SourceSerif4Display-Italic.woff2', style: 'italic' },
-  ];
+  const FONT_FAMILY = 'IntentLock Plex Mono';
+  const OVERLAY_FONTS = [['400', 'Regular'], ['500', 'Medium'], ['600', 'SemiBold']];
   let fontsRegistered = false;
 
   function registerOverlayFonts(doc = globalThis.document) {
     const FontFaceCtor = doc?.defaultView?.FontFace || globalThis.FontFace;
     if (fontsRegistered || typeof FontFaceCtor !== 'function' || !doc?.fonts?.add) return false;
     fontsRegistered = true;
-    for (const font of OVERLAY_FONTS) {
-      const face = new FontFaceCtor(font.family, `url("${chrome.runtime.getURL(font.file)}") format("woff2")`, {
-        style: font.style, weight: font.weight || '400', display: 'swap',
-      });
+    for (const [weight, name] of OVERLAY_FONTS) {
+      const url = chrome.runtime.getURL(`fonts/IBMPlexMono-${name}.woff2`);
+      const face = new FontFaceCtor(FONT_FAMILY, `url("${url}") format("woff2")`, { style: 'normal', weight, display: 'swap' });
       doc.fonts.add(face);
-      // A page CSP that blocks extension fonts leaves the system fallbacks in place.
+      // A page CSP that blocks extension fonts leaves the system monospace in place.
       face.load().catch(() => {});
     }
     return true;
   }
 
-  // overlay-design.js loads first and carries the tokens and Phosphor icons. Without it the lock still locks:
-  // CSS falls back to the initial values and the buttons keep their words.
-  function design() {
-    return root.IntentLock?.design || { tokens: '', icons: '' };
+  // overlay-design.js loads first and carries the compiled design. Without it the lock still locks, unstyled.
+  function designCss() {
+    return (root.IntentLock?.design?.css || '')
+      .replace(/"IBM Plex Mono"(?:,\s*(?:sans-serif|monospace))?/g, `"${FONT_FAMILY}", ui-monospace, monospace`);
   }
 
-  function statementSize(text) {
-    const length = String(text || '').trim().length;
-    if (length <= 44) return 'l';
-    return length <= 110 ? 'm' : 's';
-  }
-
-  function icon(name) {
-    const el = document.createElement('i');
-    el.className = `ph ph-${name}`;
-    el.setAttribute('aria-hidden', 'true');
-    return el;
-  }
-
-  function buttonWithIcon(label, iconName, className) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    const text = document.createElement('span');
-    text.textContent = label;
-    button.append(icon(iconName), text);
-    return button;
-  }
-
-  function buildOverlayStyles() {
+  // Shared by the lock and the check-in. Important rules in :host win over anything the page sets on the host.
+  function buildShadowStyles(hostRules) {
     return `
-    :host {
-      all: initial;
-      position: fixed;
-      inset: 0;
-      z-index: 2147483647;
-      ${design().tokens}
-      /* Only the registered names: the host page may have its own "IBM Plex Mono". */
-      --font-mono: "IntentLock Plex Mono", ui-monospace, "SF Mono", monospace;
-      --font-serif: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
-      --font-statement: "IntentLock Source Serif Display", "Iowan Old Style", Palatino, Georgia, serif;
-      --seam: 42vh;
-      color: var(--fg, #fff);
-      font: var(--regular) var(--text-body, 14px) / 1.6 var(--font-mono);
-      -webkit-font-smoothing: antialiased;
-    }
-    ${design().icons}
-    *, *::before, *::after { box-sizing: border-box; }
+    ${designCss()}
+    :host { all: initial !important; direction: ltr !important; ${hostRules} }
     [hidden] { display: none !important; }
-
-    /* Two panels close over the page and meet at the line. */
-    .shutter {
-      position: absolute;
-      left: 0;
-      right: 0;
-      background: var(--bg, #000);
-      transition: transform var(--hover, 160ms) var(--ease-in-out, ease-in-out);
-    }
-    .shutter-top { top: 0; height: var(--seam); transform: translateY(-101%); }
-    .shutter-bottom { top: var(--seam); bottom: 0; transform: translateY(101%); }
-    .is-in > .shutter {
-      transform: none;
-      transition-duration: var(--enter, 280ms);
-      transition-timing-function: var(--ease-out, ease-out);
-    }
-
-    .panel {
-      position: absolute;
-      inset: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      opacity: 0;
-      transition: opacity var(--press, 120ms) ease-out;
-    }
-    .is-in > .panel {
-      opacity: 1;
-      transition: opacity var(--move, 220ms) ease-out 200ms;
-    }
-    .above, .below, .line { width: min(760px, 100% - 48px); margin: 0 auto; }
-    .above {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      gap: 14px;
-      min-height: calc(var(--seam) - 3px);
-      padding: 48px 0 22px;
-    }
-    .below { padding: 28px 0 40px; }
-    .line {
-      height: 3px;
-      background: var(--fg, #fff);
-      transform: scaleX(0);
-      transition: transform var(--press, 120ms) ease-out;
-    }
-    .is-in .line {
-      transform: none;
-      transition: transform var(--morph, 420ms) var(--ease-in-out, ease-in-out) 160ms;
-    }
-
-    h1, p { margin: 0; font-weight: 400; }
-    h1 { font: 400 var(--text-title, 22px) / 1.3 var(--font-serif); color: var(--fg, #fff); }
-    .intent-quote {
-      color: var(--fg, #fff);
-      font-family: var(--font-statement);
-      font-size: var(--statement-l, 56px);
-      font-style: italic;
-      font-synthesis: none;
-      letter-spacing: -0.015em;
-      line-height: 1.08;
-      overflow-wrap: anywhere;
-      text-wrap: balance;
-    }
-    .intent-quote[data-size="m"] { font-size: var(--statement-m, 40px); line-height: 1.14; }
-    .intent-quote[data-size="s"] { font-size: var(--statement-s, 28px); line-height: 1.24; }
-    .reason { color: var(--muted, #a8a8a8); margin-bottom: 20px; }
-    .hint { max-width: 66ch; color: var(--muted, #a8a8a8); font-size: var(--text-small, 12px); margin-top: 24px; }
-    label { display: block; color: var(--fg, #fff); }
-    textarea {
-      display: block;
-      width: 100%;
-      min-height: 76px;
-      margin: 8px 0 4px;
-      padding: 12px;
-      border: 1px solid var(--field-line, #8a8a8a);
-      border-radius: var(--corner-radius, 2px);
-      background: var(--bg, #000);
-      color: var(--fg, #fff);
-      font: inherit;
-      field-sizing: content;
-      max-height: 30vh;
-      resize: none;
-    }
-    textarea::placeholder { color: var(--muted, #a8a8a8); opacity: 1; }
-    textarea[aria-invalid="true"] { border-color: var(--fg, #fff); }
-    :focus-visible { outline: 2px solid var(--fg, #fff); outline-offset: 3px; }
-    textarea:focus-visible { border-color: var(--fg, #fff); outline-offset: 1px; }
-
-    .related-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 44px;
-      width: fit-content;
-      cursor: pointer;
-    }
-    .related-row input {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: var(--fg, #fff);
-      cursor: pointer;
-    }
-    .error { color: var(--fg, #fff); margin-top: 4px; }
-    .error:empty { display: none; }
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      min-height: 44px;
-      padding: 0 18px;
-      border: 1px solid transparent;
-      border-radius: var(--corner-radius, 2px);
-      background: transparent;
-      color: var(--fg, #fff);
-      font: var(--medium, 500) var(--text-body, 14px) / 1.2 var(--font-mono);
-      cursor: pointer;
-      transition: background-color var(--hover, 160ms) ease-out, border-color var(--hover, 160ms) ease-out,
-        transform var(--press, 120ms) var(--ease-out, ease-out);
-    }
-    button:active:not(:disabled) { transform: scale(0.97); }
-    button:disabled { opacity: 0.45; cursor: default; }
-    .btn--primary { background: var(--fg, #fff); color: var(--bg, #000); }
-    .btn--ghost { border-color: var(--field-line, #8a8a8a); }
-    @media (hover: hover) {
-      .btn--primary:hover:not(:disabled) { background: #dcdcdc; }
-      .btn--ghost:hover:not(:disabled) { border-color: var(--fg, #fff); background: var(--surface, #161616); }
-      .end-session-btn:hover { text-decoration-color: var(--fg, #fff); }
-    }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-    .end-session-btn {
-      margin-left: auto;
-      padding: 0;
-      font-weight: 400;
-      text-decoration: underline;
-      text-decoration-color: var(--field-line, #8a8a8a);
-      text-underline-offset: 0.2em;
-    }
-
-    .confirm-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background: rgb(0 0 0 / 0.72);
-      animation: overlayEnter 160ms ease-out;
-    }
-    .confirm-dialog {
-      width: min(420px, 100%);
-      padding: 28px;
-      border-radius: var(--corner-radius, 2px);
-      background: var(--surface, #161616);
-      box-shadow: 0 0 0 1px var(--line, #3a3a3a);
-      animation: dialogEnter var(--move, 220ms) var(--ease-out, ease-out);
-    }
-    .confirm-dialog h3 { margin: 0; font: 400 var(--text-title, 22px) / 1.3 var(--font-serif); }
-    .confirm-dialog p { margin: 8px 0 24px; color: var(--muted, #a8a8a8); }
-    .confirm-actions { display: flex; justify-content: flex-end; gap: 12px; }
-    @keyframes overlayEnter { from { opacity: 0; } }
-    @keyframes dialogEnter { from { transform: translateY(8px) scale(0.98); } }
-
-    @media (max-width: 640px) {
-      :host { --statement-l: 38px; --statement-m: 32px; --statement-s: 24px; --seam: 34vh; }
-      .actions button { flex: 1 1 100%; }
-      .end-session-btn { margin: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
+    .il-root {
+      color-scheme: dark;
+      font-size: 16px;
+      line-height: 1.5;
+      text-align: left;
+      -webkit-text-size-adjust: 100%;
     }
     `;
   }
 
-  function createInterventionOverlay({ onOverride, onEndSession, onCloseTab } = {}) {
+  function buildOverlayStyles() {
+    return `${buildShadowStyles(`
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      z-index: 2147483647 !important;`)}
+    .il-root { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: #000; color: #fff; }
+    `;
+  }
+
+  function isStill() {
+    const dither = root.IntentLock?.dither;
+    try {
+      return dither ? dither.isReduced() : Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    } catch {
+      return false;
+    }
+  }
+
+  // Photosensitive safe mode reaches the shadow tree as an attribute, as it does on <html> in the pages.
+  function syncSafeMode(el) {
+    el?.setAttribute('data-reduce-dither', String(isStill()));
+  }
+
+  // ── Session clock ─────────────────────────────────────────────────────
+
+  // Milliseconds left in the budget (negative once it is over), or null without a budget.
+  // Paused time does not count; same rule as session-metrics.js.
+  function budgetLeftMs(session, now = Date.now()) {
+    if (!Number.isFinite(session?.startTime) || !(session.timeBudget > 0)) return null;
+    const end = Number.isFinite(session.pausedAt) ? session.pausedAt : now;
+    const pausedMs = session.pausedMs > 0 ? session.pausedMs : 0;
+    return session.timeBudget * 60_000 - Math.max(0, end - session.startTime - pausedMs);
+  }
+
+  function formatClock(ms) {
+    const total = Math.floor(Math.abs(ms) / 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const hours = Math.floor(total / 3600);
+    const tail = `${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    return hours > 0 ? `${hours}:${tail}` : tail;
+  }
+
+  // ── Card markup: constants only. Intent, reason, host and rule are set with textContent. ──
+
+  const PRIMARY = 'inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed';
+  const SECONDARY = 'inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:bg-dark-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed';
+
+  const HEADER = `
+      <header class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0">
+            <span data-role="dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span data-role="badge"></span>
+          </span>
+          <span data-role="timer" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums min-w-0 truncate"></span>
+        </div>
+        <h1 id="intentlock-intervention-title" class="font-headline text-headline-lg text-dark-on-surface text-balance break-words"></h1>
+        <p id="intentlock-intervention-reason" data-role="reason" class="reason font-body text-body-md text-dark-on-surface-variant break-words"></p>
+      </header>`;
+
+  const svg = (shapes) => `
+        <svg class="w-full h-[56px] overflow-visible" viewBox="0 0 400 56" fill="none" aria-hidden="true">${shapes}</svg>`;
+  const DIAGRAM = {
+    drift: svg(`
+          <circle cx="12" cy="18" r="3" fill="#FFFFFF"></circle>
+          <line x1="15" y1="18" x2="360" y2="18" stroke="#FFFFFF" stroke-width="1"></line>
+          <text x="366" y="21" fill="#FFFFFF" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">INTENT</text>
+          <path class="vv-flow-dash" d="M 12 18 Q 160 18 290 44" stroke="#FF2A00" stroke-width="1.25" stroke-dasharray="3 3"></path>
+          <circle class="vv-pulse-node" cx="290" cy="44" r="3.5" fill="#000000" stroke="#FF2A00" stroke-width="1.5"></circle>
+          <text x="300" y="47" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">DRIFT</text>`),
+    policy: svg(`
+          <circle class="vv-pulse-node" cx="16" cy="28" r="3" fill="#FFFFFF"></circle>
+          <line x1="19" y1="28" x2="210" y2="28" stroke="#FFFFFF" stroke-width="1"></line>
+          <line x1="216" y1="8" x2="216" y2="48" stroke="#FF2A00" stroke-width="2"></line>
+          <line class="vv-flow-dash" x1="224" y1="28" x2="380" y2="28" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"></line>
+          <text x="16" y="14" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10">INTENT</text>
+          <text x="228" y="14" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10">BLOCKED</text>`),
+    budget: svg(`
+          <circle cx="16" cy="28" r="3" fill="#FFFFFF"></circle>
+          <line x1="19" y1="28" x2="282" y2="28" stroke="#FFFFFF" stroke-width="1"></line>
+          <line x1="288" y1="8" x2="288" y2="48" stroke="#FF2A00" stroke-width="2"></line>
+          <line class="vv-flow-dash" x1="294" y1="28" x2="380" y2="28" stroke="#FF2A00" stroke-width="1.25" stroke-dasharray="3 3"></line>
+          <text x="16" y="14" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10">BUDGET</text>
+          <text x="300" y="14" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10">OVERRUN</text>`),
+  };
+
+  const ERROR = '<p id="transition-error" role="alert" class="font-body text-body-md text-signal break-words empty:hidden"></p>';
+
+  const reflectionCard = (kind) => `${HEADER}
+      <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">${DIAGRAM[kind]}
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Your intent</span>
+          <p data-role="intent" class="font-headline text-headline-md text-dark-on-surface break-words"></p>
+        </div>
+      </div>
+      <form id="lock-form" class="flex flex-col gap-md">
+        <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+          <div class="inline-flex items-center gap-xs">
+            <label for="intentlock-reflection" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+            <span class="info-tip-wrap">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About grace override" aria-describedby="intentlock-tip"><i class="ph ph-info text-[14px]" aria-hidden="true"></i></button>
+              <span id="intentlock-tip" role="tooltip" class="info-tip-panel tip-center" data-role="tip">${TEXT[kind].tip}</span>
+            </span>
+          </div>
+          <textarea id="intentlock-reflection" rows="3" maxlength="2000" aria-describedby="intentlock-continue-hint" placeholder="Write why this page supports your intent..." class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:border-dark-outline focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"></textarea>
+          <span id="intentlock-continue-hint" data-role="explanation" class="font-label text-label-sm text-dark-on-surface-variant">${TEXT[kind].hint}</span>
+        </div>
+        <label for="intentlock-mark-related" class="inline-flex items-center gap-sm min-h-[44px] -my-[12px] cursor-pointer select-none">
+          <input id="intentlock-mark-related" type="checkbox" class="w-md h-md rounded-sm border-dark-outline bg-dark-surface text-dark-primary focus:ring-dark-outline">
+          <span class="font-body text-body-md text-dark-on-surface">This site is related to my intent</span>
+        </label>
+        ${ERROR}
+        <footer class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button type="button" data-component-type="button" data-component-variant="primary" class="close-tab-btn ${PRIMARY}"><i class="ph ph-x-circle text-[16px]" aria-hidden="true"></i><span>Close this tab</span></button>
+            <button type="submit" data-component-type="button" data-component-variant="secondary" aria-describedby="intentlock-continue-hint" disabled class="override-btn ${SECONDARY}"><i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i><span data-role="continue-label">${TEXT[kind].action}</span></button>
+          </div>
+          <div class="flex items-center justify-center gap-sm" data-role="end-row">
+            <button type="button" data-component-type="button" data-component-variant="tertiary" class="end-session-btn min-h-[36px] px-md rounded-sm text-dark-on-surface-variant underline underline-offset-4 font-label text-label-sm hover:text-dark-on-surface transition-colors duration-state-change"><span data-role="end-label">End session</span></button>
+            <button type="button" hidden class="cancel-end-btn min-h-[36px] px-sm rounded-sm text-dark-on-surface-variant font-label text-label-sm hover:text-dark-on-surface">Cancel</button>
+          </div>
+        </footer>
+      </form>`;
+
+  const POLICY_CARD = `${HEADER}
+      <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">${DIAGRAM.policy}
+        <div class="flex items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs min-w-0">
+            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Active intent</span>
+            <p data-role="intent" class="font-headline text-headline-md text-dark-on-surface break-words"></p>
+          </div>
+          <button type="button" aria-expanded="false" aria-controls="intentlock-policy-details" class="policy-toggle-btn shrink-0 inline-flex items-center gap-xs font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-on-surface"><span data-role="policy-label">Inspect rule</span><i data-role="policy-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i></button>
+        </div>
+        <div id="intentlock-policy-details" hidden class="border border-dark-outline-variant bg-dark-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase shrink-0">Matched policy</span>
+            <span data-role="rule-name" class="font-label text-label-sm text-dark-on-surface tabular-nums uppercase text-right min-w-0 break-words"></span>
+          </div>
+          <p data-role="rule-detail" class="font-label text-label-sm text-dark-on-surface-variant break-words"></p>
+        </div>
+      </div>
+      ${ERROR}
+      <footer class="flex flex-col gap-sm">
+        <button type="button" data-component-type="button" data-component-variant="primary" class="return-btn w-full ${PRIMARY}"><i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i><span>Return to session</span></button>
+        <button type="button" data-component-type="button" data-component-variant="secondary" class="edit-policies-btn w-full ${SECONDARY}"><i class="ph ph-sliders text-[16px]" aria-hidden="true"></i><span>Edit site policies</span></button>
+      </footer>`;
+
+  const MESSAGE_CARD = `${HEADER}
+      ${ERROR}
+      <footer data-role="actions" class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm"></footer>`;
+
+  const ARTICLE_CLASS = 'spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-xl flex flex-col gap-lg';
+
+  function lockKind(state, reason) {
+    if (state?.kind === 'policy') return 'policy';
+    return state?.kind === 'budget' || reason === TIME_BUDGET_COPY ? 'budget' : 'drift';
+  }
+
+  function hostOf(state) {
+    try {
+      return new URL(state.originalUrl).hostname.replace(/^www\./, '');
+    } catch {
+      return state?.rule?.pattern || 'This site';
+    }
+  }
+
+  function policyText(state) {
+    const host = hostOf(state);
+    const rule = state?.rule && typeof state.rule === 'object' ? state.rule : {};
+    const category = state?.category || '';
+    return {
+      badge: 'Screen block · User policy',
+      heading: `${host} is blocked during this session.`,
+      reason: category
+        ? `Your ${category} policy is set to block during active focus sessions.`
+        : 'This site is on your block list for active focus sessions.',
+      ruleName: `Rule // ${category || 'Custom block'}`,
+      ruleDetail: `Pattern: ${rule.pattern || host} · Action: Block`,
+    };
+  }
+
+  // ── The card and its behaviour. The caller puts `el` in a shadow root with the overlay styles. ──
+  // Handlers return a promise; a rejection is shown on the card, which stays usable.
+
+  function createLockView({ onOverride, onCloseTab, onEndSession, onReturn, onEditPolicies } = {}) {
+    const el = document.createElement('div');
+    el.className = 'il-root dark bg-dark-surface text-dark-on-surface font-body antialiased';
+    const stage = document.createElement('div');
+    stage.className = 'min-h-screen relative flex items-center justify-center p-lg';
+    const field = document.createElement('div');
+    field.className = 'dither-gravity absolute inset-0 pointer-events-none';
+    field.setAttribute('aria-hidden', 'true');
+    stage.appendChild(field);
+    el.appendChild(stage);
+
+    let article = null;
+    let dither = null;
+    let ticker = null;
+    let busy = false;
+    let endArmed = false;
+    let current = {};
+    let shownAt = 0;
+
+    const find = (selector) => article?.querySelector(selector) || null;
+    const role = (name) => find(`[data-role="${name}"]`);
+    const setText = (name, text) => { const node = role(name); if (node) node.textContent = text; };
+    const on = (selector, type, handler) => find(selector)?.addEventListener(type, handler);
+
+    function render(markup, spacing) {
+      article?.remove?.();
+      article = document.createElement('article');
+      article.className = ARTICLE_CLASS;
+      article.setAttribute('data-component-type', 'card');
+      article.setAttribute('data-component-variant', 'action');
+      article.setAttribute('role', 'dialog');
+      article.setAttribute('aria-modal', 'true');
+      article.tabIndex = -1;
+      article.setAttribute('aria-labelledby', 'intentlock-intervention-title');
+      article.setAttribute('aria-describedby', 'intentlock-intervention-reason');
+      article.innerHTML = markup;
+      stage.appendChild(article);
+      field.setAttribute('data-dither-spacing', spacing);
+      busy = false;
+      endArmed = false;
+      syncSafeMode(el);
+    }
+
+    function setHeader({ badge, heading, reason }) {
+      setText('badge', badge);
+      find('#intentlock-intervention-title').textContent = heading;
+      const reasonEl = role('reason');
+      reasonEl.textContent = reason || '';
+      reasonEl.hidden = !reason;
+    }
+
+    // Call once `el` is in the document: the field needs its size.
+    function startMotion() {
+      dither?.destroy();
+      dither = field.isConnected ? root.IntentLock?.dither?.initGravityField(field, { isDark: () => true }) : null;
+    }
+
+    function tick() {
+      const timer = role('timer');
+      if (!timer) return;
+      let left = budgetLeftMs(current.session);
+      if (left === null && !current.session && Number.isFinite(current.state?.timeLeftMs)) {
+        left = current.state.timeLeftMs - (Date.now() - shownAt);
+      }
+      timer.hidden = left === null;
+      timer.textContent = left === null ? '' : `${formatClock(left)} ${left < 0 ? 'over' : 'left'}`;
+    }
+
+    function stopClock() {
+      clearInterval(ticker);
+      ticker = null;
+    }
+
+    function setSession(session) {
+      current.session = session;
+      tick();
+    }
+
+    const reflection = () => find('#intentlock-reflection');
+
+    function syncContinueEnabled() {
+      const button = find('.override-btn');
+      if (!button) return;
+      button.disabled = busy || !reflection().value.trim();
+      const text = TEXT[lockKind(current.state, current.reason)];
+      setText('continue-label', find('#intentlock-mark-related').checked ? 'Allow for session' : text.action);
+    }
+
+    function setBusy(value) {
+      busy = value;
+      if (!article) return;
+      article.setAttribute('aria-busy', String(value));
+      article.querySelectorAll('button, textarea, input').forEach((control) => {
+        // The tooltip and the rule stay readable while the lock is busy.
+        if (!control.classList.contains('info-tip-btn') && !control.classList.contains('policy-toggle-btn')) control.disabled = value;
+      });
+      syncContinueEnabled();
+    }
+
+    function setError(message) {
+      const error = find('#transition-error');
+      if (error) error.textContent = message || 'Unable to update the lock.';
+    }
+
+    function run(handler, fallback, arg) {
+      if (busy || typeof handler !== 'function') return;
+      const error = find('#transition-error');
+      if (error) error.textContent = '';
+      const card = article;
+      const active = el.getRootNode?.().activeElement;
+      setBusy(true);
+      let result;
+      try {
+        result = Promise.resolve(handler(arg));
+      } catch (thrown) {
+        result = Promise.reject(thrown);
+      }
+      result.catch((thrown) => { if (card === article) setError(thrown?.message || fallback); return 'failed'; })
+        .then((outcome) => {
+          if (card !== article) return;
+          setBusy(false);
+          // Disabling the control dropped focus; give it back so the keyboard stays in the lock.
+          if (outcome === 'failed') (active && !active.disabled ? active : reflection() || find('.return-btn'))?.focus?.();
+        });
+    }
+
+    function submit() {
+      const text = reflection()?.value.trim();
+      if (!text) return;
+      run(onOverride, 'Unable to continue.', {
+        reflection: text, markRelated: Boolean(find('#intentlock-mark-related').checked), state: current.state,
+      });
+    }
+
+    function armEnd(armed) {
+      endArmed = armed;
+      const button = find('.end-session-btn');
+      setText('end-label', armed ? 'Confirm end session' : 'End session');
+      button.classList.toggle('text-dark-on-surface-variant', !armed);
+      button.classList.toggle('text-dark-on-surface', armed);
+      find('.cancel-end-btn').hidden = !armed;
+      if (!armed) button.focus();
+    }
+
+    function bindReflection() {
+      reflection().addEventListener('input', () => {
+        find('#transition-error').textContent = '';
+        syncContinueEnabled();
+      });
+      on('#intentlock-mark-related', 'change', syncContinueEnabled);
+      on('#lock-form', 'submit', (event) => { event.preventDefault(); submit(); });
+      on('.close-tab-btn', 'click', () => run(onCloseTab, 'Unable to close this tab.', current.state));
+      if (typeof onEndSession !== 'function') role('end-row').hidden = true;
+      on('.cancel-end-btn', 'click', () => armEnd(false));
+      on('.end-session-btn', 'click', () => {
+        if (busy) return;
+        if (!endArmed) { armEnd(true); return; }
+        armEnd(false);
+        run(onEndSession, 'Unable to end the session.', current.state);
+      });
+    }
+
+    function bindPolicy() {
+      const toggle = find('.policy-toggle-btn');
+      const details = find('#intentlock-policy-details');
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        setText('policy-label', open ? 'Hide rule' : 'Inspect rule');
+        role('policy-caret').classList.toggle('rotate-180', open);
+        details.classList.toggle('disclosure-enter', open);
+        if (open || isStill()) {
+          details.classList.remove('surface-exit');
+          details.hidden = !open;
+          return;
+        }
+        details.classList.add('surface-exit');
+        setTimeout(() => {
+          if (toggle.getAttribute('aria-expanded') !== 'false') return;
+          details.hidden = true;
+          details.classList.remove('surface-exit');
+        }, EXIT_MS);
+      });
+      on('.return-btn', 'click', () => run(onReturn, 'Unable to return to your session.', current.state));
+      on('.edit-policies-btn', 'click', () => run(onEditPolicies, 'Unable to open your site policies.', current.state));
+    }
+
+    function show({ reason = TEXT.drift.heading, intent = '', state = null, session = null } = {}) {
+      stopClock();
+      current = { reason, state, session };
+      shownAt = Date.now();
+      const kind = lockKind(state, reason);
+      if (kind === 'policy') {
+        const text = policyText(state);
+        render(POLICY_CARD, '14');
+        setHeader(text);
+        setText('rule-name', text.ruleName);
+        setText('rule-detail', text.ruleDetail);
+        bindPolicy();
+      } else {
+        const text = TEXT[kind];
+        render(reflectionCard(kind), '16');
+        setHeader({ ...text, reason: text.reason || (reason === text.heading ? '' : reason) });
+        bindReflection();
+        syncContinueEnabled();
+      }
+      setText('intent', intent || 'No active session intent.');
+      tick();
+      ticker = setInterval(tick, 1000);
+      el.scrollTop = 0;
+    }
+
+    // End-of-lock states: a badge, a sentence and what can be done next. The first action is the primary one.
+    function showMessage({ badge, heading, body, alert = false, actions = [] }) {
+      stopClock();
+      current = {};
+      render(MESSAGE_CARD, '16');
+      setHeader({ badge, heading, reason: body });
+      role('timer').hidden = true;
+      if (!alert) {
+        role('dot').classList.remove('bg-signal', 'signal-pulse');
+        role('dot').classList.add('bg-dark-primary');
+      }
+      const row = role('actions');
+      row.hidden = actions.length === 0;
+      actions.forEach(({ label, onClick }, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('data-component-type', 'button');
+        button.setAttribute('data-component-variant', index === 0 ? 'primary' : 'secondary');
+        button.className = `w-full ${index === 0 ? PRIMARY : SECONDARY}`;
+        button.textContent = label;
+        button.addEventListener('click', () => run(onClick, 'That did not work. Try again.'));
+        row.appendChild(button);
+      });
+      focus();
+    }
+
+    function focus() {
+      // A block has nothing to type, so the card takes focus: a stray Enter must not press a button.
+      const target = reflection() || role('actions')?.querySelector('button') || article;
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && endArmed) {
+        event.preventDefault();
+        armEnd(false);
+        return;
+      }
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && reflection()) {
+        event.preventDefault();
+        submit();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(article?.querySelectorAll('button, textarea, input') || [])
+        .filter((item) => !item.disabled && item.offsetParent !== null);
+      event.preventDefault();
+      if (items.length === 0) return;
+      const index = items.indexOf(el.getRootNode().activeElement);
+      const next = event.shiftKey ? (index <= 0 ? items.length : index) - 1 : (index + 1) % items.length;
+      items[next].focus();
+    }
+
+    function stop() {
+      stopClock();
+      dither?.destroy();
+      dither = null;
+    }
+
+    function leave() {
+      article?.classList.remove('spring-enter');
+      article?.classList.add('surface-exit');
+    }
+
+    el.addEventListener('keydown', onKeyDown);
+    return {
+      el, show, showMessage, setError, setSession, focus, startMotion, stop, leave, syncSafeMode: () => syncSafeMode(el),
+    };
+  }
+
+  // ── The in-page overlay ───────────────────────────────────────────────
+
+  const KEY_EVENTS = ['keydown', 'keypress', 'keyup'];
+  const RAISE_EVENTS = ['toggle', 'fullscreenchange'];
+  // What happens inside the lock is not the page's business: these never reach its listeners.
+  const PRIVATE_EVENTS = [...KEY_EVENTS, 'beforeinput', 'input', 'change', 'paste', 'copy', 'cut', 'click', 'dblclick',
+    'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel', 'submit', 'contextmenu'];
+
+  function createInterventionOverlay(handlers = {}) {
     let host = null;
-    let shadow = null;
-    let stageEl = null;
-    let panelEl = null;
-    let reflectionInput = null;
-    let markRelatedInput = null;
-    let errorText = null;
-    let overrideBtn = null;
-    let dismissBtn = null;
-    let endBtn = null;
-    let currentState = null;
+    let modal = null;
+    let view = null;
     let hostObserver = null;
+    let dialogObserver = null;
     let lockedVisible = false;
-    let currentReason = DRIFT_COPY;
-    let currentIntent = '';
+    let currentNonce = null;
     let repairing = false;
     let previousFocus = null;
     let inertNodes = [];
-    let previousOverflow = '';
-    let transitionInFlight = false;
+    let previousOverflow = null;
     let rootVisibilitySnapshot = null;
-    let hideFinishTimer = null;
-    let endConfirm = null;
-    let endConfirmToken = 0;
+    let hideTimer = null;
 
     function enforceDocumentRootVisibility() {
       const rootElement = document.documentElement;
@@ -333,472 +593,168 @@
       rootVisibilitySnapshot = null;
     }
 
-    function prefersReducedMotion() {
-      try {
-        return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-      } catch {
-        return false;
-      }
-    }
-
-    function syncContinueEnabled() {
-      const hasWhy = Boolean(reflectionInput?.value.trim());
-      if (overrideBtn) {
-        overrideBtn.disabled = transitionInFlight;
-        overrideBtn.setAttribute('aria-busy', String(transitionInFlight));
-        // Do not set aria-disabled. A faded button that still runs is a lie.
-        // Empty why stays clickable so the error can be shown; in-flight sets disabled.
-        if (!hasWhy) {
-          overrideBtn.setAttribute('aria-describedby', CONTINUE_HINT_ID);
-        } else {
-          overrideBtn.removeAttribute('aria-describedby');
-        }
-        overrideBtn.removeAttribute('aria-disabled');
-      }
-    }
-
-    function setHeading(reason) {
-      const title = shadow?.querySelector('#intentlock-intervention-title');
-      if (title) title.textContent = lockHeading(reason);
-    }
-
-    function setReasonDisplay(reason) {
-      const reasonEl = shadow?.querySelector('[data-role="reason"]');
-      if (!reasonEl) return;
-      const heading = lockHeading(reason);
-      const text = reason && reason !== heading ? reason : '';
-      reasonEl.textContent = text;
-      reasonEl.hidden = !text;
-      const explainEl = shadow?.querySelector('[data-role="explanation"]');
-      if (explainEl) explainEl.textContent = lockExplanation(reason);
-    }
-
-    function setTransitionBusy(busy) {
-      transitionInFlight = busy;
-      [dismissBtn, endBtn].forEach((button) => {
-        if (!button) return;
-        button.disabled = busy;
-        button.setAttribute('aria-busy', String(busy));
-      });
-      if (reflectionInput) reflectionInput.disabled = busy;
-      if (markRelatedInput) markRelatedInput.disabled = busy;
-      syncContinueEnabled();
-    }
-
-    function focusableElements() {
-      return Array.from(shadow?.querySelectorAll('button, textarea, input, [tabindex]:not([tabindex="-1"])') || [])
-        .filter((element) => !element.disabled && element.offsetParent !== null);
-    }
-
-    function onKeyDown(event) {
-      if (endConfirm) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          closeEndConfirm();
-          return;
-        }
-        if (event.key !== 'Tab') return;
-        const focusable = Array.from(endConfirm.querySelectorAll('button')).filter((button) => !button.disabled);
-        if (focusable.length === 0) return;
-        const active = shadow.activeElement || document.activeElement;
-        const index = focusable.indexOf(active);
-        event.preventDefault();
-        const next = event.shiftKey
-          ? focusable[(index <= 0 ? focusable.length : index) - 1]
-          : focusable[(index + 1) % focusable.length];
-        next?.focus();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const elements = focusableElements();
-      if (elements.length === 0) return;
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      const active = shadow.activeElement || document.activeElement;
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
     function setPageInteractionBlocked(blocked) {
-      if (!document.body) return;
+      const style = document.documentElement.style;
       if (blocked) {
         if (!lockedVisible) {
-          inertNodes = Array.from(document.body.children).filter((node) => node !== host);
+          inertNodes = Array.from(document.body?.children || []).filter((node) => node !== host && !node.inert);
           inertNodes.forEach((node) => { node.inert = true; });
-          previousOverflow = document.documentElement.style.overflow;
+          previousOverflow = [style.getPropertyValue('overflow'), style.getPropertyPriority('overflow')];
+          KEY_EVENTS.forEach((type) => globalThis.addEventListener?.(type, blockPageKey, true));
+          RAISE_EVENTS.forEach((type) => globalThis.addEventListener?.(type, raiseOverPage, true));
         }
-        document.documentElement.style.overflow = 'hidden';
-      } else {
-        inertNodes.forEach((node) => { node.inert = false; });
-        inertNodes = [];
-        document.documentElement.style.overflow = previousOverflow;
+        style.setProperty('overflow', 'hidden', 'important');
+        return;
       }
+      KEY_EVENTS.forEach((type) => globalThis.removeEventListener?.(type, blockPageKey, true));
+      RAISE_EVENTS.forEach((type) => globalThis.removeEventListener?.(type, raiseOverPage, true));
+      inertNodes.forEach((node) => { node.inert = false; });
+      inertNodes = [];
+      if (previousOverflow?.[0]) style.setProperty('overflow', ...previousOverflow);
+      else if (previousOverflow) style.removeProperty('overflow');
+      previousOverflow = null;
     }
 
-    function enforceHostVisibility() {
-      if (!host || !lockedVisible) return;
-      for (const [prop, value] of Object.entries({
-        display: 'block',
-        visibility: 'visible',
-        opacity: '1',
-        'pointer-events': 'auto',
-      })) {
-        if (host.style.getPropertyValue(prop) !== value) {
-          host.style.setProperty(prop, value, 'important');
-        }
-      }
-      host.hidden = false;
-      host.removeAttribute('aria-hidden');
+    // Keys that would land in the page go to the lock instead. Browser shortcuts still work.
+    function blockPageKey(event) {
+      if (!lockedVisible || event.target === host) return;
+      event.stopImmediatePropagation();
+      if (!event.metaKey && !event.ctrlKey) event.preventDefault();
+      if (event.type === 'keydown') view.focus();
+    }
+
+    // A modal dialog sits above full-screen video and the page's own dialogs. Only the newest one
+    // takes input, so it is opened again when the page opens something after it.
+    function raise({ again = false } = {}) {
+      try {
+        if (again) modal.close?.();
+        if (!modal.open) modal.showModal?.();
+      } catch { /* z-index still applies */ }
+    }
+
+    function raiseOverPage(event) {
+      if (!lockedVisible || (event.type === 'toggle' && event.newState !== 'open')) return;
+      raise({ again: true });
+      view.focus();
     }
 
     function repairHost() {
       if (!lockedVisible || repairing || !host) return;
       repairing = true;
       try {
+        enforceDocumentRootVisibility();
+        document.documentElement.style.setProperty('overflow', 'hidden', 'important');
+        // The styles in the shadow root outrank the page's, so only attributes can switch the host off.
+        for (const name of ['hidden', 'inert', 'aria-hidden']) if (host.getAttribute(name) !== null) host.removeAttribute(name);
         if (!host.isConnected || host.parentNode !== document.documentElement) {
           document.documentElement.appendChild(host);
+          view.focus();
         }
-        enforceDocumentRootVisibility();
-        enforceHostVisibility();
-        setHeading(currentReason);
-        setReasonDisplay(currentReason);
-        const intentEl = shadow?.querySelector('[data-role="intent"]');
-        if (intentEl) intentEl.textContent = currentIntent || 'No active session intent.';
+        raise();
       } finally {
         repairing = false;
+        hostObserver?.takeRecords?.();
       }
     }
 
     function ensureHost() {
-      if (host) return;
-      host = document.createElement('div');
-      host.id = 'intentlock-intervention-host';
-      // Keep page scripts from clearing or replacing the lock contents.
-      shadow = host.attachShadow({ mode: 'closed' });
-
-      registerOverlayFonts(document);
-      const style = document.createElement('style');
-      style.textContent = buildOverlayStyles();
-      shadow.appendChild(style);
-
-      stageEl = document.createElement('div');
-      stageEl.className = 'stage';
-      for (const side of ['top', 'bottom']) {
-        const shutter = document.createElement('div');
-        shutter.className = `shutter shutter-${side}`;
-        stageEl.appendChild(shutter);
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'intentlock-intervention-host';
+        // Keep page scripts from clearing or replacing the lock contents.
+        const shadow = host.attachShadow({ mode: 'closed' });
+        registerOverlayFonts(document);
+        const style = document.createElement('style');
+        style.textContent = buildOverlayStyles();
+        view = createLockView(handlers);
+        modal = document.createElement('dialog');
+        modal.className = 'il-modal';
+        modal.setAttribute('aria-labelledby', 'intentlock-intervention-title');
+        modal.addEventListener('cancel', (event) => event.preventDefault());
+        modal.appendChild(view.el);
+        shadow.append(style, modal);
+        PRIVATE_EVENTS.forEach((type) => shadow.addEventListener(type, (event) => event.stopPropagation()));
       }
-
-      panelEl = document.createElement('div');
-      panelEl.className = 'panel';
-      panelEl.setAttribute('role', 'dialog');
-      panelEl.setAttribute('aria-modal', 'true');
-      panelEl.setAttribute('aria-labelledby', 'intentlock-intervention-title');
-      panelEl.setAttribute('aria-describedby', 'intentlock-intervention-reason intentlock-intervention-explanation');
-
-      const above = document.createElement('div');
-      above.className = 'above';
-      above.innerHTML = `
-      <h1 id="intentlock-intervention-title">You are drifting from your intent.</h1>
-      <p class="intent-quote" data-role="intent"></p>
-      `;
-      const line = document.createElement('div');
-      line.className = 'line';
-      const below = document.createElement('div');
-      below.className = 'below';
-      below.innerHTML = `
-      <p class="reason" id="intentlock-intervention-reason" data-role="reason"></p>
-      <label for="intentlock-reflection">Why?</label>
-      `;
-
-      reflectionInput = document.createElement('textarea');
-      reflectionInput.id = 'intentlock-reflection';
-      reflectionInput.placeholder = 'Enter why this page, given your intent.';
-      reflectionInput.maxLength = 2000;
-      reflectionInput.setAttribute('autofocus', '');
-      reflectionInput.addEventListener('input', () => {
-        if (errorText?.textContent) errorText.textContent = '';
-        if (reflectionInput.value.trim()) {
-          reflectionInput.setAttribute('aria-invalid', 'false');
-        }
-        syncContinueEnabled();
-      });
-
-      const relatedRow = document.createElement('label');
-      relatedRow.className = 'related-row';
-      relatedRow.htmlFor = 'intentlock-mark-related';
-      markRelatedInput = document.createElement('input');
-      markRelatedInput.type = 'checkbox';
-      markRelatedInput.id = 'intentlock-mark-related';
-      const relatedText = document.createElement('span');
-      relatedText.textContent = 'This site is related to my intent';
-      relatedRow.append(markRelatedInput, relatedText);
-
-      errorText = document.createElement('p');
-      errorText.id = 'transition-error';
-      errorText.className = 'error';
-      errorText.setAttribute('role', 'alert');
-      errorText.setAttribute('aria-live', 'polite');
-
-      const continueHint = document.createElement('p');
-      continueHint.id = CONTINUE_HINT_ID;
-      continueHint.className = 'visually-hidden';
-      continueHint.hidden = true; // read out as the button's description; the field label already shows it
-      continueHint.textContent = 'Write why to continue.';
-
-      const explanation = document.createElement('p');
-      explanation.className = 'hint';
-      explanation.id = 'intentlock-intervention-explanation';
-      explanation.setAttribute('data-role', 'explanation');
-
-      const actions = document.createElement('div');
-      actions.className = 'actions';
-
-      dismissBtn = buttonWithIcon('Close this tab', 'x', 'close-tab-btn btn--primary');
-      overrideBtn = buttonWithIcon('Continue anyway', 'arrow-right', 'override-btn btn--ghost');
-      overrideBtn.setAttribute('aria-describedby', CONTINUE_HINT_ID);
-      overrideBtn.addEventListener('click', () => {
-        if (transitionInFlight) return;
-        const reflection = reflectionInput.value.trim();
-        if (!reflection) {
-          reflectionInput.setAttribute('aria-invalid', 'true');
-          setError('Write why, or close this tab.');
-          reflectionInput.focus();
-          return;
-        }
-        if (typeof onOverride === 'function') {
-          setTransitionBusy(true);
-          Promise.resolve(onOverride({
-              reflection,
-              markRelated: Boolean(markRelatedInput?.checked),
-              state: currentState,
-            }))
-            .catch((error) => setError(error.message || 'Unable to continue.'))
-            .finally(() => setTransitionBusy(false));
-        }
-      });
-
-      actions.append(dismissBtn, overrideBtn);
-
-      if (typeof onEndSession === 'function') {
-        endBtn = document.createElement('button');
-        endBtn.type = 'button';
-        endBtn.className = 'end-session-btn';
-        endBtn.textContent = 'End session';
-        endBtn.addEventListener('click', () => {
-          if (transitionInFlight || endConfirm) return;
-          const token = ++endConfirmToken;
-          readActiveSession().then((session) => {
-            if (token !== endConfirmToken || !lockedVisible || transitionInFlight || endConfirm) return;
-            openEndConfirm(session);
-          });
-        });
-        actions.appendChild(endBtn);
-      }
-
-      dismissBtn.addEventListener('click', () => {
-        if (transitionInFlight) return;
-        setTransitionBusy(true);
-        Promise.resolve(typeof onCloseTab === 'function' ? onCloseTab(currentState) : null)
-          .catch((error) => setError(error.message || 'Unable to close this lock.'))
-          .finally(() => setTransitionBusy(false));
-      });
-
-      below.append(reflectionInput, errorText, relatedRow, continueHint, actions, explanation);
-      panelEl.append(above, line, below);
-      stageEl.appendChild(panelEl);
-      shadow.appendChild(stageEl);
-      shadow.addEventListener('keydown', onKeyDown);
-      document.documentElement.appendChild(host);
-      if (typeof MutationObserver === 'function') {
-        hostObserver = new MutationObserver(() => {
-          repairHost();
-        });
-        hostObserver.observe(document.documentElement, {
-          childList: true,
-          attributes: true,
-          attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
-        });
-        hostObserver.observe(host, {
-          attributes: true,
-          attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
-        });
-      }
+      if (!host.isConnected) document.documentElement.appendChild(host);
+      raise();
     }
 
-    function cancelHideAnimation() {
-      if (hideFinishTimer) {
-        clearTimeout(hideFinishTimer);
-        hideFinishTimer = null;
-      }
+    function observeHost() {
+      if (typeof MutationObserver !== 'function' || hostObserver) return;
+      hostObserver = new MutationObserver(repairHost);
+      const attributes = { attributes: true, attributeFilter: ['style', 'hidden', 'class', 'aria-hidden', 'inert'] };
+      hostObserver.observe(document.documentElement, { childList: true, ...attributes });
+      hostObserver.observe(host, attributes);
+      // Before Chrome 132 a dialog that opens fires no toggle event.
+      dialogObserver = new MutationObserver((records) => {
+        if (records.some(({ target }) => target.localName === 'dialog' && target.open)) raiseOverPage({ type: 'open' });
+      });
+      dialogObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
     }
 
     function finishHide() {
-      cancelHideAnimation();
-      if (host && !lockedVisible) host.style.setProperty('display', 'none', 'important');
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      if (lockedVisible) return;
+      view?.stop();
+      host?.remove?.();
       restoreDocumentRootVisibility();
       if (previousFocus?.isConnected && typeof previousFocus.focus === 'function') previousFocus.focus();
       previousFocus = null;
     }
 
-    function sessionEndCopy(session) {
-      if (!session) return 'End this session?';
-      const now = Date.now();
-      const end = Number.isFinite(session.pausedAt) ? session.pausedAt : now;
-      const pausedMs = Number.isFinite(session.pausedMs) && session.pausedMs > 0 ? session.pausedMs : 0;
-      const elapsed = Number.isFinite(session.startTime)
-        ? Math.max(0, Math.round((end - session.startTime - pausedMs) / 60000))
-        : 0;
-      const events = Array.isArray(session.events) ? session.events : [];
-      const overrides = typeof session.overrideCount === 'number'
-        ? session.overrideCount
-        : events.filter((event) => event?.actionType === 'OVERRIDE').length;
-      return `${elapsed} minutes. ${overrides} override${overrides !== 1 ? 's' : ''}. End this session?`;
-    }
-
-    function readActiveSession() {
-      return new Promise((resolve) => {
-        const get = globalThis.chrome?.storage?.local?.get;
-        if (typeof get !== 'function') {
-          resolve(null);
-          return;
-        }
-        try {
-          get.call(chrome.storage.local, ['activeSession'], (result) => resolve(result?.activeSession || null));
-        } catch {
-          resolve(null);
-        }
-      });
-    }
-
-    function closeEndConfirm(restoreFocus = true) {
-      endConfirm?.remove();
-      endConfirm = null;
-      if (restoreFocus && endBtn && !transitionInFlight && typeof endBtn.focus === 'function') endBtn.focus();
-    }
-
-    function runEndSession() {
-      if (transitionInFlight || typeof onEndSession !== 'function') return;
-      setTransitionBusy(true);
-      Promise.resolve(onEndSession(currentState))
-        .catch((error) => setError(error.message || 'Unable to end the session.'))
-        .finally(() => setTransitionBusy(false));
-    }
-
-    function openEndConfirm(session) {
-      if (!shadow || endConfirm) return;
-      const overlay = document.createElement('div');
-      overlay.className = 'confirm-overlay';
-      const dialog = document.createElement('div');
-      dialog.className = 'confirm-dialog';
-      dialog.setAttribute('role', 'dialog');
-      dialog.setAttribute('aria-modal', 'true');
-      const heading = document.createElement('h3');
-      heading.id = 'intentlock-end-title';
-      heading.textContent = 'End session?';
-      dialog.setAttribute('aria-labelledby', heading.id);
-      const copy = document.createElement('p');
-      copy.textContent = sessionEndCopy(session);
-      const actions = document.createElement('div');
-      actions.className = 'confirm-actions';
-      const cancelBtn = document.createElement('button');
-      cancelBtn.type = 'button';
-      cancelBtn.className = 'btn--ghost';
-      cancelBtn.textContent = 'Cancel';
-      const confirmBtn = document.createElement('button');
-      confirmBtn.type = 'button';
-      confirmBtn.className = 'btn--primary';
-      confirmBtn.textContent = 'End session';
-      cancelBtn.addEventListener('click', () => closeEndConfirm());
-      confirmBtn.addEventListener('click', () => {
-        closeEndConfirm();
-        runEndSession();
-      });
-      actions.append(cancelBtn, confirmBtn);
-      dialog.append(heading, copy, actions);
-      overlay.appendChild(dialog);
-      shadow.appendChild(overlay);
-      endConfirm = overlay;
-      cancelBtn.focus();
-    }
-
-    function show({ reason = DRIFT_COPY, intent = '', state = null } = {}) {
-      ensureHost();
-      cancelHideAnimation();
-      currentState = state;
-      currentReason = reason;
-      currentIntent = intent;
-      previousFocus = document.activeElement;
-      setHeading(reason);
-      setReasonDisplay(reason);
-      const intentEl = shadow.querySelector('[data-role="intent"]');
-      if (intentEl) {
-        intentEl.textContent = intent || 'No active session intent.';
-        intentEl.setAttribute('data-size', statementSize(intentEl.textContent));
+    function show({ reason, intent = '', state = null, session = null } = {}) {
+      // The worker may present the same lock again; keep what the user has typed.
+      if (isVisible() && state?.nonce && state.nonce === currentNonce) {
+        view.setSession(session);
+        return;
       }
-      reflectionInput.value = '';
-      reflectionInput.removeAttribute('aria-invalid');
-      if (markRelatedInput) markRelatedInput.checked = false;
-      if (errorText) errorText.textContent = '';
-      setTransitionBusy(false);
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      if (!lockedVisible) previousFocus = document.activeElement;
+      currentNonce = state?.nonce || null;
+      ensureHost();
       setPageInteractionBlocked(true);
       lockedVisible = true;
       enforceDocumentRootVisibility();
-      enforceHostVisibility();
-      stageEl?.classList.remove('is-in');
-      const enter = () => {
-        if (!lockedVisible) return;
-        stageEl?.classList.add('is-in');
-      };
-      if (prefersReducedMotion()) {
-        enter();
-      } else if (typeof requestAnimationFrame === 'function') {
-        // Two frames, so the open shutters are painted once before they close.
-        requestAnimationFrame(() => requestAnimationFrame(enter));
-      } else {
-        enter();
-      }
-      panelEl.scrollTop = 0;
-      reflectionInput.focus({ preventScroll: true });
+      view.show({ reason, intent, state, session });
+      view.startMotion();
+      view.focus();
+      observeHost();
     }
 
     function hide() {
-      endConfirmToken += 1;
-      closeEndConfirm(false);
+      const wasVisible = lockedVisible;
       lockedVisible = false;
-      setTransitionBusy(false);
+      currentNonce = null;
+      hostObserver?.disconnect();
+      hostObserver = null;
+      dialogObserver?.disconnect();
+      dialogObserver = null;
+      if (!wasVisible) return;
       setPageInteractionBlocked(false);
-      stageEl?.classList.remove('is-in');
-      if (!host) {
-        restoreDocumentRootVisibility();
-        previousFocus = null;
-        return;
-      }
-      if (prefersReducedMotion() || !stageEl) {
+      if (isStill()) {
         finishHide();
         return;
       }
-      // The page is already usable; the shutters only have to clear it (--hover, plus a frame).
-      hideFinishTimer = setTimeout(finishHide, 180);
+      // The page is already usable; the card only has to leave.
+      view.leave();
+      view.el.classList.add('il-leaving');
+      hideTimer = setTimeout(() => { view.el.classList.remove('il-leaving'); finishHide(); }, EXIT_MS);
     }
 
     function isVisible() {
-      return Boolean(host && lockedVisible && host.style.display !== 'none');
+      return Boolean(host && lockedVisible);
     }
 
-    function setError(message) {
-      ensureHost();
-      if (errorText) errorText.textContent = message || 'Unable to update the lock.';
-      if (isVisible()) reflectionInput?.focus();
-    }
-
-    return { show, hide, isVisible, setError };
+    return {
+      show,
+      hide,
+      isVisible,
+      setError: (message) => view?.setError(message),
+      setSession: (session) => { if (isVisible()) view.setSession(session); },
+      syncSafeMode: () => view?.syncSafeMode(),
+    };
   }
 
   function getNamespace() {
@@ -838,7 +794,12 @@
 
   exposeApi('interventionOverlay', {
     buildOverlayStyles,
+    buildShadowStyles,
     createInterventionOverlay,
+    createLockView,
     registerOverlayFonts,
+    budgetLeftMs,
+    formatClock,
+    syncSafeMode,
   });
 }(globalThis));

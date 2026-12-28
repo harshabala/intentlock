@@ -60,7 +60,7 @@ function pushUnique(list, value) {
 }
 
 export function createCheckinController({
-  enqueue, storageGet, storageSet, sendTabMessage, getTab, removeTab, goBack, minimizeEvent, extractDomain, createId, now = Date.now,
+  enqueue, storageGet, storageSet, sendTabMessage, getTab, removeTab, goBack, minimizeEvent, extractDomain, createId, onAnswer = () => {}, now = Date.now,
 }) {
   async function maybeShow({ tabId, url, decision }) {
     if (!Number.isInteger(tabId)) return false;
@@ -127,6 +127,7 @@ export function createCheckinController({
       if (session.events.length > 50) session.events.shift();
       session.checkins = state;
       await storageSet({ activeSession: session });
+      onAnswer({ host: pending.host, answer: kind });
       return { ok: true, answer: kind };
     });
     if (!outcome.ok) return outcome;

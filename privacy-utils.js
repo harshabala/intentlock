@@ -4,6 +4,9 @@ export const SESSION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const ERROR_LOG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 export const MAX_SESSION_HISTORY = 100;
 export const MAX_ERROR_LOG_ENTRIES = 200;
+export const TRACE_RETENTION_MS = ERROR_LOG_RETENTION_MS;
+export const MAX_TRACE_ENTRIES = 200;
+export const MAX_OUTCOME_LENGTH = 280;
 // A session nobody ended (closed laptop, forgotten window) stops collecting.
 export const ACTIVE_SESSION_MAX_MS = 24 * 60 * 60 * 1000;
 
@@ -68,7 +71,7 @@ export function pruneByRetention(entries, {
   const cutoff = Number.isFinite(retentionMs) ? now - retentionMs : -Infinity;
   const retained = entries
     .filter((entry) => {
-      const timestamp = entry?.timestamp ?? entry?.endTime ?? entry?.startTime;
+      const timestamp = entry?.timestamp ?? entry?.at ?? entry?.endTime ?? entry?.startTime;
       return Number.isFinite(timestamp) && timestamp >= cutoff;
     });
   if (!Number.isFinite(maxEntries)) return retained;
@@ -96,7 +99,7 @@ function isPlainObject(value) {
 export const HISTORY_ENTRY_FIELDS = Object.freeze([
   'id', 'intent', 'startTime', 'endTime', 'timeBudget', 'driftCount', 'totalEvents',
   'activeMs', 'alignedActiveMs', 'onIntentRatio', 'interventionCount', 'overrideCount',
-  'reportViewed', 'overrides', 'topDomains',
+  'reportViewed', 'overrides', 'topDomains', 'minutes', 'outcome', 'pausedMs', 'budgetLockCount',
 ]);
 
 export function sanitizeHistoryEntry(entry) {
@@ -123,7 +126,56 @@ export function sanitizeHistoryEntry(entry) {
   // Screens iterate these; a corrupted non-array value must not break them.
   if (!Array.isArray(copy.overrides)) delete copy.overrides;
   if (!Array.isArray(copy.topDomains)) delete copy.topDomains;
+  if (!isMinuteString(copy.minutes)) delete copy.minutes;
+  // Absent means unknown; a corrupted value must not read as a measured one.
+  if (!Number.isFinite(copy.pausedMs) || copy.pausedMs < 0) delete copy.pausedMs;
+  if (!Number.isSafeInteger(copy.budgetLockCount) || copy.budgetLockCount < 0) delete copy.budgetLockCount;
+  if (typeof copy.outcome !== 'string' || !copy.outcome.trim()) delete copy.outcome;
+  else copy.outcome = copy.outcome.trim().slice(0, MAX_OUTCOME_LENGTH);
   return copy;
+}
+
+function isMinuteString(value) {
+  return typeof value === 'string' && /^[ald]{0,480}$/.test(value);
+}
+
+const TRACE_TYPES = ['ai_trace', 'screen_block', 'user_block', 'api', 'session'];
+const oneOf = (value, allowed) => (allowed.includes(value) ? value : null);
+const finite = (value) => (Number.isFinite(value) ? value : null);
+
+// Free text in the trace is written by the worker, but a provider message can quote an address.
+function traceText(value, maxLength) {
+  return redactSecrets(String(value).replace(/\b[a-z][a-z\d+.-]*:\/\/[^\s"'<>]+/gi, (url) => hostnameFromUrl(url) || '[address]'))
+    .slice(0, maxLength);
+}
+
+function sanitizeTracePayload(payload) {
+  if (!isPlainObject(payload)) return null;
+  const copy = {};
+  for (const [key, value] of Object.entries(payload).slice(0, 12)) {
+    if (typeof value === 'string') copy[key] = traceText(redactSecrets(value, key), 200);
+    else if (Number.isFinite(value) || typeof value === 'boolean') copy[key] = redactSecrets(value, key);
+  }
+  return Object.keys(copy).length ? copy : null;
+}
+
+/** One decision-trace entry reduced to its known fields, with hostnames only. */
+export function sanitizeTraceEntry(entry) {
+  if (!isPlainObject(entry) || !TRACE_TYPES.includes(entry.type) || !Number.isFinite(entry.at)) return null;
+  const score = finite(entry.score);
+  return {
+    id: String(entry.id || '').slice(0, 100),
+    at: entry.at,
+    type: entry.type,
+    host: normalizedHostname(entry.host),
+    score: score === null ? null : Math.min(1, Math.max(0, score)),
+    verdict: oneOf(entry.verdict, ['aligned', 'uncertain', 'drift', 'blocked']),
+    engine: oneOf(entry.engine, ['rules', 'local', 'cloud']),
+    model: typeof entry.model === 'string' && entry.model ? traceText(entry.model, 100) : null,
+    ms: finite(entry.ms),
+    message: traceText(entry.message || '', 300),
+    payload: sanitizeTracePayload(entry.payload),
+  };
 }
 
 export function sanitizeSessionHistory(entries, options = {}) {

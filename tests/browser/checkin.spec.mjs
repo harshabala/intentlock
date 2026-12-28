@@ -129,7 +129,9 @@ test('the card is reachable by keyboard and an explicit block still locks after 
     await page.keyboard.press('Space');
     await expect(page.locator(cardHost)).toBeVisible();
     expect((await activeCheckins(journey)).sites?.['host:video.localhost']?.answer ?? null).not.toBe('yes');
-    // Tab still reaches the answers, in order.
+    // Tab reaches the reason first, then the answers, in order.
+    await page.keyboard.press('Tab');
+    await expect.poll(() => card.read('#intentlock-checkin-reason', 'this.getRootNode().activeElement === this')).toBe(true);
     await page.keyboard.press('Tab');
     await expect.poll(() => card.read('#intentlock-checkin-yes', 'this.getRootNode().activeElement === this')).toBe(true);
     await page.keyboard.press('Tab');

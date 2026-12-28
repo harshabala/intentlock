@@ -499,6 +499,7 @@ test('TEST_INTERVENTION without a trackable http(s) tab errors and does not crea
 
     assert.deepEqual(response, {
       ok: false,
+      code: 'ERR_TAB_RESTRICTED',
       error: 'Open a website first, then try the lock.',
     });
     assert.equal(

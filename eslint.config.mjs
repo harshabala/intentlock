@@ -4,7 +4,7 @@ import globals from 'globals';
 // Extension sources run as browser/service-worker modules or classic content
 // scripts; tests, scripts and config run in Node.
 export default [
-  { ignores: ['.worktrees/**', '.claude/**', 'node_modules/**', 'dist/**', 'legacy-extension-source/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['.worktrees/**', '.claude/**', 'node_modules/**', 'dist/**', 'legacy-extension-source/**', 'design/stitch/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   {
     languageOptions: {
@@ -19,7 +19,7 @@ export default [
     },
   },
   {
-    files: ['content.js', 'page-tracker.js', 'overlay-design.js', 'intervention-overlay.js', 'checkin-prompt.js'],
+    files: ['content.js', 'page-tracker.js', 'overlay-design.js', 'dither-engine.js', 'intervention-overlay.js', 'checkin-prompt.js'],
     languageOptions: { sourceType: 'script' },
   },
   {
@@ -37,7 +37,11 @@ export default [
     languageOptions: { globals: { figma: 'readonly', __DATA__: 'readonly' } },
   },
   {
-    files: ['tests/**/*.mjs', 'scripts/**/*.mjs', '*.mjs'],
+    files: ['tests/**/*.mjs', 'scripts/**/*.mjs', 'design/preview/*.mjs', '*.mjs'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    files: ['*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
   },
 ];

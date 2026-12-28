@@ -55,17 +55,41 @@ function applyAttributes(el, raw) {
   }
 }
 
+const VOID_TAGS = new Set(['input', 'br', 'hr', 'img']);
+
+// Nested markup, enough for the constant templates in the source. Text beside elements becomes #text nodes.
 function parseFragment(html, createElement) {
-  const nodes = [];
-  const pattern = /<([a-zA-Z][\w-]*)([^>]*)>([\s\S]*?)<\/\1>/g;
+  const holder = createElement('template');
+  const stack = [holder];
+  const pattern = /<\/([a-zA-Z][\w-]*)>|<([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
   let match;
   while ((match = pattern.exec(html))) {
-    const el = createElement(match[1]);
-    applyAttributes(el, match[2]);
-    el.textContent = match[3].replace(/^\s+|\s+$/g, '');
-    nodes.push(el);
+    const [, close, open, attributes, selfClosed, text] = match;
+    const parent = stack[stack.length - 1];
+    if (close) {
+      if (stack.length > 1) stack.pop();
+    } else if (open) {
+      if (parent.children.length === 0 && parent.textContent) {
+        const before = createElement('#text');
+        before.textContent = parent.textContent;
+        parent.textContent = '';
+        parent.appendChild(before);
+      }
+      const el = createElement(open);
+      applyAttributes(el, attributes);
+      parent.appendChild(el);
+      if (!selfClosed && !VOID_TAGS.has(open.toLowerCase())) stack.push(el);
+    } else if (text.trim()) {
+      const value = text.replace(/^\s+|\s+$/g, '');
+      if (parent.children.length === 0) parent.textContent = value;
+      else {
+        const node = createElement('#text');
+        node.textContent = value;
+        parent.appendChild(node);
+      }
+    }
   }
-  return nodes;
+  return holder.children;
 }
 
 export function createOverlayDocument() {
@@ -123,6 +147,7 @@ export function createOverlayDocument() {
       if (name === 'id') el.id = stringValue;
       if (name === 'class') el.className = stringValue;
       if (name === 'for') el.htmlFor = stringValue;
+      if (name === 'hidden' || name === 'disabled') el[name] = true;
     };
     el.getAttribute = (name) => {
       if (name === 'id' && el.id) return el.id;
@@ -133,6 +158,18 @@ export function createOverlayDocument() {
       delete el._attrs[name];
       if (name === 'id') el.id = '';
       if (name === 'class') el.className = '';
+      if (name === 'hidden' || name === 'disabled') el[name] = false;
+    };
+    el.remove = () => {
+      if (!el.parentNode) return;
+      el.parentNode.children = el.parentNode.children.filter((node) => node !== el);
+      el.parentNode = null;
+      el.isConnected = false;
+    };
+    el.getRootNode = () => {
+      let node = el;
+      while (node.parentNode) node = node.parentNode;
+      return node;
     };
     el.addEventListener = (type, handler) => {
       (el._listeners[type] ||= []).push(handler);
@@ -236,6 +273,12 @@ export function createOverlayDocument() {
     createElement,
     addEventListener(type, handler) {
       listeners.set(type, handler);
+    },
+    removeEventListener(type) {
+      listeners.delete(type);
+    },
+    dispatchEvent(event) {
+      listeners.get(event.type)?.(event);
     },
     getElementById(id) {
       let found = null;

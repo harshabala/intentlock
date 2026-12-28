@@ -24,25 +24,48 @@ test('first run, blank budget, related work, real lock, reflection, reload and s
   const afterReload = Object.values((await journey.storage()).interventionStates)
     .find(state => state.originalUrl === distraction.url());
   expect(afterReload.nonce).toBe(beforeReload.nonce);
-  const overlay = await closedOverlay(distraction);
+  const block = await closedOverlay(distraction);
   try {
-    await overlay.click('.override-btn');
-    await expect.poll(() => overlay.read('#transition-error', 'this.textContent'))
-      .toBe('Write why, or close this tab.');
+    // The user's own block list decided this: it explains the rule and offers no override.
+    expect(afterReload.kind).toBe('policy');
+    await expect.poll(() => block.read('.return-btn', 'this.textContent.trim()')).toBe('Return to session');
+    expect(await block.read('.override-btn', 'true')).toBeNull();
+    await distraction.keyboard.press('Enter');
     await locked(distraction, journey);
+    await block.click('.return-btn');
+    await expect.poll(() => distraction.url()).toBe(journey.extensionUrl('newtab.html'));
+  } finally {
+    await block.close();
+  }
+  expect((await journey.storage()).activeSession.events.filter(e => e.actionType === 'OVERRIDE')).toHaveLength(0);
+
+  // A site the user already called a drift locks with the reflection.
+  await journey.worker.evaluate(async () => {
+    const { activeSession } = await chrome.storage.local.get('activeSession');
+    activeSession.checkins = { lastAt: 0, sites: {}, pending: {}, aligned: [], drifted: ['video.localhost'], count: 1 };
+    await chrome.storage.local.set({ activeSession });
+  });
+  const drift = await visit(journey, 'video.localhost', '/watch');
+  await locked(drift, journey);
+  const overlay = await closedOverlay(drift);
+  try {
+    // Without a reason, Continue is disabled and nothing is recorded.
+    expect(await overlay.read('.override-btn', 'this.disabled')).toBe(true);
+    await overlay.click('.override-btn');
+    await locked(drift, journey);
     expect((await journey.storage()).activeSession.events.filter(e => e.actionType === 'OVERRIDE')).toHaveLength(0);
     await overlay.click('#intentlock-reflection');
-    await distraction.keyboard.type('This source provides evidence for the quarterly report.');
+    await drift.keyboard.type('This source provides evidence for the quarterly report.');
     await overlay.click('#intentlock-mark-related');
     await overlay.click('.override-btn');
-    await expect(distraction.locator(lockHost)).not.toBeVisible();
-    await expect.poll(async () => (await journey.storage()).relatedDomainMarks?.['distraction.localhost']?.count).toBe(1);
+    await expect(drift.locator(lockHost)).not.toBeVisible();
+    await expect.poll(async () => (await journey.storage()).relatedDomainMarks?.['video.localhost']?.count).toBe(1);
     const overrides = (await journey.storage()).activeSession.events.filter(e => e.actionType === 'OVERRIDE');
     expect(overrides).toHaveLength(1);
     expect(overrides[0].reflection).toBe('This source provides evidence for the quarterly report.');
-    await distraction.reload();
-    await expect(distraction.locator('#document')).toBeEditable();
-    await expect(distraction.locator(lockHost)).not.toBeVisible();
+    await drift.reload();
+    await drift.locator('#work-action').click();
+    await expect(drift.locator(lockHost)).not.toBeVisible();
   } finally {
     await overlay.close();
   }
@@ -54,9 +77,8 @@ test('first run, blank budget, related work, real lock, reflection, reload and s
   await home.goto(journey.extensionUrl('newtab.html'));
   expect(await start(home, journey)).not.toBe(firstId);
   expect((await journey.storage()).relatedDomainMarks || {}).toEqual({});
-  await distraction.reload();
-  await distraction.bringToFront();
-  await locked(distraction, journey);
+  const again = await visit(journey, 'distraction.localhost', '/feed');
+  await locked(again, journey);
 });
 
 test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ journey }) => {
@@ -75,10 +97,8 @@ test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ j
   await first.bringToFront();
   const overlay = await closedOverlay(first);
   try {
-    await overlay.click('#intentlock-reflection');
-    await first.keyboard.type('I choose to check this source.');
-    await overlay.click('.override-btn');
-    await expect(first.locator(lockHost)).not.toBeVisible();
+    await overlay.click('.return-btn');
+    await expect.poll(() => first.url()).toBe(journey.extensionUrl('newtab.html'));
   } finally {
     await overlay.close();
   }
@@ -88,7 +108,8 @@ test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ j
   expect(states[0].originalUrl).toBe(second.url());
 
   await options.bringToFront();
-  await options.locator('#tracking-toggle').uncheck();
+  await options.locator('#more-data-btn').click();
+  await options.locator('#tracking-toggle').click();
   await expect(options.locator('#data-status')).toHaveText('Tracking disabled.');
   await expect(second.locator(lockHost)).not.toBeVisible();
   const optedOut = (await journey.storage()).activeSession.events;
@@ -98,9 +119,9 @@ test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ j
   expect((await journey.storage()).activeSession.events).toEqual(optedOut);
   expect((await journey.storage()).trackingEnabled).toBe(false);
 
-  await options.getByRole('button', { name: 'Delete all data', exact: true }).click();
-  await options.getByRole('button', { name: 'Confirm delete', exact: true }).click();
-  await expect(options.locator('#data-status')).toHaveText('All data deleted.');
+  await options.getByRole('button', { name: 'Clear data', exact: true }).click();
+  await options.getByRole('button', { name: 'Confirm clear?', exact: true }).click();
+  await expect(options.getByRole('heading', { name: 'Local data cleared' })).toBeVisible();
   await expect.poll(async () => (await journey.storage()).activeSession).toBeUndefined();
   const deleted = await journey.storage();
   for (const key of ['sessionHistory', 'relatedDomainMarks', 'interventionStates', 'overrideCooldowns']) {

@@ -429,3 +429,21 @@ test('migrateLegacyDistractionSites with empty list returns default policy witho
   assert.equal(policy.version, 1);
   assert.ok(typeof policy.categoryPolicies === 'object');
 });
+
+test('a clear intent wins over the stored work mode; an unclear one uses it', () => {
+  const stored = buildDefaultPolicy('research', 'strict');
+  const clear = mergePolicyWithIntent('applying for software engineer jobs', stored);
+  assert.equal(clear.intentCategoryId, 'job_search');
+  assert.equal('intentCategoryAssumed' in clear, false);
+  const unclear = mergePolicyWithIntent('xylophone zebra', stored);
+  assert.equal(unclear.intentCategoryId, 'research');
+  assert.equal(unclear.intentCategoryAssumed, true);
+  assert.equal(unclear.strictness, 'strict');
+  assert.equal(stored.intentCategoryId, 'research', 'the stored policy is not changed');
+  assert.equal('intentCategoryAssumed' in mergePolicyWithIntent('applying for software engineer jobs', unclear), false);
+  for (const existing of [null, buildDefaultPolicy(null, 'balanced'), { ...stored, intentCategoryId: 'nonsense' }]) {
+    const policy = mergePolicyWithIntent('xylophone zebra', existing);
+    assert.equal(policy.intentCategoryId, null);
+    assert.equal('intentCategoryAssumed' in policy, false);
+  }
+});

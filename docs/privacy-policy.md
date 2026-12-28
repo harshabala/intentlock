@@ -2,7 +2,7 @@
 
 **Public URL:** https://harshabala.github.io/IntentLock/privacy.html
 
-**Effective Date:** September 28, 2026
+**Effective Date:** December 28, 2026
 
 IntentLock is a privacy-first browser extension designed to help you maintain focus and align your browsing actions with your stated intent. We believe your browsing history, intents, and keys are strictly your own. This Privacy Policy details how the extension handles data.
 
@@ -13,15 +13,17 @@ IntentLock stores session data, browsing metadata, settings, and diagnostic logs
 - **Browsing History & Logs:** During an active session, the origin (for example `https://example.com`) of tabs you visit, with timing and whether the full address matched your intent. Paths, queries, fragments and page titles are not stored. A locked tab's full address is kept only until that lock is resolved, so the page can be restored.
 - **Page signals for the topic check:** To tell a related page from an unrelated one, the content script reads the page title, the meta description or first heading (at most 300 characters) and whether the page has a video. The service worker holds these in memory for the open tab only, compares them with your intent on the device, and drops them when the tab navigates or closes. They are never written to storage and never leave the device. Your answers to a check-in (a site or page you said is for your task, with an optional short reason) are stored on the active session and deleted when it ends.
 - **Session summaries:** Intent text, times, counts, and the hostnames of sites you overrode or spent time on. Override reflections are kept only for the live session and are not saved in summaries; other fields are discarded.
+- **Decision log:** What IntentLock decided and why: the hostname, the verdict and score, what decided it (rules or the AI model), how long it took, and session events such as start and pause. It never contains your intent, reflections, page titles or full addresses, is not written while tracking is off, and stays on the device.
+- **Your own notes:** An optional note you add to a finished session is stored with its summary.
 - **Alignment Events & Drift Logs:** Heuristic evaluations, tab-switch counts, and drift-intervention history.
 
-IntentLock does not use analytics, advertising, or telemetry services. You can view, export, or delete all local data through Settings (Options). Session history is automatically limited to the newest 100 entries from the last 30 days, and diagnostic logs to the newest 200 entries from the last 14 days; both are pruned in storage at startup and hourly. A session that is not ended within 24 hours is ended automatically and stops collecting.
+IntentLock does not use analytics, advertising, or telemetry services. You can view, export, or delete all local data through Settings (Options). Session history is automatically limited to the newest 100 entries from the last 30 days, and the diagnostic and decision logs to the newest 200 entries each from the last 14 days; all are pruned in storage at startup and hourly. A session that is not ended within 24 hours is ended automatically and stops collecting.
 
 ## 2. API Key & LLM Drift Evaluation
 
 If you enable tracking and configure a cloud or custom remote provider for LLM-powered features (optional providers include OpenAI, Google Gemini, Grok, Ollama, and LM Studio):
 - **Key storage:** When `chrome.storage.session` is available, the API key is kept there and is **automatically cleared** when you close the browser. The key is never written to local storage; if session storage is unavailable, a key cannot be saved and AI checks stay off. Changing the provider or endpoint without re-entering the key removes it. The extension does not sync keys to a remote service.
-- **Direct API Communication:** IntentLock sends the declared intent and minimized browsing context directly to the provider you selected. Page context is reduced to origins and bounded recent events; full paths, query strings, and fragments are not sent.
+- **Direct API Communication:** IntentLock sends the declared intent and minimized browsing context directly to the provider you selected. Page context is reduced to origins and bounded recent events; full paths, query strings, and fragments are not sent. Testing the connection sends one fixed sentence and none of your data. Choosing rules only stops all requests and clears the saved key.
 - **Provider choice matters:** The selected provider receives the request under its own privacy policy. Local providers such as Ollama and LM Studio keep the request on your machine. IntentLock does not operate an intermediary analytics or proxy service.
 - **Tracking control:** Turning tracking off suppresses provider requests and browsing-event collection.
 

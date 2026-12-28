@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { loadClassicScript, runClassicScript } from './helpers/load-classic-script.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
@@ -16,20 +15,20 @@ const overlayRuntime = await loadClassicScript(new URL('../overlay-design.js', i
 await runClassicScript(new URL('../intervention-overlay.js', import.meta.url), overlayRuntime);
 const { buildOverlayStyles, createInterventionOverlay, registerOverlayFonts } = overlayRuntime.IntentLock.interventionOverlay;
 
-test('buildOverlayStyles includes core intervention layout rules', () => {
+test('the lock covers the page and its host cannot be restyled by it', () => {
   const css = buildOverlayStyles();
-  assert.match(css, /\.panel|\.override-btn/);
-  assert.match(css, /z-index:\s*2147483647/);
-  assert.match(css, /\.actions\s*\{[^}]*flex-wrap:\s*wrap/);
-  assert.match(css, /\.shutter-top[\s\S]*\.shutter-bottom/);
+  const host = css.match(/:host \{ all: initial !important;([^}]+)\}/);
+  assert.ok(host, 'the host resets everything the page could set');
+  for (const rule of [/position: fixed !important/, /inset: 0 !important/, /z-index: 2147483647 !important/]) assert.match(host[1], rule);
 });
 
-test('overlay styles use the IntentLock-registered font families', () => {
+test('overlay styles use only the IntentLock-registered font family', () => {
   const css = buildOverlayStyles();
   // @font-face inside a shadow root is ignored by Chrome; fonts are registered on the document instead.
   assert.doesNotMatch(css, /@font-face/);
-  assert.match(css, /--font-mono:\s*"IntentLock Plex Mono"/);
-  assert.match(css, /--font-serif:\s*"IntentLock Source Serif"/);
+  assert.match(css, /"IntentLock Plex Mono", ui-monospace/);
+  assert.doesNotMatch(css, /"IBM Plex Mono"/, 'the host page may have its own font of that name');
+  assert.doesNotMatch(css, /Source Serif/);
 });
 
 test('registerOverlayFonts adds the packaged fonts to the document once', () => {
@@ -41,27 +40,19 @@ test('registerOverlayFonts adds the packaged fonts to the document once', () => 
   const doc = { defaultView: { FontFace: FakeFontFace }, fonts: { add: face => added.push(face) } };
   assert.equal(registerOverlayFonts(doc), true);
   assert.equal(registerOverlayFonts(doc), false);
-  assert.deepEqual(added.map(face => [face.family, face.descriptors.style]), [
-    ['IntentLock Plex Mono', 'normal'],
-    ['IntentLock Plex Mono', 'normal'],
-    ['IntentLock Source Serif', 'normal'],
-    ['IntentLock Source Serif', 'italic'],
-    ['IntentLock Source Serif Display', 'italic'],
+  assert.deepEqual(added.map(face => [face.family, face.descriptors.weight]), [
+    ['IntentLock Plex Mono', '400'], ['IntentLock Plex Mono', '500'], ['IntentLock Plex Mono', '600'],
   ]);
-  assert.match(added[0].source, /chrome-extension:\/\/mock\/fonts\/IBMPlexMono-Regular\.woff2/);
-  assert.match(added[2].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Regular\.woff2/);
-  assert.match(added[3].source, /chrome-extension:\/\/mock\/fonts\/SourceSerif4-Italic\.woff2/);
+  assert.deepEqual(added.map(face => face.source.match(/mock\/(fonts\/[^"]+)/)[1]),
+    ['fonts/IBMPlexMono-Regular.woff2', 'fonts/IBMPlexMono-Medium.woff2', 'fonts/IBMPlexMono-SemiBold.woff2']);
 });
 
-test('overlay styles include overlayEnter 160ms and no infinite animation', () => {
+test('overlay styles carry the design motion, its reduced-motion rule and safe mode', () => {
   const css = buildOverlayStyles();
-  assert.match(css, /overlayEnter/);
-  assert.match(css, /160ms/);
-  assert.match(css, /scale\(0\.98\)/);
-  assert.equal(/\binfinite\b/.test(css), false);
-  const isIn = css.match(/\.is-in > \.panel\s*\{([^}]+)\}/);
-  assert.ok(isIn, '.is-in > .panel block required');
-  assert.doesNotMatch(isIn[1], /animation:\s*overlayEnter/);
+  assert.match(css, /\.spring-enter/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /\[data-reduce-dither="true"\] \*/);
+  assert.doesNotMatch(css, /\d\s*rem\b/, 'the host page font size must not resize the lock');
 });
 
 test('classic overlay script exposes its factory through the narrow global API', () => {
@@ -83,88 +74,126 @@ test('creating overlay does not throw', () => {
   }));
 });
 
-function extractNamedFunction(src, name) {
-  const start = src.indexOf(`function ${name}`);
-  assert.ok(start >= 0, `${name} must exist`);
-  const brace = src.indexOf('{', start);
-  let depth = 0;
-  for (let i = brace; i < src.length; i += 1) {
-    if (src[i] === '{') depth += 1;
-    else if (src[i] === '}') {
-      depth -= 1;
-      if (depth === 0) return src.slice(start, i + 1);
-    }
-  }
-  throw new Error(`could not extract ${name}`);
-}
-
-test('overlay continue empty path does not set aria-invalid until empty Continue click', async () => {
-  const src = await readFile(new URL('../intervention-overlay.js', import.meta.url), 'utf8');
-  const sync = extractNamedFunction(src, 'syncContinueEnabled');
-  assert.doesNotMatch(sync, /aria-invalid/);
-  assert.match(src, /if\s*\(!reflection\)\s*\{[\s\S]*?setAttribute\(['"]aria-invalid['"],\s*['"]true['"]\)/);
-  const inputHandler = src.match(/addEventListener\(['"]input['"],\s*\(\)\s*=>\s*\{[\s\S]*?\}\s*\)/);
-  assert.ok(inputHandler, 'reflection input handler required');
-  assert.match(
-    inputHandler[0],
-    /setAttribute\(['"]aria-invalid['"],\s*['"]false['"]\)|removeAttribute\(['"]aria-invalid['"]\)/,
-  );
-});
-
-test('empty Continue click on overlay DOM sets aria-invalid and does not override', async () => {
+async function mount(handlers = {}) {
   const { document, MutationObserver, matchMedia } = createOverlayDocument();
   const runtime = await loadClassicScript(new URL('../intervention-overlay.js', import.meta.url), {
-    chrome,
-    document,
-    MutationObserver,
-    matchMedia,
+    chrome, document, MutationObserver, matchMedia, setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout,
   });
-  const { createInterventionOverlay: createOverlay } = runtime.IntentLock.interventionOverlay;
-  let overrideCalls = 0;
-  const overlay = createOverlay({
-    onOverride() {
-      overrideCalls += 1;
-    },
-    onCloseTab() {},
-    onEndSession() {},
+  const overlay = runtime.IntentLock.interventionOverlay.createInterventionOverlay({
+    onOverride() {}, onCloseTab() {}, onEndSession() {}, ...handlers,
   });
-  overlay.show({ reason: 'You are drifting from your intent.', intent: 'Write the tests' });
+  const shadow = () => document.getElementById('intentlock-intervention-host')?.__shadow;
+  const find = selector => shadow().querySelector(selector);
+  const type = (text) => {
+    find('#intentlock-reflection').value = text;
+    find('#intentlock-reflection').dispatchEvent({ type: 'input' });
+  };
+  const submit = () => find('#lock-form').dispatchEvent({ type: 'submit', preventDefault() {} });
+  return { document, overlay, find, type, submit, api: runtime.IntentLock.interventionOverlay };
+}
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
-  const host = document.getElementById('intentlock-intervention-host');
-  assert.ok(host, 'show() must attach the overlay host');
-  const shadow = host.__shadow;
-  assert.ok(shadow, 'overlay host must expose a testable shadow root');
-  const textarea = shadow.querySelector('#intentlock-reflection');
-  const overrideBtn = shadow.querySelector('.override-btn');
-  const errorText = shadow.querySelector('#transition-error');
-  assert.ok(textarea && overrideBtn && errorText);
-
-  assert.notEqual(textarea.getAttribute('aria-invalid'), 'true');
-  assert.equal(overrideBtn.disabled, false, 'Continue must stay clickable when why is empty');
-  overrideBtn.click();
-
-  assert.equal(textarea.getAttribute('aria-invalid'), 'true');
-  assert.equal(errorText.textContent, 'Write why, or close this tab.');
-  assert.equal(overrideCalls, 0);
-  assert.equal(document.activeElement, textarea);
+test('Continue needs a reason: disabled while empty, and an empty submit never overrides', async () => {
+  const calls = [];
+  const { document, overlay, find, type, submit } = await mount({ onOverride: call => { calls.push(call); } });
+  overlay.show({ reason: 'You are drifting from your intent.', intent: 'Write the tests', state: { sessionId: 's', nonce: 'n' } });
+  assert.equal(document.activeElement, find('#intentlock-reflection'));
+  assert.equal(find('#intentlock-reflection').getAttribute('maxlength'), '2000');
+  assert.equal(find('.override-btn').disabled, true);
+  submit();
+  type('   ');
+  assert.equal(find('.override-btn').disabled, true);
+  submit();
+  assert.deepEqual(calls, []);
+  type(' It has the numbers ');
+  assert.equal(find('.override-btn').disabled, false);
+  find('#intentlock-mark-related').checked = true;
+  find('#intentlock-mark-related').dispatchEvent({ type: 'change' });
+  assert.equal(find('[data-role="continue-label"]').textContent, 'Allow for session');
+  submit();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].reflection, 'It has the numbers');
+  assert.equal(calls[0].markRelated, true);
+  assert.equal(calls[0].state.nonce, 'n');
 });
 
-test('overlay hide timeout is 180ms and host uses page tokens', async () => {
-  const css = buildOverlayStyles();
-  const src = await readFile(new URL('../intervention-overlay.js', import.meta.url), 'utf8');
-  assert.match(css, /--bg-white:\s*#ffffff/);
-  assert.match(css, /--fg-black:\s*#000000/);
-  assert.match(css, /-webkit-font-smoothing:\s*antialiased/);
-  assert.match(css, /text-underline-offset:\s*0\.2em/);
-  assert.match(css, /\.related-row input[\s\S]*width:\s*18px/);
-  const buttonBlock = css.match(/\n\s*button\s*\{([^}]+)\}/);
-  assert.ok(buttonBlock, 'overlay button styles required');
-  assert.match(buttonBlock[1], /transform/);
-  assert.match(css, /button:hover|button:active/);
-  assert.match(src, /setTimeout\(finishHide,\s*180\)/);
-  assert.match(src, /Time budget exceeded\./);
-  assert.match(src, /Write why to continue\./);
-  assert.match(src, /maxLength\s*=\s*2000|setAttribute\(['"]maxlength['"],\s*['"]2000['"]\)/i);
+test('a running action disables the controls; a failed one is shown and gives them back', async () => {
+  let fail;
+  const { overlay, find, type, submit } = await mount({ onOverride: () => new Promise((_, reject) => { fail = reject; }) });
+  overlay.show({ intent: 'Write the tests' });
+  type('needed');
+  submit();
+  for (const selector of ['.close-tab-btn', '.override-btn', '.end-session-btn', '#intentlock-reflection']) assert.equal(find(selector).disabled, true, selector);
+  fail(new Error('This intervention is stale.'));
+  await settle();
+  assert.equal(find('#transition-error').textContent, 'This intervention is stale.');
+  assert.equal(find('.override-btn').disabled, false);
+  assert.equal(find('#intentlock-reflection').value, 'needed');
+});
+
+test('End session asks for confirmation and can be cancelled', async () => {
+  let ended = 0;
+  const { overlay, find } = await mount({ onEndSession: () => { ended += 1; } });
+  overlay.show({ intent: 'Write the tests' });
+  assert.equal(find('.cancel-end-btn').hidden, true);
+  find('.end-session-btn').click();
+  assert.equal(find('[data-role="end-label"]').textContent, 'Confirm end session');
+  find('.cancel-end-btn').click();
+  assert.equal(find('[data-role="end-label"]').textContent, 'End session');
+  assert.equal(ended, 0);
+  find('.end-session-btn').click();
+  find('.end-session-btn').click();
+  assert.equal(ended, 1);
+});
+
+test('a site policy block names the host, category and rule, and offers no override', async () => {
+  const calls = [];
+  const { overlay, find } = await mount({ onReturn: () => { calls.push('return'); }, onEditPolicies: () => { calls.push('edit'); } });
+  const state = { kind: 'policy', category: 'Social Media', originalUrl: 'https://www.x.com/home', rule: { source: 'category', pattern: 'x.com', action: 'block' } };
+  overlay.show({ reason: 'You visited a site your session has blocked.', intent: 'Write the tests', state });
+  assert.equal(find('#intentlock-intervention-title').textContent, 'x.com is blocked during this session.');
+  assert.equal(find('[data-role="reason"]').textContent, 'Your Social Media policy is set to block during active focus sessions.');
+  assert.equal(find('#intentlock-policy-details').hidden, true);
+  find('.policy-toggle-btn').click();
+  assert.equal(find('.policy-toggle-btn').getAttribute('aria-expanded'), 'true');
+  assert.equal(find('#intentlock-policy-details').hidden, false);
+  assert.equal(find('[data-role="rule-detail"]').textContent, 'Pattern: x.com · Action: Block');
+  assert.equal(find('.override-btn'), null);
+  find('.edit-policies-btn').click();
+  await settle();
+  find('.return-btn').click();
+  assert.deepEqual(calls, ['edit', 'return']);
+
+  overlay.show({ intent: 'Write the tests', state: { kind: 'policy', originalUrl: 'https://games.example/' } });
+  assert.match(find('[data-role="reason"]').textContent, /your block list/, 'without a category it claims none');
+});
+
+test('the clock shows the real budget, or nothing when there is none', async () => {
+  const { overlay, find, api } = await mount();
+  const now = 10_000_000;
+  const session = { startTime: now - 20 * 60_000, timeBudget: 45, pausedMs: 5 * 60_000 };
+  assert.equal(api.budgetLeftMs(session, now), 30 * 60_000);
+  assert.equal(api.budgetLeftMs({ ...session, pausedAt: now - 60_000 }, now), 31 * 60_000);
+  assert.equal(api.budgetLeftMs({ ...session, timeBudget: null }, now), null);
+  assert.equal(api.formatClock(3_723_000), '1:02:03');
+  overlay.show({ intent: 'Write the tests', session: { startTime: Date.now(), timeBudget: null } });
+  assert.equal(find('[data-role="timer"]').hidden, true);
+  overlay.show({ intent: 'Write the tests', session: { startTime: Date.now() - 60_000, timeBudget: 1 } });
+  assert.match(find('[data-role="timer"]').textContent, /left$|over$/);
+});
+
+test('showing the same lock again keeps what the user typed; hiding removes it from the page', async () => {
+  const { document, overlay, find, type } = await mount();
+  const lock = { intent: 'Write the tests', state: { sessionId: 's', nonce: 'n' } };
+  overlay.show(lock);
+  type('half a thou');
+  overlay.show(lock);
+  assert.equal(find('#intentlock-reflection').value, 'half a thou');
+  overlay.show({ ...lock, state: { sessionId: 's', nonce: 'other' } });
+  assert.equal(find('#intentlock-reflection').value, '');
+  overlay.hide();
+  assert.equal(overlay.isVisible(), false);
+  assert.equal(document.getElementById('intentlock-intervention-host'), null);
 });
 
 test('classic overlay refuses a pre-existing global API property', async () => {
@@ -177,19 +206,38 @@ test('classic overlay refuses a pre-existing global API property', async () => {
 });
 
 test('the lock explains what each way out does, including budget expiry', async () => {
-  const { document, MutationObserver, matchMedia } = createOverlayDocument();
-  const runtime = await loadClassicScript(new URL('../intervention-overlay.js', import.meta.url), {
-    chrome, document, MutationObserver, matchMedia,
-  });
-  const overlay = runtime.IntentLock.interventionOverlay.createInterventionOverlay({
-    onOverride() {}, onCloseTab() {}, onEndSession() {},
-  });
+  const { overlay, find } = await mount();
   overlay.show({ reason: "You've spent a long time on an unrelated site.", intent: 'Write the tests' });
-  const shadow = document.getElementById('intentlock-intervention-host').__shadow;
-  const explanation = shadow.querySelector('[data-role="explanation"]');
-  assert.match(explanation.textContent, /5 minutes/);
-  assert.match(explanation.textContent, /rest of this session/);
-  assert.match(explanation.textContent, /time budget runs separately/);
+  assert.equal(find('[data-role="reason"]').textContent, "You've spent a long time on an unrelated site.");
+  assert.match(find('[data-role="explanation"]').textContent, /5 min on this site/);
+  assert.match(find('[data-role="explanation"]').textContent, /full session/);
   overlay.show({ reason: 'Time budget exceeded.', intent: 'Write the tests' });
-  assert.match(explanation.textContent, /budget has run out/);
+  assert.equal(find('#intentlock-intervention-title').textContent, 'Time budget exceeded.');
+  assert.match(find('[data-role="reason"]').textContent, /budget has run out/);
+  assert.match(find('[data-role="explanation"]').textContent, /does not add time/);
+});
+
+test('the lock goes back on top when the page opens a dialog or popover over it', async () => {
+  const { document, MutationObserver, matchMedia } = createOverlayDocument();
+  const windowListeners = new Map();
+  const createElement = document.createElement.bind(document);
+  let opened = 0;
+  document.createElement = (tag) => {
+    const el = createElement(tag);
+    if (tag === 'dialog') Object.assign(el, { open: false, showModal() { el.open = true; opened += 1; }, close() { el.open = false; } });
+    return el;
+  };
+  const runtime = await loadClassicScript(new URL('../intervention-overlay.js', import.meta.url), {
+    chrome, document, MutationObserver, matchMedia, setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout,
+    addEventListener: (type, handler) => windowListeners.set(type, handler), removeEventListener: type => windowListeners.delete(type),
+  });
+  const overlay = runtime.IntentLock.interventionOverlay.createInterventionOverlay({});
+  overlay.show({ intent: 'Write the tests' });
+  assert.equal(opened, 1);
+  windowListeners.get('toggle')({ type: 'toggle', newState: 'closed' });
+  assert.equal(opened, 1);
+  windowListeners.get('toggle')({ type: 'toggle', newState: 'open' });
+  assert.equal(opened, 2);
+  overlay.hide();
+  assert.equal(windowListeners.has('toggle'), false, 'nothing is left on the page');
 });

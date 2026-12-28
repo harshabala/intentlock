@@ -1,0 +1,19 @@
+/* The lock and the check-in, inside their shadow roots. */
+:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
+/* The lock leaving: the page underneath is usable at once. */
+.il-leaving { opacity: 0; pointer-events: none; transition: opacity 150ms ease-in; }
+
+/* The cards hold focus only so that Tab reaches their controls. */
+#intentlock-checkin-card:focus-visible,
+article:focus-visible { outline: none; }
+
+/* Pulse in place: an SVG shape otherwise scales about the middle of the whole diagram. */
+.vv-pulse-node { transform-box: fill-box; }
+
+/* The lock's modal layer: only a carrier, so the browser's dialog box styles go. */
+.il-modal {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; outline: none;
+}
+.il-modal::backdrop { display: none; }

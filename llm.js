@@ -33,9 +33,11 @@ function serializeUntrustedPromptData(value) {
  * @param {string} intent User's stated aim
  * @param {string} url Current URL
  * @param {Array} history Recent events
+ * @param {object} [details] filled in with how the verdict was reached: `decided` (the model answered),
+ *   `cached`, `config`, provider-reported `tokens` and the `error` of a failed request
  * @returns {Promise<{ isAligned: boolean, confidence: number }>}
  */
-async function checkDriftLLM(intent, url, history) {
+async function checkDriftLLM(intent, url, history, details = {}) {
   const storageEpoch = captureErrorEpoch();
   if (await trackingIsDisabled()) {
     return { isAligned: true, confidence: 0, llmSkipped: 'tracking_disabled' };
@@ -45,9 +47,12 @@ async function checkDriftLLM(intent, url, history) {
     return { isAligned: true, confidence: 1.0 };
   }
 
+  details.config = config;
   const cacheKey = buildDriftCacheKey(intent, url, history);
   const cached = getCachedDrift(cacheKey);
   if (cached) {
+    details.decided = true;
+    details.cached = true;
     return cached;
   }
 
@@ -81,7 +86,9 @@ async function checkDriftLLM(intent, url, history) {
     });
 
     if (!await isErrorEpochCurrent(storageEpoch)) return { isAligned: true, confidence: 0, llmSkipped: 'data_deletion' };
+    details.tokens = result.tokens ?? null;
     if (!result.ok) {
+      details.error = result.error;
       if (result.error?.code === 'quota_backoff' || result.error?.code === 'quota_exceeded') {
         return { isAligned: true, confidence: 0, llmSkipped: result.error.code };
       }
@@ -102,6 +109,7 @@ async function checkDriftLLM(intent, url, history) {
         details: { providerId: config.providerId },
         source: 'checkDriftLLM',
       }, storageEpoch);
+      details.error = { code: 'invalid_response', message: 'The AI check returned an unexpected answer.' };
       return { isAligned: true, confidence: 0 };
     }
 
@@ -109,6 +117,7 @@ async function checkDriftLLM(intent, url, history) {
       isAligned: parsed.aligned,
       confidence: parsed.confidence,
     };
+    details.decided = true;
     setCachedDrift(cacheKey, driftResult);
     return driftResult;
   } catch (error) {
@@ -118,6 +127,7 @@ async function checkDriftLLM(intent, url, history) {
       details: { providerId: config.providerId, error: error.message },
       source: 'checkDriftLLM',
     }, storageEpoch);
+    details.error = { code: 'invalid_response', message: 'The AI check returned an unexpected answer.' };
     return { isAligned: true, confidence: 0 };
   }
 }

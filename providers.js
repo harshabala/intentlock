@@ -99,7 +99,7 @@ const activeProviderControllers = new Set();
 
 if (typeof chrome !== 'undefined') {
   chrome.storage?.onChanged?.addListener?.((changes, areaName) => {
-    if (areaName !== 'local' || changes.trackingEnabled?.newValue !== false) return;
+    if (areaName !== 'local' || (changes.trackingEnabled?.newValue !== false && changes.aiDisabled?.newValue !== true)) return;
     activeProviderControllers.forEach((controller) => controller.abort());
   });
 }
@@ -115,7 +115,18 @@ function trackingDisabledResult(providerId) {
   };
 }
 
-async function assertTrackingEnabled(providerId) {
+function aiOffResult() {
+  return { ok: false, error: { code: 'ai_off', message: 'AI checks are turned off. Save an AI engine in Settings to turn them on.' } };
+}
+
+async function aiIsOff() {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return false;
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['aiDisabled'], (result) => resolve(result?.aiDisabled === true));
+  });
+}
+
+async function assertRequestAllowed(providerId) {
   if (isStorageDeletionActive()) {
     const error = new Error('LLM calls are disabled while data deletion is in progress.');
     error.code = 'data_deletion';
@@ -127,6 +138,10 @@ async function assertTrackingEnabled(providerId) {
     error.code = 'tracking_disabled';
     error.providerId = providerId;
     throw error;
+  }
+  if (await aiIsOff()) {
+    const { error: { code, message } } = aiOffResult();
+    throw Object.assign(new Error(message), { code, providerId });
   }
 }
 
@@ -303,6 +318,30 @@ export function isLlmConfigured(config) {
   return Boolean(config.apiKey);
 }
 
+/** True when requests stay on this machine: a built-in local provider or a loopback custom endpoint. */
+export function isLocalConfig(config) {
+  if (getProvider(config?.providerId)?.isLocal) return true;
+  try {
+    return config?.providerId === 'custom' && isLoopbackHostname(new URL(config.baseUrl).hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function providerLabel(config) {
+  if (config?.providerId === 'custom' && config.customLabel?.trim()) return config.customLabel.trim();
+  return getProvider(config?.providerId)?.label || null;
+}
+
+/** Where a key is sent. A saved key is bound to this and never follows a change of destination. */
+export function providerDestination(config) {
+  const stored = config && typeof config === 'object' ? config : {};
+  const provider = PROVIDERS[stored.providerId] ? stored.providerId : DEFAULT_PROVIDER_ID;
+  if (provider !== 'custom') return provider; // Built-in endpoints are fixed.
+  return JSON.stringify([provider, String(stored.baseUrl || '').trim(),
+    stored.authType || PROVIDERS.custom.authType, stored.apiStyle || PROVIDERS.custom.apiStyle]);
+}
+
 export async function getLlmConfig() {
   const unconfigured = {
     providerId: null,
@@ -320,7 +359,11 @@ export async function getLlmConfig() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.local.get(['llmProviderConfig'], (localRes) => {
+    chrome.storage.local.get(['llmProviderConfig', 'aiDisabled'], (localRes) => {
+      if (localRes?.aiDisabled === true) {
+        resolve({ ...unconfigured, disabled: true });
+        return;
+      }
       const stored = localRes?.llmProviderConfig || {};
       const providerId = stored.providerId;
       const provider = getProvider(providerId);
@@ -335,7 +378,7 @@ export async function getLlmConfig() {
           provider,
           apiKey,
           model: stored.model || provider.defaultModel,
-          baseUrl: providerId === 'custom'
+          baseUrl: providerId === 'custom' || provider.isLocal
             ? (stored.baseUrl || provider.defaultBaseUrl)
             : provider.defaultBaseUrl,
           customLabel: stored.customLabel || '',
@@ -362,7 +405,7 @@ export async function getLlmConfig() {
 async function postProviderJson(url, { providerId, body, headers = {} }) {
   const controller = createProviderController();
   try {
-    await assertTrackingEnabled(providerId);
+    await assertRequestAllowed(providerId);
   } catch (error) {
     if (controller) activeProviderControllers.delete(controller);
     throw error;
@@ -404,7 +447,13 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, 
   }
 
   const data = await postProviderJson(url, { providerId, body, headers });
-  return data.choices?.[0]?.message?.content ?? null;
+  const usage = data.usage;
+  return {
+    text: data.choices?.[0]?.message?.content ?? null,
+    tokens: Number.isFinite(usage?.total_tokens)
+      ? sumUsage(usage.total_tokens)
+      : sumUsage(usage?.prompt_tokens, usage?.completion_tokens),
+  };
 }
 
 async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, providerId }) {
@@ -421,7 +470,10 @@ async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens,
     body.generationConfig.responseMimeType = 'application/json';
   }
   const data = await postProviderJson(url, { providerId, body });
-  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+  return {
+    text: data.candidates?.[0]?.content?.parts?.[0]?.text ?? null,
+    tokens: sumUsage(data.usageMetadata?.totalTokenCount),
+  };
 }
 
 async function callOllama({ baseUrl, model, prompt, jsonMode, maxTokens, temperature, providerId }) {
@@ -435,7 +487,31 @@ async function callOllama({ baseUrl, model, prompt, jsonMode, maxTokens, tempera
     body.format = 'json';
   }
   const data = await postProviderJson(baseUrl, { providerId, body });
-  return data.message?.content ?? null;
+  return {
+    text: data.message?.content ?? null,
+    tokens: sumUsage(data.prompt_eval_count, data.eval_count),
+  };
+}
+
+function sumUsage(...counts) {
+  const reported = counts.filter(count => Number.isFinite(count) && count >= 0);
+  return reported.length ? reported.reduce((sum, count) => sum + count, 0) : null;
+}
+
+function styleOf(config) {
+  return config.providerId === 'custom' ? (config.apiStyle || 'openai') : getProvider(config.providerId)?.apiStyle;
+}
+
+/** Sends one prompt with the given config. Returns the text and the usage the provider reported, or null. */
+async function requestCompletion(config, request) {
+  const call = { openai: callOpenAiCompatible, gemini: callGemini, ollama: callOllama }[styleOf(config)];
+  if (!call) {
+    const error = new Error('Unsupported API format.');
+    error.apiError = { code: 'unsupported_provider', message: error.message, providerId: config.providerId };
+    throw error;
+  }
+  const { baseUrl, apiKey, model, authType, providerId } = config;
+  return call({ baseUrl, apiKey, model, authType, providerId, ...request });
 }
 
 async function chatCompletionInternal(prompt, options = {}) {
@@ -460,6 +536,7 @@ async function chatCompletionInternal(prompt, options = {}) {
     }
   }
 
+  if (config.disabled) return aiOffResult();
   const configError = validateProviderConfig(config);
   if (configError) {
     const error = { code: 'invalid_provider_config', message: configError, providerId: config.providerId };
@@ -482,52 +559,10 @@ async function chatCompletionInternal(prompt, options = {}) {
     };
   }
 
-  const apiStyle = config.providerId === 'custom'
-    ? (config.apiStyle || 'openai')
-    : config.provider.apiStyle;
-
   try {
-    let text = null;
-    switch (apiStyle) {
-      case 'openai':
-        text = await callOpenAiCompatible({
-          baseUrl: config.baseUrl,
-          apiKey: config.apiKey,
-          model: config.model,
-          prompt,
-          jsonMode,
-          maxTokens,
-          temperature,
-          authType: config.authType,
-          providerId: config.providerId,
-        });
-        break;
-      case 'gemini':
-        text = await callGemini({
-          baseUrl: config.baseUrl,
-          apiKey: config.apiKey,
-          model: config.model,
-          prompt,
-          jsonMode,
-          maxTokens,
-          temperature,
-          providerId: config.providerId,
-        });
-        break;
-      case 'ollama':
-        text = await callOllama({
-          baseUrl: config.baseUrl,
-          model: config.model,
-          prompt,
-          jsonMode,
-          maxTokens,
-          temperature,
-          providerId: config.providerId,
-        });
-        break;
-      default:
-        return { ok: false, error: { code: 'unsupported_provider', message: 'Unsupported API format.', providerId: config.providerId } };
-    }
+    const { text, tokens } = await requestCompletion(config, { prompt, jsonMode, maxTokens, temperature });
+    // Usage is passed on only when the provider reported it; it is never estimated.
+    const usage = tokens === null ? {} : { tokens };
 
     if (!await isErrorEpochCurrent(storageEpoch)) return { ok: false, error: { code: 'data_deletion', message: 'Data changed during this request.' } };
     if (!text) {
@@ -538,21 +573,22 @@ async function chatCompletionInternal(prompt, options = {}) {
         details: emptyError,
         source: 'chatCompletion',
       }, storageEpoch);
-      return { ok: false, error: emptyError };
+      return { ok: false, error: emptyError, ...usage };
     }
 
-    return { ok: true, text };
+    return { ok: true, text, ...usage };
   } catch (error) {
     if (!await isErrorEpochCurrent(storageEpoch)) return { ok: false, error: { code: 'data_deletion', message: 'Data changed during this request.' } };
     // An opt-out aborts in-flight requests; that is not a provider failure.
     if (error?.code === 'tracking_disabled' || await trackingIsDisabled()) {
       return trackingDisabledResult(error.providerId || config.providerId);
     }
+    if (error?.code === 'ai_off' || await aiIsOff()) return aiOffResult();
     const bodyText = error.bodyText || error.message || '';
     const apiError = error.apiError || classifyApiError(error.status || 0, bodyText, config.providerId);
 
     if (apiError.code === 'network_error' || (apiError.status || 0) >= 500) {
-      setQuotaBackoff({ retryAfterMs: TRANSIENT_BACKOFF_MS });
+      setQuotaBackoff({ retryAfterMs: TRANSIENT_BACKOFF_MS, kind: 'unreachable' });
     }
     if (apiError.code === 'quota_exceeded') {
       setQuotaBackoff({ retryAfterMs: parseRetryAfterMs(bodyText, Date.now(), error.retryAfterHeader) });
@@ -588,7 +624,8 @@ export async function chatCompletion(prompt, options = {}) {
   if (!await isErrorEpochCurrent(storageEpoch)) return { ok: false, error: { code: 'data_deletion', message: 'Data changed during this request.' } };
   const key = JSON.stringify([prompt, options, await storageEpoch]);
   const existing = inFlightRequests.get(key);
-  if (existing) return existing;
+  // A caller that joins a running request must not count its tokens again.
+  if (existing) return existing.then(result => ({ ...result, tokens: undefined }));
   if (inFlightRequests.size >= MAX_PROVIDER_CONCURRENCY) {
     return { ok: false, error: { code: 'provider_busy', message: 'Another provider check is already in progress.' } };
   }
@@ -610,4 +647,63 @@ export async function trackingIsDisabled() {
   return new Promise((resolve) => {
     chrome.storage.local.get(['trackingEnabled'], (result) => resolve(result?.trackingEnabled === false));
   });
+}
+
+const TEST_FIELDS = ['providerId', 'model', 'baseUrl', 'customLabel', 'apiStyle', 'authType', 'key'];
+const TEST_PROMPT = 'Reply with the JSON object {"ok": true}.';
+let connectionTestRunning = false;
+
+/**
+ * Sends one fixed prompt, with no user data, to the saved provider or to `override` (unsaved form values).
+ * Nothing is stored: an entered key is used for this request only, and a saved key is used only when the
+ * destination is the one it was saved for.
+ */
+export async function testProviderConnection(override = null) {
+  const failed = (message, extra = {}) => ({ ok: false, ms: 0, message, inUse: false, requested: false, ...extra });
+  if (isStorageDeletionActive()) return failed('Data deletion is in progress.');
+  if (await trackingIsDisabled()) return failed('Turn tracking on to use AI checks.');
+  const saved = await getLlmConfig();
+  if (saved.disabled) return failed(aiOffResult().error.message);
+  let config = saved;
+  if (override !== null && override !== undefined) {
+    if (typeof override !== 'object' || Array.isArray(override) ||
+        Object.entries(override).some(([key, value]) => !TEST_FIELDS.includes(key) || (value != null && typeof value !== 'string') ||
+          value?.length > 8192)) return failed('Invalid connection settings.');
+    const provider = getProvider(override.providerId);
+    const custom = provider?.id === 'custom';
+    config = {
+      ...override,
+      provider,
+      model: override.model?.trim() || provider?.defaultModel || '',
+      baseUrl: (custom || provider?.isLocal ? override.baseUrl?.trim() : '') || provider?.defaultBaseUrl || '',
+      authType: custom ? (override.authType || provider.authType) : provider?.authType,
+      apiStyle: custom ? (override.apiStyle || provider.apiStyle) : provider?.apiStyle,
+      apiKey: override.key?.trim() ||
+        (providerDestination(override) === providerDestination(saved) ? saved.apiKey : null),
+    };
+    delete config.key;
+  }
+  const invalid = validateProviderConfig(config);
+  if (invalid) return failed(invalid);
+  if (!isLlmConfigured(config)) return failed('Enter and save an API key first.');
+  if (connectionTestRunning) return failed('A connection test is already running.');
+  connectionTestRunning = true;
+  const about = {
+    requested: true,
+    engine: isLocalConfig(config) ? 'local' : 'cloud',
+    model: config.model,
+    inUse: providerDestination(config) === providerDestination(saved) && config.model === saved.model
+      && config.baseUrl === saved.baseUrl && config.apiKey === saved.apiKey,
+  };
+  const started = performance.now();
+  const elapsed = () => Math.round(performance.now() - started);
+  try {
+    const { tokens } = await requestCompletion(config, { prompt: TEST_PROMPT, jsonMode: true, maxTokens: 10, temperature: 0 });
+    return { ok: true, ms: elapsed(), message: 'Connected.', tokens, ...about };
+  } catch (error) {
+    const apiError = error.apiError || classifyApiError(error.status || 0, error.code === 'provider_timeout' ? error.message : '', config.providerId);
+    return failed(redactSecrets(apiError.message), { ...about, ms: elapsed(), code: error.code || apiError.code });
+  } finally {
+    connectionTestRunning = false;
+  }
 }

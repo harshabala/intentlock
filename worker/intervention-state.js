@@ -123,7 +123,7 @@ export function installInterventionState(s) {
       const stateEntry = findStateEntry(states, state);
       if (!stateEntry) return { ok: false, error: 'This intervention is no longer pending.' };
 
-      if (!['override', 'mark-related', 'end-session', 'close-tab'].includes(transition)) {
+      if (!['override', 'mark-related', 'end-session', 'close-tab', 'return-to-session'].includes(transition)) {
         return { ok: false, error: 'Unsupported intervention transition.' };
       }
 
@@ -150,15 +150,22 @@ export function installInterventionState(s) {
         };
       }
 
-      if (transition === 'close-tab') {
+      if (transition === 'close-tab' || transition === 'return-to-session') {
+        const closing = transition === 'close-tab';
         try {
-          await s.removeTab(tabId);
+          if (closing) await s.removeTab(tabId);
+          else await s.updateTab(tabId, { url: chrome.runtime.getURL('newtab.html') });
         } catch (error) {
-          return { ok: false, error: error.message || 'Unable to close the locked tab.' };
+          return { ok: false, error: error.message || (closing ? 'Unable to close the locked tab.' : 'Unable to open your session in this tab.') };
         }
         delete states[stateEntry];
         await s.persistInterventionStates(states);
-        return { ok: true, transition, closeTab: true };
+        const host = s.extractDomain(state.originalUrl);
+        void s.trace({
+          type: 'user_block', host,
+          message: closing ? 'You closed the locked tab.' : 'You went back to your session.', payload: { action: transition },
+        });
+        return closing ? { ok: true, transition, closeTab: true } : { ok: true, transition };
       }
 
       delete states[stateEntry];
@@ -198,6 +205,7 @@ export function installInterventionState(s) {
       await s.storageSet(values);
       await s.persistInterventionStates(states);
       s.currentSession = session;
+      s.traceGrace(values.relatedDomainMarks ? 'mark-related' : 'override', domain);
       return { ok: true, transition, session, state };
     });
   };

@@ -4,171 +4,187 @@
 
 (function exposeCheckinPrompt(root) {
   const HOST_ID = 'intentlock-checkin-host';
+  const RESOLVED_MS = 2400;
+  const EXIT_MS = 150;
+  const KEYS = { 1: 'yes', 2: 'quick', 3: 'drifted' };
+
+  // images/intentlock-icon-dark.svg, inline so that no web page can load (and detect) an extension image.
+  const MARK = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" class="w-5 h-5 shrink-0" aria-hidden="true" viewBox="0 0 128 128" fill="none"><rect x="4" y="4" width="120" height="120" rx="22" fill="#000000" stroke="#333333" stroke-width="3"/><g stroke="#525252" stroke-width="2" stroke-linecap="square"><path d="M16 24V16H24"/><path d="M104 16H112V24"/><path d="M16 104V112H24"/><path d="M104 112H112V104"/></g><circle cx="64" cy="64" r="46" stroke="#333333" stroke-width="2"/><g stroke="#A3A3A3" stroke-width="2.5" stroke-linecap="square"><line x1="64" y1="12" x2="64" y2="18"/><line x1="64" y1="110" x2="64" y2="116"/><line x1="12" y1="64" x2="18" y2="64"/><line x1="110" y1="64" x2="116" y2="64"/></g><g stroke="#525252" stroke-width="2" stroke-linecap="square"><line x1="27" y1="27" x2="31" y2="31"/><line x1="101" y1="101" x2="97" y2="97"/><line x1="101" y1="27" x2="97" y2="31"/><line x1="27" y1="101" x2="31" y2="97"/></g><circle cx="64" cy="64" r="37" stroke="#737373" stroke-width="2" stroke-dasharray="20 8 5 8" stroke-linecap="butt"/><circle cx="90" cy="38" r="3.5" fill="#FFFFFF"/><circle cx="64" cy="64" r="27" stroke="#333333" stroke-width="5" stroke-dasharray="2 4"/><path d="M64 37 A27 27 0 1 1 37 64" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="butt"/><circle cx="64" cy="64" r="16" stroke="#525252" stroke-width="1.5" stroke-dasharray="3 4"/><line x1="44" y1="64" x2="84" y2="64" stroke="#525252" stroke-width="1.5"/><path d="M64 42L68.5 50H59.5L64 42Z" fill="#FF2A00"/><circle cx="64" cy="64" r="6.5" fill="#FF2A00"/><circle cx="64" cy="64" r="2.2" fill="#FFFFFF"/></svg>';
+
+  const overlayApi = () => root.IntentLock?.interventionOverlay;
 
   function buildStyles() {
-    const { tokens, icons } = root.IntentLock?.design || { tokens: '', icons: '' };
-    return `
-    :host {
-      all: initial;
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 2147483646;
-      ${tokens}
-      /* Only the registered names: the host page may have its own "IBM Plex Mono". */
-      --font-mono: "IntentLock Plex Mono", ui-monospace, "SF Mono", monospace;
-      --font-serif: "IntentLock Source Serif", "Iowan Old Style", Palatino, Georgia, serif;
-      --font-statement: "IntentLock Source Serif Display", "Iowan Old Style", Palatino, Georgia, serif;
-      color: var(--fg, #fff);
-      font: 400 var(--text-body, 14px) / 1.5 var(--font-mono, ui-monospace, monospace);
-      -webkit-font-smoothing: antialiased;
-    }
-    ${icons}
-    *, *::before, *::after { box-sizing: border-box; }
-    .card {
-      width: min(368px, calc(100vw - 32px));
-      padding: 20px 20px 16px;
-      background: var(--bg, #000);
-      color: var(--fg, #fff);
-      border-radius: var(--corner-radius, 2px);
-      box-shadow: 0 0 0 1px var(--line, #3a3a3a), 0 16px 48px rgb(0 0 0 / 0.4);
-      opacity: 0;
-      transform: translateY(16px);
-      transition: opacity var(--press, 120ms) ease-out, transform var(--hover, 160ms) ease-out;
-    }
-    .card.is-in {
-      opacity: 1;
-      transform: none;
-      transition: opacity var(--hover, 160ms) ease-out, transform var(--enter, 280ms) var(--ease-out, ease-out);
-    }
-    h2, p { margin: 0; font-weight: 400; }
-    h2 { font-size: inherit; color: var(--muted, #a8a8a8); }
-    .intent {
-      margin-top: 4px;
-      padding-bottom: 0.14em;
-      font: italic 400 24px / 1.2 var(--font-statement, Georgia, serif);
-      overflow-wrap: anywhere;
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-    }
-    .line { height: 3px; margin: 10px 0 12px; background: var(--fg, #fff); }
-    .why { font-size: var(--text-small, 12px); color: var(--muted, #a8a8a8); }
-    .actions { display: flex; flex-direction: column; margin: 10px -12px 0; }
-    button {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 44px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: var(--corner-radius, 2px);
-      background: transparent;
-      color: var(--fg, #fff);
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      transition: background-color var(--hover, 160ms) ease-out, transform var(--press, 120ms) var(--ease-out, ease-out);
-    }
-    button:active:not(:disabled) { transform: scale(0.98); }
-    @media (hover: hover) {
-      button:hover:not(:disabled) { background: var(--surface, #161616); }
-    }
-    :focus-visible { outline: 2px solid var(--fg, #fff); outline-offset: -2px; }
-    .card:focus-visible { outline-color: transparent; } /* it only holds focus; Tab moves to the answers */
-    button:disabled { opacity: 0.5; cursor: default; }
-    input {
-      width: 100%; min-height: 44px; margin-top: 8px; padding: 0;
-      border: 0; border-bottom: 1px solid var(--field-line, #8a8a8a); border-radius: 0;
-      background: transparent; color: var(--fg, #fff); font: inherit; font-size: var(--text-small, 12px);
-    }
-    input:focus-visible { outline-color: transparent; border-color: var(--fg, #fff); box-shadow: 0 2px 0 var(--fg, #fff); }
-    input::placeholder { color: var(--muted, #a8a8a8); opacity: 1; }
-    .error:not(:empty) { margin-top: 10px; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
-    }
-    `;
+    return overlayApi()?.buildShadowStyles(`
+      display: block !important;
+      position: fixed !important;
+      right: 16px !important;
+      bottom: 16px !important;
+      z-index: 2147483646 !important;`) || '';
   }
+
+  const triage = (kind, key, icon, label, look, hint) => `
+          <button id="intentlock-checkin-${kind}" data-answer="${kind}" data-component-type="button" data-component-variant="${key === 1 ? 'primary' : 'secondary'}" type="button" aria-keyshortcuts="${key}" class="w-full min-h-[44px] px-md py-sm ${look}">
+            <span class="inline-flex items-center gap-xs"><i class="ph ${icon} text-[16px]" aria-hidden="true"></i><span data-role="label-${kind}">${label}</span></span>
+            <span class="font-label text-label-sm ${hint}" aria-hidden="true">${key}</span>
+          </button>`;
+
+  const CARD = `
+    <div class="h-sm w-full dither-dark-25 dither-drift border-b border-dark-outline-variant rounded-t-sm overflow-hidden shrink-0" aria-hidden="true"></div>
+    <div class="p-lg flex flex-col gap-md min-h-0 overflow-y-auto">
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-xs">${MARK}<span data-role="status" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Check-in</span></div>
+          <span data-role="timer" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums"></span>
+        </div>
+        <h2 id="intentlock-checkin-title" class="font-headline text-headline-md text-dark-on-surface">Still on task?</h2>
+        <p data-role="intent" class="intent font-headline text-body-md text-dark-on-surface break-words line-clamp-3"></p>
+        <p id="intentlock-checkin-why" data-role="why" class="font-label text-label-sm text-dark-on-surface-variant break-words"></p>
+      </header>
+      <div data-role="body" class="flex flex-col gap-md">
+        <input id="intentlock-checkin-reason" type="text" maxlength="200" autocomplete="off" aria-label="Optional: why is this for your task?" placeholder="Optional: why is this for your task?" class="min-h-[40px] w-full px-sm py-xs bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline focus:border-dark-outline">
+        <div class="flex flex-col gap-xs">${
+  triage('yes', 1, 'ph-check', 'Yes, this is for my task', 'bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-opacity duration-state-change hover:opacity-85 disabled:opacity-40', 'opacity-70')
+}${
+  triage('quick', 2, 'ph-clock', 'Just a quick check (5 min)', 'bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:bg-dark-surface-container-low disabled:opacity-40', 'text-dark-on-surface-variant')
+}${
+  triage('drifted', 3, 'ph-arrow-u-up-left', 'I drifted, go back', 'bg-dark-surface text-dark-on-surface border border-dark-outline-variant rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:border-dark-outline hover:bg-dark-surface-container-low disabled:opacity-40', 'text-dark-on-surface-variant')
+}
+        </div>
+        <p data-role="error" role="alert" class="error font-label text-label-sm text-signal break-words empty:hidden"></p>
+        <footer class="pt-xs flex items-center justify-start">
+          <button id="intentlock-checkin-close" data-answer="close" type="button" class="inline-flex items-center gap-xs font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-on-surface"><i class="ph ph-x text-[14px]" aria-hidden="true"></i><span>Close this tab</span></button>
+        </footer>
+      </div>
+      <div data-role="resolved" role="status" class="flex flex-col gap-sm pt-sm border-t border-dark-outline-variant" hidden>
+        <p data-role="resolved-text" class="font-body text-body-md text-dark-on-surface break-words"></p>
+      </div>
+    </div>`;
+
+  // What each answer did. "close" has no text: its tab is gone.
+  const RESOLVED = {
+    yes: { status: 'Aligned', title: 'Intent confirmed', why: 'Allowed for the current session.', text: 'Check-in logged' },
+    quick: { status: 'Grace 05:00', title: 'Quick check active', why: '5-minute window started.', text: 'IntentLock will check back after 5 minutes' },
+    drifted: { status: 'Redirected', title: 'Returning to focus', why: 'Good catch. Back to your task.', text: 'Drift logged' },
+  };
 
   // shadowMode 'open' exists only so browser tests can audit the card's real styles.
   function createCheckinPrompt({ onAnswer, shadowMode = 'closed' } = {}) {
     let host = null;
-    let shadow = null;
     let card = null;
     let state = null;
     let busy = false;
+    let resolved = false;
     let hideTimer = null;
+    let ticker = null;
     const els = {};
 
     function ensureHost() {
       if (host) return;
       host = document.createElement('div');
       host.id = HOST_ID;
-      shadow = host.attachShadow({ mode: shadowMode === 'open' ? 'open' : 'closed' });
-      if (globalThis.IntentLock?.interventionOverlay?.registerOverlayFonts) {
-        globalThis.IntentLock.interventionOverlay.registerOverlayFonts(document);
-      }
+      const shadow = host.attachShadow({ mode: shadowMode === 'open' ? 'open' : 'closed' });
+      overlayApi()?.registerOverlayFonts(document);
       const style = document.createElement('style');
       style.textContent = buildStyles();
+      const frame = document.createElement('div');
+      // Without .dark, as in the design: the buttons' lip stays black on this card.
+      frame.className = 'il-root font-body antialiased';
+      els.frame = frame;
       card = document.createElement('div');
-      card.className = 'card';
+      card.id = 'intentlock-checkin-card';
+      card.className = 'card spring-enter w-[360px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)] bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm flex flex-col shadow-xl';
       card.setAttribute('role', 'dialog');
       card.setAttribute('aria-modal', 'false');
       card.setAttribute('aria-labelledby', 'intentlock-checkin-title');
       card.setAttribute('aria-describedby', 'intentlock-checkin-why');
       card.tabIndex = -1;
-      const row = (kind, icon, label) => `
-          <button type="button" id="intentlock-checkin-${kind}" data-answer="${kind}"><i class="ph ph-${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
-      card.innerHTML = `
-        <h2 id="intentlock-checkin-title">Still on task?</h2>
-        <p class="intent" data-role="intent"></p>
-        <div class="line"></div>
-        <p class="why" id="intentlock-checkin-why" data-role="why"></p>
-        <div class="actions">${row('yes', 'check', 'Yes, this is for my task')}${row('quick', 'timer', 'Just a quick check (5 minutes)')}${row('drifted', 'arrow-u-up-left', 'I drifted, go back')}${row('close', 'x', 'Close this tab')}
-        </div>
-        <input type="text" maxlength="200" aria-label="Optional: why this is for your task" placeholder="Optional: why it is for your task">
-        <p class="error" role="alert" aria-live="polite" data-role="error"></p>`;
-      els.intent = card.querySelector('[data-role="intent"]');
-      els.why = card.querySelector('[data-role="why"]');
-      els.error = card.querySelector('[data-role="error"]');
-      els.reason = card.querySelector('input');
-      els.drifted = card.querySelector('#intentlock-checkin-drifted span');
+      card.innerHTML = CARD;
+      for (const name of ['status', 'timer', 'intent', 'why', 'body', 'error', 'resolved', 'resolved-text']) {
+        els[name] = card.querySelector(`[data-role="${name}"]`);
+      }
+      els.title = card.querySelector('#intentlock-checkin-title');
+      els.drifted = card.querySelector('[data-role="label-drifted"]');
+      els.reason = card.querySelector('#intentlock-checkin-reason');
       els.buttons = Array.from(card.querySelectorAll('button'));
       for (const button of els.buttons) {
-        button.addEventListener('click', () => answer(button.dataset.answer));
+        button.addEventListener('click', () => answer(button.getAttribute('data-answer')));
       }
-      card.addEventListener('keydown', onKeyDown);
       els.reason.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') answer('yes');
+        if (event.key === 'Enter' && !event.isComposing) answer('yes');
       });
-      shadow.append(style, card);
+      // What is typed here must not reach the page's own shortcuts.
+      for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'change', 'paste']) {
+        els.reason.addEventListener(type, (event) => {
+          if (event.key !== 'Escape') event.stopPropagation();
+        });
+      }
+      frame.appendChild(card);
+      shadow.append(style, frame);
     }
 
+    function isTypingTarget(node) {
+      if (!node?.tagName) return false;
+      // A custom element can hide a text field in a closed shadow root, so leave its keys alone.
+      return node.tagName.includes('-') || node.isContentEditable
+        || Boolean(node.closest?.('input, textarea, select, iframe, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"], [role="spinbutton"]'));
+    }
+
+    // The page keeps its keyboard: a digit answers only when nobody is typing and no one else used the key.
     function onKeyDown(event) {
+      if (!state || resolved) return;
       if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
+        const inside = event.target === host;
+        if (!inside && isTypingTarget(event.composedPath?.()[0] || event.target)) return;
+        if (inside) event.preventDefault();
         hide();
+        return;
       }
+      const kind = KEYS[event.key];
+      // Page scripts can dispatch key events; only a real key press may answer.
+      if (!kind || event.isTrusted === false || event.repeat || event.isComposing || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || document.designMode === 'on') return;
+      if (event.target !== host && (isTypingTarget(event.composedPath?.()[0] || event.target) || isTypingTarget(document.activeElement))) return;
+      event.preventDefault();
+      answer(kind);
     }
 
     function setBusy(value) {
       busy = value;
       for (const button of els.buttons || []) button.disabled = value;
+      if (els.reason) els.reason.disabled = value;
+      card?.setAttribute('aria-busy', String(value));
     }
 
     function answer(kind) {
-      if (busy || !state) return;
+      if (busy || resolved || !state) return;
+      const { id } = state;
       setBusy(true);
       els.error.textContent = '';
       const reason = kind === 'yes' ? els.reason.value.trim().slice(0, 200) : '';
-      Promise.resolve(typeof onAnswer === 'function' ? onAnswer({ id: state.id, answer: kind, reason }) : null)
+      Promise.resolve(typeof onAnswer === 'function' ? onAnswer({ id, answer: kind, reason }) : null)
+        .then(() => {
+          if (state?.id === id) resolve(kind, reason);
+        })
         .catch((error) => {
+          if (state?.id !== id) return;
           els.error.textContent = error?.message || 'Unable to send your answer.';
           setBusy(false);
         });
+    }
+
+    function resolve(kind, reason) {
+      const text = RESOLVED[kind];
+      if (!text) { hide(); return; }
+      resolved = true;
+      els.status.textContent = text.status;
+      els.title.textContent = text.title;
+      els.why.textContent = text.why;
+      els.body.hidden = true;
+      els.resolved.hidden = false;
+      els.resolved.classList.add('disclosure-enter');
+      els['resolved-text'].textContent = `${text.text}${reason ? ` (“${reason}”)` : ''}.`;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hide, RESOLVED_MS);
     }
 
     // CHECKIN_GRACE_MS in checkin-controller.js grants 5 minutes. The label names that grant.
@@ -186,29 +202,47 @@
     }
 
     function focusCardIfPageHasNone() {
-      if (pageOwnsFocus()) return;
-      card.focus();
+      if (pageOwnsFocus() || document.activeElement === host) return;
+      card.focus({ preventScroll: true });
     }
 
-    function show({ id, intent = '', why = '' } = {}) {
+    function tick() {
+      const left = overlayApi()?.budgetLeftMs(state?.session) ?? null;
+      els.timer.hidden = left === null;
+      els.timer.textContent = left === null ? '' : `${left < 0 ? '+' : ''}${overlayApi().formatClock(left)}`;
+    }
+
+    function setSession(session) {
+      if (!state) return;
+      state.session = session;
+      tick();
+    }
+
+    function show({ id, intent = '', why = '', session = null } = {}) {
       ensureHost();
-      state = { id };
-      els.intent.textContent = intent || 'No active session intent.';
+      state = { id, session };
+      resolved = false;
+      els.status.textContent = 'Check-in';
+      els.title.textContent = 'Still on task?';
+      els.intent.textContent = intent ? `“${intent}”` : 'No active session intent.';
       els.why.textContent = why;
       els.drifted.textContent = driftedLabel();
       els.reason.value = '';
       els.error.textContent = '';
+      els.body.hidden = false;
+      els.resolved.hidden = true;
+      card.classList.remove('surface-exit');
       setBusy(false);
+      tick();
+      clearInterval(ticker);
+      ticker = setInterval(tick, 1000);
       clearTimeout(hideTimer);
-      if (!host.isConnected) document.documentElement.appendChild(host);
+      overlayApi()?.syncSafeMode(els.frame);
       host.style.removeProperty('display');
-      card.classList.remove('is-in');
-      const enter = () => card.classList.add('is-in');
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(enter));
-      else enter();
+      if (!host.isConnected) document.documentElement.appendChild(host);
+      document.addEventListener('keydown', onKeyDown);
       // Do not focus "Yes". Enter or Space on that button would record alignment.
       // The card itself affirms nothing; Tab still reaches the answers.
-      document.addEventListener('keydown', onKeyDown);
       focusCardIfPageHasNone();
       if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
@@ -218,21 +252,26 @@
     }
 
     function hide() {
+      if (!state) return;
       state = null;
+      clearInterval(ticker);
       document.removeEventListener('keydown', onKeyDown);
-      if (!host) return;
-      const gone = () => host.style.setProperty('display', 'none', 'important');
-      card.classList.remove('is-in');
       clearTimeout(hideTimer);
-      if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) gone();
-      else hideTimer = setTimeout(gone, 180);
+      const gone = () => { if (!state) host.remove(); };
+      if (els.frame.getAttribute('data-reduce-dither') === 'true' || !overlayApi()
+        || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+        gone();
+        return;
+      }
+      card.classList.add('surface-exit');
+      hideTimer = setTimeout(gone, EXIT_MS);
     }
 
     function isVisible() {
-      return Boolean(host && state && host.style.display !== 'none');
+      return Boolean(host?.isConnected && state);
     }
 
-    return { show, hide, isVisible };
+    return { show, hide, isVisible, setSession, syncSafeMode: () => { if (els.frame) overlayApi()?.syncSafeMode(els.frame); } };
   }
 
   if (!('IntentLock' in root)) {

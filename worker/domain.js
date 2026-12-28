@@ -1,4 +1,5 @@
-import { evaluatePolicyDrift, isUrlAligned } from '../heuristic-policy.js';
+import { inheritedSiteCategory } from '../drift-decision.js';
+import { customRuleDecision, evaluatePolicyDrift, getSiteCategory, isUrlAligned } from '../heuristic-policy.js';
 import { sanitizeUrl } from '../privacy-utils.js';
 
 export function installDomain(s) {
@@ -60,6 +61,37 @@ export function installDomain(s) {
     return evaluatePolicyDrift({ intent: session.intent, url, policy, relatedHostnames }).explicit === true;
   }
 
+  /** The user's rule that blocks this host: their own domain rule, or the listed site of a blocked category. */
+  function blockRule(host, policy) {
+    const covers = (domain) => host === domain || host.endsWith(`.${domain}`);
+    if (customRuleDecision(host, policy) === 'block') {
+      const pattern = policy.customBlockDomains
+        .map(domain => String(domain || '').replace(/^www\./, '').toLowerCase())
+        .filter(domain => domain && covers(domain))
+        .sort((a, b) => b.length - a.length)[0];
+      return { source: 'custom', pattern, action: 'block' };
+    }
+    let pattern = host;
+    while (pattern.includes('.') && !getSiteCategory(pattern)) pattern = pattern.slice(pattern.indexOf('.') + 1);
+    return { source: 'category', pattern: getSiteCategory(pattern) ? pattern : host, action: 'block' };
+  }
+
+  function siteCategoryLabel(host) {
+    return (host && inheritedSiteCategory(host)?.label) || null;
+  }
+
+  /** A bare hostname as the user would write it, or null. A lone label would cover every site under it. */
+  function cleanHost(value) {
+    if (typeof value !== 'string' || value.length > 253) return null;
+    const host = value.trim().toLowerCase().replace(/^www\./, '');
+    if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(host) || (!host.includes('.') && host !== 'localhost')) return null;
+    const hostname = extractDomain(`https://${host}`);
+    return hostname === host ? host : null;
+  }
+
+  s.blockRule = blockRule;
+  s.siteCategoryLabel = siteCategoryLabel;
+  s.cleanHost = cleanHost;
   s.extractDomain = extractDomain;
   s.isTrackableUrl = isTrackableUrl;
   s.isDomainOnCooldown = isDomainOnCooldown;
