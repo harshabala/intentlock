@@ -60,21 +60,21 @@ async function begin({ strictness = 'balanced', session = {}, policy = {} } = {}
   await reloadConfig();
 }
 
-async function activate(id, url) {
+async function activate(id, url, more = {}) {
   activeTab = id;
-  tabs.set(id, { id, url, active: true });
+  tabs.set(id, { id, url, active: true, ...more });
   for (const listener of listeners.activated) listener({ tabId: id });
   await settle();
 }
 
 // Coming back from idle straight to an off-intent site is a drift lock.
-async function drift(id = 1, url = 'https://unlisted.example/page') {
+async function drift(id = 1, url = 'https://unlisted.example/page', more = {}) {
   for (const state of ['idle', 'active']) {
     for (const listener of listeners.idle) listener(state);
     await settle();
   }
   local.activeSession.events = [];
-  await activate(id, url);
+  await activate(id, url, more);
 }
 
 async function runOut(host = 'unlisted.example') {
@@ -175,4 +175,11 @@ test('the budget waits while the lock is on the tab in front, and only then', as
   assert.equal(session.lockedAt ?? null, null);
   assert.ok(session.pausedMs >= 10 * MIN && session.pausedMs < 10 * MIN + 5000);
   assert.equal(alarms.get('intentlock-budget-alarm').when, budgetEndsAt(session));
+});
+
+test('a tab that is already leaving gets no warning', async () => {
+  await begin();
+  await drift(1, 'https://unlisted.example/page', { pendingUrl: 'https://work.example/report' });
+  assert.equal(cards().length, 0);
+  assert.deepEqual(locks(), []);
 });

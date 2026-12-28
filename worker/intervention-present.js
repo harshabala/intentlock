@@ -123,7 +123,7 @@ export function installInterventionPresent(s) {
       }
 
       // The tab can move on while a check is running. Never lock a page for what the previous one did.
-      const host = s.extractDomain(targetTab?.url);
+      const host = s.tabHost(targetTab);
       if (check?.host && targetTab && host !== check.host) return null;
 
       const targetTabId = Number.isInteger(targetTab?.id) ? targetTab.id : null;

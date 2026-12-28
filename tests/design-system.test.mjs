@@ -74,7 +74,7 @@ test('shipped pages load nothing remote and run no inline script', async () => {
 });
 
 test('shipped sources use only the colours of the design', async () => {
-  createRequire(import.meta.url)('../design/stitch/tailwind.config.js');
+  createRequire(import.meta.url)('../tailwind.config.cjs');
   const hex = (source) => [...source.matchAll(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi)].map(([value]) => value.toUpperCase());
   const palette = new Set([
     ...Object.values(globalThis.tailwind.config.theme.extend.colors).map((value) => value.toUpperCase()),
