@@ -69,7 +69,7 @@ test('the density grid needs recorded minutes and shows the last 30', async () =
   assert.equal(context.describeDensity('aald'), 'Last 4 active minutes: 2 aligned, 1 uncertain, 1 drift.');
 });
 
-test('the 7-day average matches the week summary and disappears without data', async () => {
+test('the 7-day average matches the week summary and says when there is no score', async () => {
   const { context } = await loadPage('history.js');
   const now = Date.now();
   const sessions = [
@@ -77,9 +77,14 @@ test('the 7-day average matches the week summary and disappears without data', a
     session({ onIntentRatio: null }), session({ onIntentRatio: 0.1, endTime: now - 8 * 24 * 60 * MIN }),
   ];
   assert.equal(Math.round(metrics.summarizeWeek(sessions, now).avgOnIntentRatio * 100), 75);
-  assert.equal(context.weekAverage(sessions, now), '7-day avg: 75% across 2 sessions');
-  assert.equal(context.weekAverage([session({ onIntentRatio: null })], now), null);
-  assert.equal(context.weekAverage([], now), null);
+  assert.equal(context.describeWeek(sessions, now).badge, '7-day avg: 75% across 2 sessions');
+  const week = context.describeWeek(sessions, now);
+  assert.equal(week.meta, 'on intent, across 2 sessions');
+  assert.equal(week.sessions.length, 3, 'unscored sessions are listed, older ones are not');
+  const unscored = context.describeWeek([session({ onIntentRatio: null })], now);
+  assert.equal(unscored.score, null);
+  assert.equal(unscored.meta, '1 session this week, none with a score yet');
+  assert.equal(context.describeWeek([], now).badge, '7-day avg: — (0 sessions)');
 });
 
 test('history filters by calendar day, seven days and intent text', async () => {

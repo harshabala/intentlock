@@ -150,3 +150,38 @@ test('the card is reachable by keyboard and an explicit block still locks after 
   await expect(blocked.locator(lockHost)).toBeVisible();
   await expect(blocked.locator(cardHost)).not.toBeVisible();
 });
+
+test('Balanced counts down 30 seconds before a drift lock, and the lock stops the time budget', async ({ journey }) => {
+  await begin(journey);
+  const page = await visit(journey, 'work.localhost', '/quarterly/report');
+  await page.goto(journey.fixtureUrl('video.localhost', '/watch'));
+  await expect(page.locator(cardHost)).toBeVisible();
+  let card = await closedOverlay(page);
+  await card.click('#intentlock-checkin-drifted');
+  await expect.poll(() => page.url()).toContain('work.localhost');
+  await card.close();
+
+  // The user called this site a drift, so coming back is a lock: with a warning first.
+  await page.goto(journey.fixtureUrl('video.localhost', '/watch'));
+  await expect(page.locator(cardHost)).toBeVisible();
+  const warning = async () => (await journey.storage()).activeSession.lockWarnings?.['video.localhost'];
+  await expect.poll(async () => Boolean(await warning())).toBe(true);
+  const { lockAt } = await warning();
+  card = await closedOverlay(page);
+  expect(await card.read('.card', 'this.textContent')).toMatch(/Locks in 00:[0-3]\d/);
+  await expect(page.locator(lockHost)).not.toBeVisible();
+  await card.close();
+
+  await page.reload();
+  await expect(page.locator(cardHost)).toBeVisible();
+  expect((await warning()).lockAt).toBe(lockAt); // a reload does not start the countdown again
+
+  await expect(page.locator(lockHost)).toBeVisible({ timeout: 45_000 });
+  expect(Date.now()).toBeGreaterThanOrEqual(lockAt - 1000);
+  await expect(page.locator(cardHost)).not.toBeVisible();
+  const lockedAt = async () => (await journey.storage()).activeSession.lockedAt ?? null;
+  await expect.poll(lockedAt).not.toBeNull();
+  await visit(journey, 'work.localhost', '/quarterly/report');
+  await expect.poll(lockedAt).toBeNull();
+  expect((await journey.storage()).activeSession.pausedMs).toBeGreaterThan(0);
+});

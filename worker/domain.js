@@ -1,4 +1,4 @@
-import { inheritedSiteCategory } from '../drift-decision.js';
+import { decideDrift, inheritedSiteCategory } from '../drift-decision.js';
 import { customRuleDecision, evaluatePolicyDrift, getSiteCategory, isUrlAligned } from '../heuristic-policy.js';
 import { sanitizeUrl } from '../privacy-utils.js';
 
@@ -61,6 +61,13 @@ export function installDomain(s) {
     return evaluatePolicyDrift({ intent: session.intent, url, policy, relatedHostnames }).explicit === true;
   }
 
+  /** The rules block this site for this session, whatever was browsed before. */
+  function isBlocked(session, url) {
+    const policy = session.heuristicPolicy || s.heuristicPolicy;
+    const { outcome, reason } = decideDrift({ intent: session.intent, url, policy, relatedHostnames: relatedHostnamesList() });
+    return outcome === 'lock' && reason === 'blocked_category';
+  }
+
   /** The user's rule that blocks this host: their own domain rule, or the listed site of a blocked category. */
   function blockRule(host, policy) {
     const covers = (domain) => host === domain || host.endsWith(`.${domain}`);
@@ -99,4 +106,5 @@ export function installDomain(s) {
   s.relatedHostnamesList = relatedHostnamesList;
   s.sessionEvents = sessionEvents;
   s.isOnIntent = isOnIntent;
+  s.isBlocked = isBlocked;
 }

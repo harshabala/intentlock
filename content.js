@@ -273,7 +273,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ shown: false });
         return;
       }
-      prompt.show({ id: message.id, intent: result.activeSession.intent || '', why: String(message.why || '').slice(0, 300), session: result.activeSession });
+      prompt.show({ id: message.id, intent: result.activeSession.intent || '', why: String(message.why || '').slice(0, 300), lockAt: message.lockAt, session: result.activeSession });
       sendResponse({ shown: true });
     });
     return true;

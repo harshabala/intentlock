@@ -60,6 +60,13 @@
   });
   return {
     'records-report': { local: { sessionHistory: [outline, signUp, latest] } },
+    // The design's three sessions, all inside the last seven days, then the week's other states.
+    'week-design': { msg: { STORAGE_MUTATION: ({ payload }) => { chrome.storage.local.set({ theme: payload.theme }); return { status: 'ok', value: {} }; } }, local: { sessionHistory: [outline, signUp, latest]
+      .map((session, i) => ({ ...session, id: `w-${i}`, intent: ['Outline the onboarding guide', 'Fix the sign-up form validation', INTENT][i] })) } },
+    'week-empty': { local: { sessionHistory: [quiet] } },
+    'week-unscored': { local: { sessionHistory: [1, 2, 3].map((i) => ({ ...quiet, id: `u-${i}`, startTime: now - i * DAY - 25 * MIN, endTime: now - i * DAY })) } },
+    'week-long': { local: { sessionHistory: [outline, signUp, long] } },
+    'week-twelve': { local: { sessionHistory: Array.from({ length: 12 }, (_, i) => ({ ...signUp, id: `m-${i}`, onIntentRatio: 0.95 - i * 0.04, startTime: now - (i + 1) * 12 * 60 * MIN - 30 * MIN, endTime: now - (i + 1) * 12 * 60 * MIN })) } },
     'records-many': { local: { sessionHistory: [quiet, outline, signUp, latest, long] } },
     'records-quiet': { local: { sessionHistory: [quiet] } },
     'records-error': { local: {}, lastErrorOnGet: 'Storage is unavailable.' },

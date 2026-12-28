@@ -23,7 +23,7 @@ const COPY = {
   3: {
     title: 'Calibrate lock strength',
     sub: 'Choose how firmly IntentLock intervenes when you drift off-intent.',
-    tip: 'You can change lock strength anytime in Settings. Balanced locks sites that are clearly off-task and asks about the rest.',
+    tip: 'You can change lock strength anytime in Settings. Balanced gives a 30s HUD warning before locking. Sites you block lock at once.',
     btn: 'Save & continue',
   },
   4: {

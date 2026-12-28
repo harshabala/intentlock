@@ -20,10 +20,10 @@ import { installShell } from './shell.js';
 import { captureStorageEpoch, guardStorageContinuation, initializeStorageClient, mutateStorage } from './storage-client.js';
 
 const RULES = 'rules';
-const RULES_LABEL = 'Rules only (AI off)';
-const LOCAL_TIP = 'Evaluates tab alignment locally on your device. No browsing data ever leaves your machine.';
-const CLOUD_TIP = 'IntentLock asks this provider only when the built-in rules cannot decide.';
-const RULES_TIP = 'Checks tabs with rules built into the extension. No AI requests are made.';
+const ENGINE_LABELS = { rules: 'Built-in rules', local: 'Local AI', cloud: 'Cloud AI' };
+const ENGINE_ICONS = { rules: 'ph-shield-check', local: 'ph-cpu', cloud: 'ph-cloud' };
+const FIRST_PROVIDER = { local: 'ollama', cloud: DEFAULT_PROVIDER_ID };
+const SAVED_KEY_MASK = '•••••••••••••••• (saved in session)';
 const THEMES = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 const STRICTNESS_LABELS = { relaxed: 'Gentle', balanced: 'Balanced', strict: 'Strict' };
 
@@ -99,10 +99,11 @@ function providerName(provider) {
   return provider.label.replace(/ \(local\)$/, '');
 }
 
-function runtimeName(choice) {
+// A custom endpoint is set up like a cloud provider, whichever address it points to.
+function engineOf(choice) {
   const provider = getProvider(choice);
-  if (!provider) return RULES_LABEL;
-  return provider.isLocal ? `${providerName(provider)} (${hostOf(provider.defaultBaseUrl)})` : provider.label;
+  if (!provider) return RULES;
+  return provider.isLocal ? 'local' : 'cloud';
 }
 
 function storedChoice(stored) {
@@ -135,6 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const advancedToggle = $('provider-advanced-toggle');
   const runtimeTrigger = $('runtime-trigger');
   const runtimeMenu = $('runtime-menu');
+  const engineChoice = $('engine-choice');
   const trackingToggle = $('tracking-toggle');
   const dataStatus = $('data-status');
   const clearBtn = $('clear-data-btn');
@@ -415,50 +417,95 @@ document.addEventListener('DOMContentLoaded', async () => {
       .some((key) => (config[key] || '') !== (savedConfig?.[key] || ''));
   }
 
+  function formProviderName() {
+    const provider = getProvider(providerSelect.value);
+    if (provider?.id === 'custom') return customLabelInput.value.trim() || provider.label;
+    return provider ? providerName(provider) : '';
+  }
+
+  // The saved key belongs to the provider it was entered for; the worker drops it when another one is saved.
+  function keyIsSaved() {
+    return hasSavedApiKey && providerSelect.value === savedConfig?.providerId;
+  }
+
   function updateProviderUI() {
     const choice = providerSelect.value;
     const provider = getProvider(choice);
     const isLocal = Boolean(provider?.isLocal);
-    $('runtime-value').textContent = runtimeName(choice);
-    $('runtime-label').textContent = isLocal ? 'Local runtime' : provider ? 'AI provider' : 'Runtime';
-    $('runtime-tip').textContent = isLocal ? LOCAL_TIP : provider ? CLOUD_TIP : RULES_TIP;
-    providerStatus.textContent = !provider || isLocal ? '100% on-device' : `Sent directly to ${provider.id === 'custom' ? 'your provider' : provider.label}`;
-
+    setSegments(engineChoice, engineOf(choice));
+    $('rules-only-panel').hidden = Boolean(provider);
+    $('ai-config-body').hidden = !provider;
+    testEngineBtn.disabled = !provider;
     runtimeMenu.querySelectorAll('.runtime-opt').forEach((option) => {
       const on = option.getAttribute('data-value') === choice;
       option.setAttribute('aria-selected', String(on));
       setPressed(option, on);
     });
 
-    $('model-group').hidden = !provider;
-    $('provider-description').hidden = !provider || isLocal;
-    $('provider-description').textContent = provider?.description || '';
-    $('custom-provider-fields').hidden = choice !== 'custom';
-    $('privacy-note').hidden = !provider || isLocal;
-    $('provider-advanced-disclosure').hidden = !provider;
-    testEngineBtn.hidden = !provider;
-    if (!provider) {
-      $('api-key-group').hidden = true;
-      return;
-    }
+    const needsKey = Boolean(provider) && providerRequiresApiKey(choice, getFormConfig());
+    const keySaved = needsKey && keyIsSaved();
+    $('api-key-group').hidden = !needsKey;
+    $('api-key-hint').hidden = !needsKey;
+    $('key-saved-pill').hidden = !keySaved;
+    $('remove-key-btn').disabled = !keySaved;
+    if (!provider) return;
 
-    if (choice === 'custom') {
-      modelInput.placeholder = '';
-      baseUrlInput.placeholder = 'https://api.example.com/v1/chat/completions';
-    } else {
-      modelInput.placeholder = provider.defaultModel;
-      baseUrlInput.placeholder = provider.defaultBaseUrl;
-    }
+    $('runtime-value').textContent = provider.id === 'custom' ? provider.label : providerName(provider);
+    $('custom-provider-fields').hidden = choice !== 'custom';
+    $('privacy-note').hidden = isLocal;
+    modelInput.placeholder = provider.defaultModel;
+    baseUrlInput.placeholder = provider.defaultBaseUrl || 'https://api.example.com/v1/chat/completions';
     baseUrlInput.readOnly = isCloudProvider(choice);
     $('base-url-hint').textContent = isLocal
       ? 'Make sure your local server is running before starting a session.'
       : choice === 'custom' ? 'Full URL to your provider endpoint.' : `${provider.label} always uses this address.`;
+    apiKeyInput.placeholder = keySaved ? SAVED_KEY_MASK : provider.keyPlaceholder;
+  }
 
-    const needsKey = providerRequiresApiKey(choice, getFormConfig());
-    $('api-key-group').hidden = !needsKey;
-    $('remove-key-btn').hidden = !hasSavedApiKey;
-    apiKeyInput.placeholder = hasSavedApiKey ? 'Key saved — enter new key to replace' : provider.keyPlaceholder;
-    $('api-key-hint').textContent = `${provider.keyHint}. Stored in session memory and cleared when the browser closes.`;
+  // ── AI engine: the status line ──────────────────────────────────────
+
+  const STATUS_TONES = {
+    idle: ['border-light-outline-variant', 'bg-light-on-surface-variant'],
+    good: ['border-light-outline', 'bg-light-primary'],
+    busy: ['border-light-outline', 'bg-light-primary', 'signal-pulse'],
+    bad: ['border-signal', 'bg-signal'],
+  };
+
+  function showStatus(tone, text, meta, { quiet = false } = {}) {
+    const [border, ...dot] = STATUS_TONES[tone];
+    const box = $('ai-status-box');
+    for (const [name] of Object.values(STATUS_TONES)) box.classList.toggle(name, name === border);
+    $('ai-status-dot').className = ['w-2 h-2 rounded-full shrink-0', ...dot].join(' ');
+    $('ai-status-meta').textContent = meta;
+    providerStatus.textContent = text;
+    if (!quiet) announce(text);
+  }
+
+  // What the form amounts to before anything is saved or tested.
+  function showRestingStatus(options) {
+    const choice = providerSelect.value;
+    const saved = !hasUnsavedChanges();
+    if (choice === RULES) {
+      if (saved || !savedConfig) showStatus('good', 'Built-in rules in use · AI disabled.', 'ACTIVE', options);
+      else showStatus('idle', 'Not saved yet · Save to turn AI off.', 'IDLE', options);
+    } else if (!$('api-key-group').hidden && !keyIsSaved()) {
+      showStatus('idle', 'Nothing set up · Enter an API key or switch to Local AI.', 'IDLE', options);
+    } else if (!saved) {
+      showStatus('idle', `Not saved yet · Save to use ${formProviderName()}.`, 'IDLE', options);
+    } else if (keyIsSaved() && !$('api-key-group').hidden) {
+      showStatus('good', 'Key saved in session memory · Ready to test connection.', 'SAVED', options);
+    } else {
+      showStatus('good', `${formProviderName()} saved · Ready to test connection.`, 'SAVED', options);
+    }
+  }
+
+  function showTestFailure(config, { ms, code, message }) {
+    if (code === 'invalid_api_key' || code === 'forbidden') {
+      const status = code === 'forbidden' ? 403 : 401;
+      showStatus('bad', `API key missing or rejected (HTTP ${status}). Check your key and try again.`, `${status} ERR`);
+    } else if (!code || code === 'network_error' || code === 'provider_timeout') {
+      showStatus('bad', `Provider unreachable at ${config.baseUrl}.`, 'NET ERR');
+    } else showStatus('bad', `Connection failed · ${message}`, Number.isFinite(ms) ? `${Math.round(ms)} MS` : 'ERR');
   }
 
   function applyStoredConfig(stored) {
@@ -474,37 +521,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     apiKeyInput.value = '';
     setDisclosure(advancedToggle, choice === 'custom');
     updateProviderUI();
+    showRestingStatus({ quiet: true });
   }
 
   function chooseRuntime(choice) {
     if (deletionInProgress || choice === providerSelect.value) return;
     const provider = getProvider(choice);
-    const hadKey = hasSavedApiKey;
-    // The saved key belongs to the provider it was entered for.
-    mutateStorage('clearKey', {}).then(guardStorageContinuation(() => {
-      hasSavedApiKey = false;
-      providerSelect.value = choice;
-      modelInput.value = provider?.defaultModel || '';
-      baseUrlInput.value = provider?.defaultBaseUrl || '';
-      apiKeyInput.value = '';
-      clearFieldError(apiKeyInput, 'api-key-hint');
-      setDisclosure(advancedToggle, choice === 'custom');
-      updateProviderUI();
-      if (hadKey) say(providerStatus, 'The saved key was removed. Save to use the new choice.');
-      refreshEngine();
-    }), (error) => say(providerStatus, error.message));
+    const saved = provider && savedConfig?.providerId === choice ? savedConfig : null;
+    providerSelect.value = choice;
+    modelInput.value = saved?.model || provider?.defaultModel || '';
+    baseUrlInput.value = saved?.baseUrl || provider?.defaultBaseUrl || '';
+    apiKeyInput.value = '';
+    clearFieldError(apiKeyInput, 'api-key-hint');
+    setDisclosure(advancedToggle, choice === 'custom');
+    updateProviderUI();
+    showRestingStatus();
   }
+
+  engineChoice.querySelectorAll('.seg-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      const wanted = button.getAttribute('data-value');
+      if (wanted === engineOf(providerSelect.value)) return;
+      chooseRuntime(savedConfig && engineOf(savedConfig.providerId) === wanted ? savedConfig.providerId : FIRST_PROVIDER[wanted] || RULES);
+    });
+  });
 
   // ── AI engine: the runtime menu ─────────────────────────────────────
 
   let activeOption = 0;
-  const runtimeChoices = ['ollama', 'lmstudio', ...PROVIDER_LIST.filter(({ id }) => !['ollama', 'lmstudio', 'custom'].includes(id)).map(({ id }) => id), 'custom', RULES];
-  runtimeChoices.forEach((choice) => {
+  const runtimeChoices = PROVIDER_LIST.map(({ id }) => id);
+  PROVIDER_LIST.forEach((provider) => {
+    const choice = provider.id;
     const option = element('li', 'runtime-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface font-body text-body-md flex items-center justify-between gap-sm');
     option.id = `runtime-${choice}`;
     option.setAttribute('role', 'option');
     option.setAttribute('data-value', choice);
-    option.append(element('span', '', runtimeName(choice)), element('span', 'runtime-active font-label text-label-sm', ''));
+    option.append(
+      element('span', '', choice === 'custom' ? provider.label : providerName(provider)),
+      element('span', 'font-label text-label-sm uppercase opacity-80', choice === 'custom' ? 'Custom' : provider.isLocal ? 'Local' : 'Cloud'),
+    );
     option.addEventListener('click', () => {
       closeRuntimeMenu();
       chooseRuntime(choice);
@@ -570,32 +625,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   function describeEngine() {
     const provider = getProvider(engine.providerId);
     const name = provider && provider.id !== 'custom' ? providerName(provider) : engine.providerLabel;
-    if (engine.engine === 'rules' || engine.state === 'unconfigured') {
-      const waiting = storedChoice(savedConfig) !== RULES && provider;
-      return { title: 'AI engine', summary: waiting ? `Built-in rules · ${name} needs a key` : 'Built-in rules · AI off' };
+    if (engine.engine === RULES || engine.state === 'unconfigured') {
+      const waiting = provider && storedChoice(savedConfig) !== RULES;
+      if (waiting) return { kind: engineOf(provider.id), summary: `${name} · ${engine.model || provider.defaultModel} · No key saved`, problem: true };
+      return { kind: RULES, summary: 'No AI · Deterministic domain & keyword matching' };
     }
-    const isLocal = engine.engine === 'local';
-    let summary = isLocal && engine.endpoint ? `${name} (${engine.endpoint})` : name;
-    if (engine.model) summary += ` · ${engine.model}`;
+    const kind = engine.engine;
+    const parts = [name];
+    if (engine.model) parts.push(engine.model);
+    if (kind === 'cloud') parts.push(hasSavedApiKey ? 'Key saved' : 'No auth');
+    if (engine.state === 'unreachable') parts.push('unreachable');
     if (engine.state === 'rate_limited') {
       const until = engine.backoffUntil && new Date(engine.backoffUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      summary += until ? ` · paused until ${until}` : ' · paused';
+      parts.push(until ? `paused until ${until}` : 'paused');
     }
-    return { title: isLocal ? 'Local AI engine' : 'Cloud AI engine', summary };
+    return { kind, summary: parts.join(' · '), problem: engine.state !== 'ready' };
   }
 
+  // The header says what decides page checks now; the form below may hold a choice that is not saved yet.
   function renderEngine() {
-    const { title, summary } = engine ? describeEngine() : { title: 'AI engine', summary: 'Engine status unavailable' };
-    $('ai-title').textContent = title;
+    const { kind, summary, problem } = engine ? describeEngine() : { summary: 'Engine status unavailable', problem: true };
+    $('ai-title').textContent = ENGINE_LABELS[kind] || 'AI engine';
     $('ai-summary-label').textContent = summary;
-    const failed = engine?.state === 'unreachable';
-    $('ai-badge-text').textContent = failed ? 'Connection failed' : 'Configure';
-    $('ai-badge').classList.toggle('border-signal', failed);
-    $('ai-badge').classList.toggle('border-light-outline-variant', !failed);
-    const active = !engine || engine.engine === 'rules' || engine.state === 'unconfigured' ? RULES : engine.providerId;
-    runtimeMenu.querySelectorAll('.runtime-opt').forEach((option) => {
-      option.querySelector('.runtime-active').textContent = engine && option.getAttribute('data-value') === active ? 'ACTIVE' : '';
-    });
+    $('ai-header-icon').className = `ph ${ENGINE_ICONS[kind] || 'ph-cpu'} text-[18px] text-light-on-surface shrink-0`;
+    $('ai-header-dot').className = `w-2 h-2 rounded-full shrink-0 ${problem ? 'bg-signal' : 'bg-light-primary'}`;
+    $('engine-mode-badge').textContent = engine ? `Active: ${ENGINE_LABELS[engine.state === 'unconfigured' ? RULES : engine.engine]}` : '';
   }
 
   async function refreshEngine() {
@@ -664,23 +718,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     return saved;
   }
 
-  function flashSaved() {
-    $('save-provider-label').textContent = 'Saved';
-    setTimeout(() => { $('save-provider-label').textContent = 'Save'; }, 1400);
-  }
-
   saveProviderBtn.addEventListener('click', async () => {
     if (deletionInProgress) return;
     const epoch = captureStorageEpoch();
     epoch.catch(() => {});
+    const saveFailed = (error) => showStatus('bad', `Save failed · ${error.message}`, 'SAVE ERR');
     if (providerSelect.value === RULES) {
       saveProviderBtn.disabled = true;
+      showStatus('busy', 'Saving…', 'SAVING');
       try {
-        if (await saveRulesOnly()) {
-          say(providerStatus, `Saved · ${RULES_LABEL}`);
-          flashSaved();
-        }
-      } catch (error) { say(providerStatus, error.message); }
+        if (await saveRulesOnly()) showStatus('good', 'Built-in rules saved · AI disabled.', 'SAVED');
+      } catch (error) { saveFailed(error); }
       finally { saveProviderBtn.disabled = false; }
       return;
     }
@@ -689,34 +737,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     const key = apiKeyInput.value.trim();
     const configError = validateProviderConfig(config);
     if (configError) {
-      say(providerStatus, configError);
+      showStatus('bad', configError, 'NOT SAVED');
       reportInvalid(configError, config.providerId);
       return;
     }
-    clearFieldError(apiKeyInput, 'api-key-hint');
-    const keyError = key || !hasSavedApiKey ? validateApiKey(config.providerId, key, config) : null;
-    if (keyError) {
-      setFieldError(apiKeyInput, keyError, 'api-key-hint');
-      reportInvalid(keyError, config.providerId);
-      return;
-    }
+    if (!keyLooksRight(config, key)) return;
 
     saveProviderBtn.disabled = true;
+    showStatus('busy', 'Saving provider configuration…', 'SAVING');
     try {
       const saved = await saveProvider(config, key, epoch);
       if (!saved) return;
       baseUrlInput.value = config.baseUrl;
-      say(providerStatus, saved.keyCleared
-        ? 'Saved. The endpoint changed, so the saved key was removed — enter the key again.'
-        : `Saved · ${config.providerId === 'custom' ? config.customLabel : runtimeName(config.providerId)}`);
-      flashSaved();
+      if (saved.keyCleared) showStatus('bad', 'Saved. The endpoint changed, so the saved key was removed — enter the key again.', 'NO KEY');
+      else showRestingStatus();
       refreshEngine();
     } catch (error) {
-      say(providerStatus, error.message);
+      saveFailed(error);
     } finally {
       saveProviderBtn.disabled = false;
     }
   });
+
+  function keyLooksRight(config, key) {
+    clearFieldError(apiKeyInput, 'api-key-hint');
+    const problem = key || !keyIsSaved() ? validateApiKey(config.providerId, key, config) : null;
+    if (!problem) return true;
+    setFieldError(apiKeyInput, problem, 'api-key-hint');
+    showStatus('bad', key ? 'Not saved · Check the API key.' : 'API key missing · Enter your key and try again.', key ? 'KEY ERR' : 'NO KEY', { quiet: true });
+    reportInvalid(problem, config.providerId);
+    return false;
+  }
 
   // Tests what is in the form. The worker adds the saved key only when the destination is the one it was saved for.
   async function runTest(config) {
@@ -735,25 +786,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (deletionInProgress) return;
     const config = getFormConfig();
     const invalid = validateProviderConfig(config);
-    if (invalid) { say(providerStatus, invalid); return; }
-    clearFieldError(apiKeyInput, 'api-key-hint');
-    const key = apiKeyInput.value.trim();
-    const keyError = key || !hasSavedApiKey ? validateApiKey(config.providerId, key, config) : null;
-    if (keyError) { setFieldError(apiKeyInput, keyError, 'api-key-hint'); return; }
+    if (invalid) { showStatus('bad', invalid, 'NOT TESTED'); return; }
+    if (!keyLooksRight(config, apiKeyInput.value.trim())) return;
+    const name = formProviderName();
     testEngineBtn.disabled = true;
-    $('test-engine-label').textContent = 'Testing…';
+    showStatus('busy', `Testing connection to ${name}...`, 'PING');
     const result = await runTest(config);
-    testEngineBtn.disabled = false;
-    $('test-engine-label').textContent = 'Test connection';
+    testEngineBtn.disabled = providerSelect.value === RULES;
     if (!result) return;
-    if (result.error) say(providerStatus, result.error);
+    if (result.error) showStatus('bad', result.error, 'NOT TESTED');
     else if (result.ok) {
-      say(providerStatus, `Connected · ${Math.round(result.ms)} ms${hasUnsavedChanges() ? '. Save to use it.' : ''}`);
+      showStatus('good', `Connected to ${name} · Model responded cleanly.${hasUnsavedChanges() ? ' Save to use it.' : ''}`, `${Math.round(result.ms)} MS`);
       refreshEngine();
-    } else {
+    } else if (getProvider(config.providerId).isLocal) {
+      showRestingStatus({ quiet: true });
       showEngineError(config, result);
       $('retry-settings-btn').focus();
-    }
+    } else showTestFailure(config, result);
   });
 
   $('retry-settings-btn').addEventListener('click', async () => {
@@ -790,7 +839,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (hasUnsavedChanges() && !await saveProvider(config, '', epoch)) return;
       showEngineForm();
-      say(providerStatus, `Connected · ${Math.round(result.ms)} ms`);
+      showStatus('good', `Connected to ${formProviderName()} · Model responded cleanly.`, `${Math.round(result.ms)} MS`);
       $('ai-disclosure-btn').focus();
       refreshEngine();
     } catch (error) {
@@ -827,11 +876,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       hasSavedApiKey = false;
       apiKeyInput.value = '';
       updateProviderUI();
-      say(providerStatus, 'API key removed.');
+      showRestingStatus({ quiet: true });
+      announce('API key removed.');
       apiKeyInput.focus();
       configUpdated();
       refreshEngine();
-    }), (error) => say(providerStatus, error.message));
+    }), (error) => showStatus('bad', `Key not removed · ${error.message}`, 'SAVE ERR'));
   });
 
   authTypeSelect.addEventListener('change', updateProviderUI);

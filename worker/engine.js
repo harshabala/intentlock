@@ -55,6 +55,6 @@ export function installEngine(s) {
         payload: result.code ? { code: result.code } : null,
       }, epoch);
     }
-    return { status: 'ok', ok: result.ok, ms: result.ms, message: result.message };
+    return { status: 'ok', ok: result.ok, ms: result.ms, message: result.message, ...(result.code ? { code: result.code } : {}) };
   };
 }

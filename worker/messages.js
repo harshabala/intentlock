@@ -214,7 +214,10 @@ export function installMessages(s) {
       });
     },
     INTERVENTION_TRANSITION(message, sender, sendResponse) {
-      s.handleInterventionTransition(message, sender).then(sendResponse, (error) => {
+      s.handleInterventionTransition(message, sender).then((result) => {
+        sendResponse(result);
+        void s.syncLockClock();
+      }, (error) => {
         sendResponse({ ok: false, error: error.message || 'Intervention transition failed.' });
       });
     },

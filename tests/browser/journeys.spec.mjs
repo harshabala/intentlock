@@ -39,10 +39,17 @@ test('first run, blank budget, related work, real lock, reflection, reload and s
   }
   expect((await journey.storage()).activeSession.events.filter(e => e.actionType === 'OVERRIDE')).toHaveLength(0);
 
-  // A site the user already called a drift locks with the reflection.
+  // Leaving the lock restarts the time budget. Wait for that write: the next step edits the session behind the worker's back.
+  await expect.poll(async () => {
+    const { activeSession } = await journey.storage();
+    return (activeSession.lockedAt ?? null) === null && activeSession.pausedMs > 0;
+  }).toBe(true);
+
+  // A site the user already called a drift locks with the reflection. Strict locks without Balanced's countdown.
   await journey.worker.evaluate(async () => {
     const { activeSession } = await chrome.storage.local.get('activeSession');
     activeSession.checkins = { lastAt: 0, sites: {}, pending: {}, aligned: [], drifted: ['video.localhost'], count: 1 };
+    activeSession.heuristicPolicy.strictness = 'strict';
     await chrome.storage.local.set({ activeSession });
   });
   const drift = await visit(journey, 'video.localhost', '/watch');
@@ -150,7 +157,7 @@ test('trying the lock from the session page locks the last website and does not 
   expect(activeSession.metrics?.interventionCount || 0).toBe(0);
 });
 
-test('Rules only turns AI off and a changed lock strength keeps the rules set by hand', async ({ journey }) => {
+test('Built-in rules turns AI off and a changed lock strength keeps the rules set by hand', async ({ journey }) => {
   await onboard(journey);
   await visit(journey, 'work.localhost', '/quarterly/report');
   const options = await configure(journey);
@@ -158,10 +165,31 @@ test('Rules only turns AI off and a changed lock strength keeps the rules set by
   await expect.poll(async () => (await journey.storage()).heuristicPolicy.strictness).toBe('strict');
   expect((await journey.storage()).heuristicPolicy.customBlockDomains).toEqual(['distraction.localhost', 'other.localhost']);
   await options.goto(journey.extensionUrl('options.html#ai'));
-  await options.locator('#runtime-trigger').click();
-  await options.getByRole('option', { name: /Rules only/ }).click();
+  await options.locator('#engine-choice [data-value="rules"]').click();
   await options.locator('#save-provider-btn').click();
   await expect.poll(async () => (await journey.storage()).aiDisabled).toBe(true);
   await options.reload();
-  await expect(options.locator('#runtime-value')).toHaveText(/Rules only/);
+  await expect(options.locator('#engine-choice [data-value="rules"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(options.locator('#engine-mode-badge')).toHaveText('Active: Built-in rules');
+});
+
+test('This week lists recent sessions, opens a report and changes the theme', async ({ journey }) => {
+  await onboard(journey);
+  await visit(journey, 'work.localhost', '/quarterly/report');
+  await journey.worker.evaluate(() => {
+    const entry = (id, hoursAgo, onIntentRatio) => ({ id, intent: `Synthetic ${id}`, onIntentRatio, activeMs: 60_000, alignedActiveMs: 48_000,
+      startTime: Date.now() - (hoursAgo + 1) * 3_600_000, endTime: Date.now() - hoursAgo * 3_600_000 });
+    return chrome.storage.local.set({ sessionHistory: [entry('one', 1, 0.9), entry('two', 30, 0.7), entry('three', 40, null)] });
+  });
+  const page = await journey.context.newPage();
+  await page.goto(journey.extensionUrl('history.html'));
+  await expect(page.locator('#week-avg-pct')).toHaveText('80%');
+  await expect(page.locator('#week-rows li')).toHaveCount(3);
+  await page.locator('#week-rows').getByRole('button', { name: /Synthetic two/ }).click();
+  await expect(page.locator('#report-intent')).toHaveText('Synthetic two');
+  await expect(page.locator('#week-rows').getByRole('button', { name: /Synthetic two/ })).toBeFocused();
+  await page.locator('#workspace-theme-toggle').click();
+  await expect(page.locator('html')).toHaveClass(/workspace-dark/);
+  await expect(page.locator('#workspace-theme-label')).toHaveText('Theme: Dark');
+  await expect.poll(async () => (await journey.storage()).theme).toBe('dark');
 });

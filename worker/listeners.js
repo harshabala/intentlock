@@ -1,6 +1,6 @@
-import { isSessionPaused, budgetEndsAt } from '../session-metrics.js';
+import { budgetEndsAt, clockStoppedAt, isSessionPaused } from '../session-metrics.js';
 import { getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
-import { BUDGET_REASON, IDLE_SWITCH_WINDOW_MS, INTERVENTION_STATE_KEY, RETENTION_ALARM } from './constants.js';
+import { BUDGET_REASON, IDLE_SWITCH_WINDOW_MS, INTERVENTION_STATE_KEY, LOCK_WARNING_ALARM, RETENTION_ALARM } from './constants.js';
 
 export function installListeners(s) {
   chrome.idle.setDetectionInterval(180); // 3 minutes
@@ -81,7 +81,7 @@ export function installListeners(s) {
           INTERVENTION_STATE_KEY,
           'interventionState',
         ]);
-      });
+      }).then(s.syncLockClock);
     } else if (changes.trackingEnabled.newValue !== undefined) {
       s.trackingEnabled = changes.trackingEnabled.newValue !== false;
       void s.reloadConfig();
@@ -99,13 +99,17 @@ export function installListeners(s) {
       }, () => {});
       return;
     }
+    if (alarm.name.startsWith(LOCK_WARNING_ALARM)) {
+      s.loadConfig().then(() => s.handleLockWarningDue(alarm.name.slice(LOCK_WARNING_ALARM.length))).catch(() => {});
+      return;
+    }
     if (alarm.name === s.timeBudgetAlarmName) {
       s.loadConfig().then(() => {
         s.getLocalIfCurrent(['activeSession', 'trackingEnabled'], epoch, (result) => {
           if (result.trackingEnabled === false) return;
           const session = result.activeSession;
-          // A paused timer cannot expire; resuming reschedules the alarm.
-          if (session && session.isActive && !isSessionPaused(session)) {
+          // A stopped clock cannot expire; starting it again reschedules the alarm.
+          if (session && session.isActive && clockStoppedAt(session) === null) {
             const endsAt = budgetEndsAt(session);
             if (endsAt !== null && endsAt <= Date.now() + 1000) {
               s.triggerIntervention(BUDGET_REASON);
@@ -124,6 +128,7 @@ export function installListeners(s) {
       s.pageSignals.delete(tabId);
       void s.checkins.forgetTab(tabId);
     }
+    if (changeInfo.status === 'complete') void s.syncLockClock();
     if (changeInfo.status === 'complete' && s.isTrackableUrl(tab.url)) {
       s.loadConfig().then(() => {
         s.getLocalIfCurrent(['activeSession', 'trackingEnabled'], epoch, (result) => {
@@ -139,7 +144,12 @@ export function installListeners(s) {
     }
   });
 
+  chrome.windows?.onFocusChanged?.addListener((windowId) => {
+    if (windowId >= 0) void s.syncLockClock();
+  });
+
   chrome.tabs.onActivated.addListener((activeInfo) => {
+    void s.syncLockClock();
     const epoch = getStorageGeneration();
     s.loadConfig().then(() => {
       s.getLocalIfCurrent(['trackingEnabled', 'activeSession', 'isCurrentlyIdle', 'lastIdleTime'], epoch, (result) => {
@@ -151,18 +161,20 @@ export function installListeners(s) {
             if (chrome.runtime.lastError) return;
             if (tab && s.isTrackableUrl(tab.url)) {
               s.logEvent('TAB_SWITCH', tab.url);
+              const host = s.extractDomain(tab.url);
 
               const isCurrentlyIdleVal = result.isCurrentlyIdle || false;
               const lastIdleTimeVal = result.lastIdleTime || 0;
               if (!isCurrentlyIdleVal && lastIdleTimeVal > 0 && (Date.now() - lastIdleTimeVal < IDLE_SWITCH_WINDOW_MS)) {
                 s.lastIdleTime = 0;
-                // Returning to on-intent work, a paused timer or an overridden site is not drift.
+                // Returning to on-intent work, a paused timer or an overridden site is not drift. A blocked site has its own lock.
                 const offIntent = !isSessionPaused(session)
-                  && !s.isDomainOnCooldown(s.extractDomain(tab.url), s.overrideCooldowns)
-                  && !s.isOnIntent(session, tab.url);
+                  && !s.isDomainOnCooldown(host, s.overrideCooldowns)
+                  && !s.isOnIntent(session, tab.url)
+                  && !s.isBlocked(session, tab.url);
                 s.enqueueSessionMutation(() => s.storageSet({ lastIdleTime: 0 }), epoch).then(() => {
                   if (offIntent) {
-                    s.triggerIntervention("You switched context after being idle.", activeInfo.tabId);
+                    void s.lockOrWarn('You switched context after being idle.', activeInfo.tabId, { check: { host } });
                   } else {
                     s.evaluateDrift(tab.url, activeInfo.tabId);
                   }
@@ -193,6 +205,6 @@ export function installListeners(s) {
         }
       }
       if (changed) await s.persistInterventionStates(states);
-    });
+    }).then(s.syncLockClock, () => {});
   });
 }
