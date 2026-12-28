@@ -4,7 +4,6 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { privacyChrome, until } from './helpers/privacy-chrome.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
-import { loadUi } from './helpers/load-ui.mjs';
 import * as providers from '../providers.js';
 import * as policy from '../heuristic-policy.js';
 import * as logs from '../error-log.js';
@@ -16,30 +15,57 @@ globalThis.chrome = h.chrome;
 await import('../background.js');
 await h.send({ type: 'CONFIG_UPDATED' });
 
-async function loadSettings(client) {
+const VOID = new Set(['meta', 'link', 'input', 'br', 'img']);
+
+// The real page markup, as nodes of the test DOM.
+function parsePage(document, html) {
+  const stack = [document.body];
+  for (const [, close, tag, attrs] of html.slice(html.indexOf('<main')).matchAll(/<(\/?)([a-z]\w*)([^>]*)>/g)) {
+    if (close) {
+      if (stack.length > 1 && stack.at(-1).tagName === tag.toUpperCase()) stack.pop();
+      continue;
+    }
+    const el = document.createElement(tag);
+    for (const [, name, value] of attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) {
+      el.setAttribute(name, value ?? '');
+      if (name === 'hidden') el.hidden = true;
+    }
+    stack.at(-1).appendChild(el);
+    if (!VOID.has(tag)) stack.push(el);
+  }
+}
+
+async function loadSettings(client, { hash = '', reply = () => undefined, sent = [] } = {}) {
   for (const area of ['local', 'session']) {
     const get = h.chrome.storage[area].get;
     h.chrome.storage[area].get = (keys, callback) => get(keys, data => queueMicrotask(() => callback(data)));
   }
   const { document } = createOverlayDocument();
-  const source = await readFile(new URL('../options.js', import.meta.url), 'utf8');
-  for (const [, id] of source.matchAll(/getElementById\('([^']+)'\)/g)) {
-    if (document.getElementById(id)) continue;
-    const el = document.createElement(id.includes('btn') ? 'button' : 'input');
-    el.id = id; el.value = '';
-    document.body.appendChild(el);
-  }
+  const read = file => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+  parsePage(document, await read('options.html'));
   document.querySelectorAll = selector => document.body.querySelectorAll(selector);
-  document.documentElement.style.removeProperty = () => {};
   let onReady;
   document.addEventListener = (type, handler) => { if (type === 'DOMContentLoaded') onReady = handler; };
+  // The engine messages belong to the worker's own tests: answer them here.
+  const page = { ...h.chrome, runtime: Object.create(h.chrome.runtime, {
+    sendMessage: { value(message, callback) {
+      sent.push(message);
+      if (message.type === 'GET_ENGINE_STATUS' || message.type === 'TEST_ENGINE') {
+        queueMicrotask(() => callback?.(reply(message)));
+        return;
+      }
+      h.chrome.runtime.sendMessage(message, callback);
+    } },
+  }) };
   const context = vm.createContext({
-    ...providers, ...policy, ...logs, ...privacy, ...client, document, chrome: h.chrome,
-    window: { matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) },
-    console, setTimeout: () => 0, clearTimeout() {},
+    ...providers, ...policy, ...logs, ...privacy, ...client, document, chrome: page,
+    installShell() {}, isPageDark: () => false, IntentLock: { dither: { isReduced: () => true, initGravityField() {} } },
+    window: { addEventListener() {} }, location: { hash }, URL,
+    requestAnimationFrame: callback => callback(), console, setTimeout: () => 0, clearTimeout() {},
   });
-  await loadUi(context);
-  vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm, ''), context);
+  const strip = source => source.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export /gm, '');
+  vm.runInContext(strip(await read('ui.js')), context, { filename: 'ui.js' });
+  vm.runInContext(strip(await read('options.js')), context, { filename: 'options.js' });
   await onReady();
   return document;
 }
@@ -76,12 +102,16 @@ test('a newly opened Settings page retains deletion retry while its client is bl
   assert.equal(failure.status, 'error');
   const retryClient = await import('../storage-client.js?new-retry-page');
   const document = await loadSettings(retryClient);
-  const button = document.getElementById('delete-data-btn');
+  assert.equal(document.getElementById('page-alert').hidden, false);
+  const button = document.getElementById('clear-data-btn');
   button.click();
+  assert.equal(h.local.privacyMutationState.deleting, true, 'one click only asks for confirmation');
+  assert.equal(document.getElementById('clear-data-label').textContent, 'Confirm clear?');
   button.click();
   await until(() => h.local.privacyMutationState.deleting === false);
   assert.equal(h.session.llmApiKey, undefined);
-  assert.equal(document.getElementById('data-status').textContent, 'All data deleted.');
+  assert.equal(document.getElementById('cleared-view').hidden, false);
+  assert.equal(document.getElementById('settings-view').hidden, true);
 });
 
 test('Settings success queued before deletion cannot restore saved-key UI afterward', async () => {
@@ -98,7 +128,7 @@ test('Settings success queued before deletion cannot restore saved-key UI afterw
   h.holdNext(op => op.area === 'local' && op.method === 'remove');
   const deleting = h.send({ type: 'DELETE_ALL_DATA' });
   await until(() => h.isHeld);
-  const obsoleteSuccess = document.getElementById('provider-status').textContent.includes('settings saved');
+  const obsoleteSuccess = document.getElementById('provider-status').textContent.includes('Saved');
   h.release();
   await deleting;
   assert.equal(obsoleteSuccess, false, 'deleted credentials must not be presented as saved');
@@ -128,4 +158,90 @@ test('Settings rejects unparseable domain lines without a partial save and accep
   assert.deepEqual(h.local.heuristicPolicy.customAllowDomains, ['work.synthetic-block.example']);
   assert.notEqual(block.getAttribute('aria-invalid'), 'true');
   await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+const ollama = { providerId: 'ollama', model: 'synthetic-model', baseUrl: 'http://localhost:11434/api/chat', customLabel: '', authType: 'none', apiStyle: 'ollama' };
+const press = (document, group, value) => document.getElementById(group)
+  .querySelectorAll('.seg-btn').find(button => button.getAttribute('data-value') === value).click();
+const pressed = (document, group) => document.getElementById(group)
+  .querySelectorAll('.seg-btn').filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.getAttribute('data-value'));
+
+test('lock strength keeps a different stored category, hand-made site rules and custom domains', async () => {
+  const stored = policy.buildDefaultPolicy('coding', 'balanced');
+  stored.categoryPolicies.news = 'block';
+  stored.customBlockDomains = ['synthetic-block.example'];
+  h.local.heuristicPolicy = stored;
+  const document = await loadSettings(client);
+  assert.deepEqual(pressed(document, 'work-mode'), []);
+  assert.deepEqual(pressed(document, 'strictness'), ['balanced']);
+  assert.match(document.getElementById('lock-status').textContent, /Coding/);
+
+  press(document, 'strictness', 'strict');
+  await until(() => document.getElementById('lock-status').textContent.startsWith('Saved'));
+  const strict = h.local.heuristicPolicy;
+  assert.equal(strict.strictness, 'strict');
+  assert.equal(strict.intentCategoryId, 'coding');
+  assert.equal(strict.categoryPolicies.news, 'block');
+  assert.equal(strict.categoryPolicies.gaming, policy.STRICTNESS_PRESETS.strict.gaming);
+  assert.deepEqual(strict.customBlockDomains, ['synthetic-block.example']);
+
+  press(document, 'work-mode', 'research');
+  await until(() => h.local.heuristicPolicy.intentCategoryId === 'research');
+  assert.equal(h.local.heuristicPolicy.strictness, 'strict');
+  assert.deepEqual(h.local.heuristicPolicy.categoryPolicies, strict.categoryPolicies);
+  assert.deepEqual(h.local.heuristicPolicy.customBlockDomains, ['synthetic-block.example']);
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('a failed connection offers built-in rules, which removes the model and the key', async () => {
+  h.local.llmProviderConfig = structuredClone(ollama);
+  h.session.llmApiKey = 'synthetic-key';
+  const document = await loadSettings(client, {
+    hash: '#ai',
+    reply: message => message.type === 'GET_ENGINE_STATUS'
+      ? { status: 'ok', engine: 'local', providerId: 'ollama', model: 'synthetic-model', endpoint: 'localhost:11434', state: 'unreachable' }
+      : { status: 'ok', ok: false, ms: 2000, message: 'connection refused' },
+  });
+  assert.equal(document.getElementById('ai-error').hidden, false);
+  assert.equal(document.getElementById('ai-error-summary').textContent, 'Could not reach Ollama at http://localhost:11434');
+  document.getElementById('retry-settings-btn').click();
+  await until(() => document.getElementById('ai-error-detail').textContent === 'Failed after 2,000 ms — connection refused');
+  document.getElementById('use-rules-btn').click();
+  await until(() => document.getElementById('ai-error').hidden);
+  assert.equal(h.session.llmApiKey, undefined);
+  assert.equal(providers.isLlmConfigured({ ...h.local.llmProviderConfig, apiKey: null }), false);
+  assert.equal(document.getElementById('provider-select').value, 'rules');
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('a saved key is never shown and never leaves with a test of another endpoint', async () => {
+  h.local.llmProviderConfig = { providerId: 'custom', customLabel: 'Synthetic', model: 'synthetic-model',
+    baseUrl: 'https://one.example/v1/chat', authType: 'bearer', apiStyle: 'openai' };
+  h.session.llmApiKey = 'synthetic-secret';
+  const sent = [];
+  const document = await loadSettings(client, { sent, reply: () => ({ status: 'ok', ok: true, ms: 5 }) });
+  assert.equal(document.getElementById('api-key').value, '');
+  assert.match(document.getElementById('api-key').placeholder, /Key saved/);
+  assert.doesNotMatch(document.body.textContent, /synthetic-secret/);
+
+  document.getElementById('base-url-input').value = 'https://two.example/v1/chat';
+  document.getElementById('test-engine-btn').click();
+  await until(() => /Connected/.test(document.getElementById('provider-status').textContent));
+  const test = sent.find(message => message.type === 'TEST_ENGINE');
+  assert.equal(test.config.baseUrl, 'https://two.example/v1/chat');
+  assert.doesNotMatch(JSON.stringify(sent), /synthetic-secret/);
+  assert.equal(h.local.llmProviderConfig.baseUrl, 'https://one.example/v1/chat', 'a test saves nothing');
+
+  document.getElementById('save-provider-btn').click();
+  await until(() => /saved key was removed/.test(document.getElementById('provider-status').textContent));
+  assert.equal(h.session.llmApiKey, undefined);
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('#ai and #sites open their panel and move focus to it', async () => {
+  for (const [hash, trigger, panel] of [['#ai', 'ai-disclosure-btn', 'ai-submenu'], ['#sites', 'policies-disclosure-btn', 'policies-submenu']]) {
+    const document = await loadSettings(client, { hash });
+    assert.equal(document.getElementById(panel).hidden, false);
+    assert.equal(document.activeElement.id, trigger);
+  }
 });

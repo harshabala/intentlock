@@ -21,5 +21,6 @@ export function createWorkerState() {
     lastEvaluatedTime: 0,
     authorityReady: null,
     checkins: null,
+    iconDark: null,
   };
 }

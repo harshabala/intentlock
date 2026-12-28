@@ -93,9 +93,9 @@ test('the same URL in two tabs locks independently and deletion unlocks both', a
   expect(new Set(states.map(state => state.nonce)).size).toBe(2);
 
   await options.bringToFront();
-  await options.getByRole('button', { name: 'Delete all data', exact: true }).click();
-  await options.getByRole('button', { name: 'Confirm delete', exact: true }).click();
-  await expect(options.locator('#data-status')).toHaveText('All data deleted.');
+  await options.getByRole('button', { name: 'Clear data', exact: true }).click();
+  await options.getByRole('button', { name: 'Confirm clear?', exact: true }).click();
+  await expect(options.getByRole('heading', { name: 'Local data cleared' })).toBeVisible();
   for (const page of [first, second]) {
     await expect(page.locator(lockHost)).not.toBeVisible();
     await expect(page.locator('#document')).toBeEditable();

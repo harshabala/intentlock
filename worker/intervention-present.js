@@ -1,7 +1,7 @@
 import { minimizeSessionEvent } from '../heuristic-policy.js';
-import { ensureMetrics } from '../session-metrics.js';
+import { activeElapsedMs, ensureMetrics } from '../session-metrics.js';
 import { assertStorageCommit, getStorageGeneration } from '../storage-queue.js';
-import { INTERVENTION_STATE_KEY, OVERRIDE_COOLDOWN_MS } from './constants.js';
+import { BUDGET_REASON, INTERVENTION_STATE_KEY, OVERRIDE_COOLDOWN_MS } from './constants.js';
 
 export function installInterventionPresent(s) {
   function shouldRetryInterventionDisplay(state) {
@@ -77,7 +77,29 @@ export function installInterventionPresent(s) {
     return state;
   }
 
-  s.triggerIntervention = function triggerIntervention(reason, tabId = null) {
+  // What the lock screen needs to explain itself, next to the reason text.
+  function describeLock(session, reason, host, decision) {
+    const kind = reason === BUDGET_REASON ? 'budget' : decision?.reason === 'blocked_category' ? 'policy' : 'drift';
+    const rule = kind === 'policy' && host ? s.blockRule(host, session.heuristicPolicy || s.heuristicPolicy) : null;
+    const timed = Number.isFinite(session.timeBudget) && session.timeBudget > 0;
+    return {
+      kind,
+      category: kind === 'budget' || rule?.source === 'custom' ? null : s.siteCategoryLabel(host),
+      ...(rule ? { rule } : {}),
+      timeLeftMs: timed ? Math.max(0, session.timeBudget * 60000 - activeElapsedMs(session)) : null,
+    };
+  }
+
+  function traceLock(state, host, check) {
+    const { kind, category, rule } = state;
+    void s.trace({
+      type: 'screen_block', host, score: check?.score ?? null, verdict: check?.verdict ?? null,
+      engine: check?.engine ?? null, ms: check?.ms ?? null, message: state.reason,
+      payload: { action: 'screen_block', kind, ...(category ? { category } : {}), ...(rule ? { rule: rule.source, pattern: rule.pattern } : {}) },
+    });
+  }
+
+  s.triggerIntervention = function triggerIntervention(reason, tabId = null, { decision = null, check = null } = {}) {
     return s.enqueueSessionMutation(async () => {
       const result = await s.storageGet(['activeSession', INTERVENTION_STATE_KEY, 'trackingEnabled']);
       if (result.trackingEnabled === false) return null;
@@ -108,6 +130,9 @@ export function installInterventionPresent(s) {
       ensureMetrics(session);
       session.metrics.interventionCount = (session.metrics.interventionCount || 0) + 1;
 
+      // Part of interventionCount. A session started before this count existed stays without it: unknown, not zero.
+      if (reason === BUDGET_REASON && Number.isFinite(session.metrics.budgetLockCount)) session.metrics.budgetLockCount++;
+
       let fallbackTabId = null;
       if (!targetTabId) {
         // Create a blank tab first so the state is persisted before extension-page code runs.
@@ -115,7 +140,9 @@ export function installInterventionPresent(s) {
         fallbackTabId = Number.isInteger(fallbackTab?.id) ? fallbackTab.id : null;
       }
 
+      const host = s.extractDomain(targetTab?.url);
       const state = {
+        ...describeLock(session, reason, host, decision),
         sessionId: session.id,
         nonce: s.createNonce(),
         reason,
@@ -131,9 +158,39 @@ export function installInterventionPresent(s) {
       states[key] = state;
       await s.storageSet({ activeSession: session, [INTERVENTION_STATE_KEY]: states });
       s.currentSession = session;
+      traceLock(state, host, check);
 
       return presentIntervention(state, session, states, key);
     });
+  };
+
+  s.traceGrace = function traceGrace(action, host) {
+    const minutes = OVERRIDE_COOLDOWN_MS / 60000;
+    const message = {
+      override: `${minutes} minutes allowed after a written reflection.`,
+      'mark-related': 'You said this site is related to your task.',
+      exception: `You allowed this site for ${minutes} minutes.`,
+    }[action];
+    void s.trace({ type: 'user_block', host, message, payload: { action, minutes } });
+  };
+
+  // Ends the budget locks of a session whose budget was extended, and gives the tabs back.
+  s.releaseBudgetLocks = async function releaseBudgetLocks(sessionId) {
+    const states = s.cloneInterventionStates((await s.storageGet([INTERVENTION_STATE_KEY]))[INTERVENTION_STATE_KEY]);
+    const released = Object.entries(states).filter(([, state]) => (
+      state?.sessionId === sessionId && (state.kind === 'budget' || state.reason === BUDGET_REASON)
+    ));
+    if (!released.length) return;
+    for (const [key] of released) delete states[key];
+    await s.persistInterventionStates(states);
+    for (const [, state] of released) {
+      if (Number.isInteger(state.fallbackTabId)) {
+        const url = s.isTrackableUrl(state.originalUrl) ? state.originalUrl : chrome.runtime.getURL('newtab.html');
+        await s.updateTab(state.fallbackTabId, { url }).catch(() => {});
+      } else if (Number.isInteger(state.originalTabId)) {
+        void s.sendTabMessage(state.originalTabId, { type: 'HIDE_INTERVENTION' });
+      }
+    }
   };
 
   s.handleOverride = function handleOverride(sessionData, epoch = getStorageGeneration()) {
@@ -157,6 +214,7 @@ export function installInterventionPresent(s) {
         if (domain) {
           s.overrideCooldowns.set(domain, Date.now() + OVERRIDE_COOLDOWN_MS);
           await s.storageSet({ overrideCooldowns: Array.from(s.overrideCooldowns.entries()) });
+          s.traceGrace('override', domain);
         }
       }
     }, epoch);

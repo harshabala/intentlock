@@ -5,6 +5,8 @@
 export const ACTIVATION_EVENT = 'session_report_viewed_after_10_min_session';
 export const ACTIVATION_MIN_SESSION_MS = 10 * 60 * 1000;
 export const MAX_DOMAIN_ENTRIES = 50;
+export const MAX_MINUTES = 480;
+const MINUTE_MS = 60_000;
 
 export const PRIVACY_COPY = 'Stored locally by default. An enabled remote provider receives minimized intent context.';
 export const ON_INTENT_METHOD_COPY =
@@ -42,8 +44,10 @@ export function createSessionMetrics() {
     activeMs: 0,
     alignedActiveMs: 0,
     interventionCount: 0,
+    budgetLockCount: 0,
     overrideCount: 0,
     domains: {},
+    minutes: '',
   };
 }
 
@@ -59,15 +63,40 @@ export function ensureMetrics(session) {
   if (!session.metrics.domains || typeof session.metrics.domains !== 'object') {
     session.metrics.domains = {};
   }
+  if (typeof session.metrics.minutes !== 'string') session.metrics.minutes = '';
   return session.metrics;
 }
 
 /**
+ * Adds active time to `metrics.minutes`: one character per full active minute, named after whichever of
+ * 'a' aligned, 'l' low or uncertain and 'd' drift took most of it. The unfinished minute waits in
+ * `minuteTally`, which is stored with the session, so a worker restart loses nothing.
+ */
+export function accrueMinutes(metrics, kind, deltaMs) {
+  let minutes = typeof metrics?.minutes === 'string' ? metrics.minutes : '';
+  const stored = metrics?.minuteTally;
+  const tally = { a: 0, l: 0, d: 0 };
+  for (const key of Object.keys(tally)) if (Number.isFinite(stored?.[key]) && stored[key] > 0) tally[key] = stored[key];
+  let left = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0;
+  while (left > 0 && minutes.length < MAX_MINUTES) {
+    const room = Math.max(0, MINUTE_MS - tally.a - tally.l - tally.d);
+    const used = Math.min(room, left);
+    tally[kind] += used;
+    left -= used;
+    if (used < room) break;
+    // On a tie the less favourable reading wins.
+    minutes += ['d', 'l', 'a'].reduce((best, key) => (tally[key] > tally[best] ? key : best));
+    tally.a = tally.l = tally.d = 0;
+  }
+  return { ...metrics, minutes, minuteTally: tally };
+}
+
+/**
  * @param {object} metrics
- * @param {{ hostname: string, deltaMs: number, aligned: boolean }} delta
+ * @param {{ hostname: string, deltaMs: number, aligned: boolean, drifting?: boolean }} delta
  * @returns {object} new metrics object (immutable-ish)
  */
-export function applyDwellDelta(metrics, { hostname, deltaMs, aligned }) {
+export function applyDwellDelta(metrics, { hostname, deltaMs, aligned, drifting = false }) {
   const base = metrics && typeof metrics === 'object' ? metrics : createSessionMetrics();
   const ms = Math.max(0, Number(deltaMs) || 0);
   if (ms <= 0 || !hostname) {
@@ -75,12 +104,16 @@ export function applyDwellDelta(metrics, { hostname, deltaMs, aligned }) {
       activeMs: base.activeMs || 0,
       alignedActiveMs: base.alignedActiveMs || 0,
       interventionCount: base.interventionCount || 0,
+      ...(Number.isFinite(base.budgetLockCount) ? { budgetLockCount: base.budgetLockCount } : {}),
       overrideCount: base.overrideCount || 0,
       domains: { ...(base.domains || {}) },
+      minutes: base.minutes || '',
+      ...(base.minuteTally ? { minuteTally: base.minuteTally } : {}),
     };
   }
 
   const next = {
+    ...accrueMinutes(base, aligned ? 'a' : drifting ? 'd' : 'l', ms),
     activeMs: (base.activeMs || 0) + ms,
     alignedActiveMs: (base.alignedActiveMs || 0) + (aligned ? ms : 0),
     interventionCount: base.interventionCount || 0,

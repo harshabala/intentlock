@@ -37,9 +37,37 @@ The currently running session. Absent when no session is active.
     interventionCount: number,
     overrideCount: number,
     domains: { [hostname: string]: { activeMs: number, alignedMs: number } },
+    budgetLockCount?: number, // the part of interventionCount that was "Time budget exceeded"; absent on sessions started before it was kept
+    minutes: string,       // one character per full active minute, at most 480: 'a' aligned, 'l' low or uncertain, 'd' drift
+    minuteTally?: { a: number, l: number, d: number }, // milliseconds of the unfinished minute, so a worker restart loses nothing
   },
+  lastCheck?: {            // the latest finished check; absent until one has run, and after the intent is rewritten
+    host: string,          // hostname only
+    score: number | null,  // alignment, 0..1; null when there is no honest score
+    verdict: 'aligned' | 'uncertain' | 'drift' | 'blocked',
+    engine: 'rules' | 'local' | 'cloud', // what decided
+    ms: number,            // measured duration of the check
+    at: number,
+  },
+  tokensUsed?: number,     // sum of the usage the AI provider reported this session; absent when it reported none
 }
 ```
+
+**`metrics.minutes`** grows from the same dwell reports as `activeMs`, so hidden, idle and paused time is not in it. A minute is named after the class that took most of it. Time counts as aligned exactly when it counts toward `alignedActiveMs`; the rest is drift when the site's last check was `drift` or `blocked` or the user called the site a drift, and low otherwise.
+
+**`lastCheck.score`** is `1 - drift score`:
+
+| What decided | Verdict | Score |
+|---|---|---|
+| Rules: on topic, or the user said the site is for the task | `aligned` | 1 |
+| Rules: the site's category is allowed by policy | `aligned` | null (permission is not closeness) |
+| Rules: asked with a check-in | `uncertain` | 0.5 |
+| Rules: could not judge the page | `uncertain` | null |
+| Rules: back on a site the user called a drift | `drift` | 0.1 |
+| Rules: blocked site or category | `blocked` | 0.05 |
+| AI: aligned | `aligned` | its confidence |
+| AI: not aligned | `drift` | 1 - its confidence |
+| AI: confidence below 0.7 | `uncertain` | as above |
 
 During an active session, `activeSession.metrics` accumulates real-time tracking data for the current session.
 
@@ -74,6 +102,8 @@ The user's site policy, version 1. Set during onboarding step 3 or Settings save
 
 **Migration:** if this key is absent and `customDistractionSites` is present, `background.js` runs `migrateLegacyDistractionSites()` automatically on startup and writes the result here.
 
+`intentCategoryId` is the default work mode. A session gets its own copy: a clear intent replaces the category, an unclear one uses the work mode and is marked `intentCategoryAssumed: true` on that copy. Sites that suit an assumed mode count as aligned, but the drift rules only ask, and never lock, about the category of a site. `lockStrength` changes the mode or strictness in one write and keeps custom domains and every rule that differs from the old preset.
+
 ---
 
 ### `sessionHistory`
@@ -97,6 +127,10 @@ Array<{
   topDomains?: Array<{ hostname: string, activeMs: number, aligned: boolean, alignedMs: number }>,
   reportViewed?: boolean,
   overrides?: Array<{ timestamp: number, hostname: string | null }>,
+  pausedMs?: number,     // total paused time, a pause still open at the end included; absent on older entries: unknown, not zero
+  budgetLockCount?: number, // budget locks, already part of interventionCount; absent on older entries: unknown, not zero
+  minutes?: string,      // same string as activeSession.metrics.minutes
+  outcome?: string,      // the user's own note, at most 280 characters, secret-shaped text redacted
 }>
 ```
 
@@ -115,6 +149,12 @@ Written when the user views the session report for a session lasting ≥ 10 minu
   sessionId: string | null,     // ID of the qualifying session
 }
 ```
+
+---
+
+### `aiDisabled`
+
+`boolean` — `true` when the user chose rules only (`rulesOnly`). No provider request is made and the session key is cleared; the saved provider settings stay. Saving a provider sets it to `false`. Absent on older installs, which behave as `false`.
 
 ---
 
@@ -143,7 +183,49 @@ Selected AI provider and its settings. Absent until the user configures one.
 
 ### `theme`
 
-`'auto' | 'dark' | 'light'` — color scheme preference. Default `'auto'`.
+`'auto' | 'dark' | 'light'` — color scheme preference. Default `'light'` when unset.
+
+---
+
+### `reduceDither`
+
+`boolean` — safe mode: no moving dither fields. Default `false`.
+
+---
+
+### `iconDark`
+
+`boolean` — whether the browser's own colours are dark, reported by extension pages. The worker reapplies the matching toolbar icon when it starts.
+
+---
+
+### `decisionTrace`
+
+What IntentLock decided and why, newest first. At most 200 entries from the last 14 days, pruned like `errorLog`, removed by delete-all-data and by "clear log". Never written while tracking is off or data is being deleted.
+
+```js
+Array<{
+  id: string,
+  at: number,
+  type: 'ai_trace' | 'screen_block' | 'user_block' | 'api' | 'session',
+  host: string | null,       // hostname only
+  score: number | null,      // as lastCheck.score
+  verdict: 'aligned' | 'uncertain' | 'drift' | 'blocked' | null,
+  engine: 'rules' | 'local' | 'cloud' | null,
+  model: string | null,
+  ms: number | null,
+  message: string,           // written by IntentLock; never the intent, a reflection, a page title or a provider's own text
+  payload: { [key: string]: string | number | boolean } | null,
+}>
+```
+
+`ai_trace` is a finished check (rules or AI), `screen_block` a lock that was placed, `user_block` an answer by the user (override, exception, check-in, closing the tab), `api` a failed AI request or a connection test, `session` a start, pause, resume, extension, rewrite or end. The 30-second checks of an open page are recorded only when the site or verdict changes.
+
+---
+
+### `llmBackoffUntil` / `llmBackoffKind`
+
+When AI checks may resume after a provider failure, and why they are paused: `'rate_limited' | 'unreachable'`. Removed when a session starts or a connection test succeeds.
 
 ---
 
@@ -165,17 +247,28 @@ Array<{
 
 ---
 
-### `interventionState`
+### `interventionStates`
 
 Ephemeral — present only while an intervention is active. Cleared on override, close-tab, end-session, tracking disable, or deletion.
 
 ```js
 {
-  reason: string,          // human-readable reason shown to user
-  timestamp: number,
-  originalTabId: number,
-  originalUrl: string,
-  mode: 'overlay' | 'tab', // overlay = shadow DOM, tab = intervention.html
+  [`${sessionId}:${tabId}`]: {
+    sessionId: string,
+    nonce: string,           // every answer must carry it
+    reason: string,          // human-readable reason shown to user
+    kind: 'policy' | 'budget' | 'drift',
+    category: string | null, // site category label; null for a custom domain rule and for the budget
+    rule?: { source: 'custom' | 'category', pattern: string, action: 'block' }, // policy only
+    timeLeftMs: number | null, // budget time left when the lock was placed
+    intent: string,
+    timestamp: number,
+    originalTabId: number | null,
+    fallbackTabId: number | null,
+    originalUrl: string | null, // full address, kept only until the lock is resolved
+    mode: 'pending' | 'overlay' | 'fallback',
+    displayed: boolean,
+  }
 }
 ```
 
@@ -189,7 +282,7 @@ Serialised form of the in-memory `Map<domain, expiryTimestamp>`. Written wheneve
 Array<[string, number]>   // [domain, Date.now() + 5*60*1000]
 ```
 
-Domains on cooldown skip drift evaluation entirely for 5 minutes after the user overrides an intervention.
+Domains on cooldown skip drift evaluation entirely for 5 minutes after the user overrides an intervention or allows the site for 5 minutes (`GRANT_EXCEPTION`).
 
 ---
 

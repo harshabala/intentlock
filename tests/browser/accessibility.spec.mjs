@@ -104,7 +104,7 @@ for (const colorScheme of ['light', 'dark']) {
     await intervention.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await intervention.goto(journey.extensionUrl('intervention.html'));
     await intervention.waitForLoadState('networkidle');
-    results['intervention.html'] = await intervention.evaluate(audit);
+    results['intervention.html'] = await intervention.evaluate((source) => (0, eval)(`(${source})`)(document.getElementById('lock-root').shadowRoot), audit.toString());
     expect(Object.fromEntries(Object.entries(results).filter(([, problems]) => problems.length))).toEqual({});
   });
 }
@@ -127,14 +127,16 @@ for (const colorScheme of ['light', 'dark']) {
     const page = await journey.context.newPage();
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto(journey.extensionUrl('options.html'));
-    await page.addScriptTag({ url: journey.extensionUrl('checkin-prompt.js') });
+    for (const file of ['overlay-design.js', 'intervention-overlay.js', 'checkin-prompt.js']) {
+      await page.addScriptTag({ url: journey.extensionUrl(file) });
+    }
     const result = await page.evaluate(async (source) => {
       const run = (0, eval)(`(${source})`);
       const prompt = globalThis.IntentLock.checkinPrompt.createCheckinPrompt({ shadowMode: 'open' });
       prompt.show({ id: 'a11y', intent: 'Draft quarterly report', why: "You're watching a video that doesn't look related to your task." });
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const shadow = document.getElementById('intentlock-checkin-host').shadowRoot;
-      const buttons = [...shadow.querySelectorAll('button')].map(b => b.textContent.trim());
+      const buttons = [...shadow.querySelectorAll('button')].map(b => b.querySelector('span span, i + span').textContent.trim());
       const focusable = [...shadow.querySelectorAll('button, input')].every(el => el.tabIndex >= 0);
       const role = shadow.querySelector('[role=dialog]').getAttribute('aria-modal');
       const drifted = history.length > 1 ? 'I drifted, go back' : 'I drifted, close this tab';
@@ -144,7 +146,7 @@ for (const colorScheme of ['light', 'dark']) {
     expect(result.problems).toEqual([]);
     expect(result.buttons).toEqual([
       'Yes, this is for my task',
-      'Just a quick check (5 minutes)',
+      'Just a quick check (5 min)',
       result.drifted,
       'Close this tab',
     ]);

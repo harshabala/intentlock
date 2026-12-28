@@ -1,0 +1,76 @@
+<template id="view-budget-exceeded">
+  <main class="flex-1 flex items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col"
+    >
+      <div class="border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+        <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Declared intent</span>
+        <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
+      </div>
+
+      <div class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <span id="overrun-state" class="inline-flex items-center gap-xs font-label text-label-sm px-sm py-xs border-2 border-light-outline rounded-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+          <span id="overrun-tag">Budget exceeded</span>
+        </span>
+
+        <p id="overrun-timer" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+
+        <!-- Dithered Overrun Meter + 30-Cell Density -->
+        <div class="w-full flex flex-col gap-xs">
+          <div class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="budget-bar" class="h-full bg-light-primary dither-bar-live"></div>
+            <div id="overrun-bar" class="h-full dither-50 dither-drift border-l-2 border-signal"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="overrun-budget" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <span id="overrun-total" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+          </div>
+          <div id="overrun-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+        </div>
+
+        <p id="overrun-msg" class="font-body text-body-md text-light-on-surface-variant max-w-prose"></p>
+      </div>
+
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <button
+          id="wrap-up-btn"
+          type="button"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-chart-bar text-[16px]" aria-hidden="true"></i>
+          <span>Wrap up &amp; view report</span>
+        </button>
+        <button
+          id="grace-btn"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i>
+          <span>+10 min grace</span>
+        </button>
+        <a
+          id="grace-return-link"
+          href="newtab.html"
+          data-component-type="button"
+          data-component-variant="secondary"
+          hidden
+          class="w-full inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <span></span>
+        </a>
+        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+          <span></span>
+        </p>
+      </footer>
+    </article>
+  </main>
+</template>

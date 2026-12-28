@@ -1,0 +1,3 @@
+/* The trace filters wrap on narrow screens, so their click area only grows into the gap between rows. */
+.trace-filter-btn::before { content: ""; position: absolute; inset: -2px 0; }
+@media (min-width: 640px) { .trace-filter-btn::before { inset: -10px 0; } }

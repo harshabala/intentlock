@@ -1,0 +1,20 @@
+/* Keycap press on the connection-failed and data-cleared cards (from the design's SettingsError screen). */
+.keycap-primary {
+  box-shadow: 0 2px 0 0 #525252;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease;
+}
+.keycap-primary:active { transform: translateY(2px); box-shadow: none; }
+.keycap-secondary {
+  box-shadow: 0 2px 0 0 #000000;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease;
+}
+.keycap-secondary:active { transform: translateY(2px); box-shadow: none; }
+
+/* The design's policy switches are 26px tall: give fingers the full target. */
+@media (pointer: coarse) {
+  .policy-seg .seg-btn { min-height: 44px; }
+}
+
+/* Workspace dark mode recolours every field, which loses the error border and dims placeholders below AA. */
+html.workspace-dark #settings-view .border-signal { border-color: #FF2A00 !important; }
+html.workspace-dark #settings-view ::placeholder { color: #A3A3A3 !important; }

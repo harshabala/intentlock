@@ -37,7 +37,7 @@ test('store listing links the published privacy policy and fits store limits', a
 test('packaged files exist and exclude legacy, docs, tests and dev files', async () => {
   for (const file of RUNTIME_FILES) await access(new URL(`../${file}`, import.meta.url));
   for (const file of RUNTIME_FILES) {
-    assert.doesNotMatch(file, /^(legacy-extension-source|docs|tests|scripts|store|node_modules)\//);
+    assert.doesNotMatch(file, /^(legacy-extension-source|docs|design|tests|scripts|store|node_modules)\//);
     assert.doesNotMatch(file, /\.(md|mjs|py|map)$/);
     assert.doesNotMatch(file, /(^|\/)\.env/);
   }
@@ -50,6 +50,7 @@ test('every script and page the manifest references is packaged', () => {
     manifest.options_ui.page,
     manifest.action.default_popup,
     ...Object.values(manifest.icons),
+    ...Object.values(manifest.action.default_icon),
     ...manifest.content_scripts.flatMap((entry) => entry.js),
     ...manifest.web_accessible_resources.flatMap((entry) => entry.resources),
   ]);

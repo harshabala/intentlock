@@ -1,0 +1,140 @@
+<template id="view-active">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <!-- Vow Strip -->
+      <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+        <div class="flex items-center justify-center gap-xs">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+          <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+        </div>
+        <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
+      </div>
+
+      <!-- Countdown Telemetry + Visualize Value Geometric Orbit -->
+      <div id="session-core" data-state="active" class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <div class="relative w-[172px] h-[172px] flex items-center justify-center">
+          <svg class="absolute inset-0 w-full h-full -rotate-90 text-light-on-surface" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="currentColor" opacity="0.22"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.22"/>
+              </pattern>
+            </defs>
+            <circle cx="80" cy="80" r="74" stroke="url(#ring-dither)" stroke-width="6"/>
+            <circle id="session-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="2" stroke-dasharray="465" stroke-dashoffset="465"/>
+            <circle class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
+          </svg>
+          <div class="flex flex-col items-center gap-xs">
+            <span id="countdown-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Remaining</span>
+            <p id="countdown-readout" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+          </div>
+        </div>
+
+        <!-- Dithered Horizon Meter + 30-Cell Focus Density Strip -->
+        <div class="w-full flex flex-col gap-xs">
+          <div id="session-meter" class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="elapsed-bar" class="h-full bg-light-primary dither-bar-live"></div>
+            <div id="remaining-bar" class="h-full dither-50 dither-drift opacity-35"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="elapsed-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <span class="inline-flex items-center gap-xs">
+              <span id="budget-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+              <span class="info-tip-wrap">
+                <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density strip">
+                  <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                </button>
+                <span role="tooltip" id="density-tip" class="info-tip-panel tip-right"></span>
+              </span>
+            </span>
+          </div>
+          <div id="session-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+        </div>
+
+        <p id="next-step" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+          Use the address bar to navigate to your work. Drift locks the page automatically.
+        </p>
+      </div>
+
+      <!-- 3-Tier Action Hierarchy -->
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <button
+          id="test-lock-btn"
+          type="button"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change hover:opacity-85"
+        >
+          <i class="ph ph-lock-simple text-[18px]" aria-hidden="true"></i>
+          <span>Test lock</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="pause-btn"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low"
+          >
+            <i id="pause-icon" class="ph ph-pause text-[16px]" aria-hidden="true"></i>
+            <span>Pause timer</span>
+          </button>
+
+          <button
+            id="end-btn"
+            data-component-type="button"
+            data-component-variant="tertiary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface-variant border border-light-outline-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change hover:border-light-outline hover:text-light-on-surface"
+          >
+            <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+            <span>End session</span>
+          </button>
+        </div>
+        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+          <span></span>
+        </p>
+      </footer>
+    </article>
+    <div id="end-modal" hidden aria-labelledby="end-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="end-modal-title" class="font-headline text-headline-md text-light-on-surface">End session?</h2>
+          <p id="end-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-end" data-modal-close type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+            <span>Cancel</span>
+          </button>
+          <button id="confirm-end" type="button" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+            <span>End session</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+    <div id="pause-modal" hidden aria-labelledby="pause-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="pause-modal-title" class="font-headline text-headline-md text-light-on-surface">Pause focus session?</h2>
+          <p id="pause-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-pause" data-modal-close type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+            <span>Cancel</span>
+          </button>
+          <button type="button" id="confirm-pause" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+            <span>Confirm pause</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </main>
+</template>

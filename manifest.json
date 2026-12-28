@@ -5,12 +5,13 @@
   },
   "name": "IntentLock",
   "version": "1.6.0",
-  "minimum_chrome_version": "123",
+  "minimum_chrome_version": "127",
   "description": "Enforces user-declared intent during browsing sessions.",
   "icons": {
-    "16": "icon16.png",
-    "48": "icon48.png",
-    "128": "icon128.png"
+    "16": "icons/light/16.png",
+    "32": "icons/light/32.png",
+    "48": "icons/light/48.png",
+    "128": "icons/light/128.png"
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -33,7 +34,7 @@
   "content_scripts": [
     {
       "matches": ["https://*/*", "http://*/*"],
-      "js": ["overlay-design.js", "page-tracker.js", "intervention-overlay.js", "checkin-prompt.js", "content.js"],
+      "js": ["overlay-design.js", "dither-engine.js", "page-tracker.js", "intervention-overlay.js", "checkin-prompt.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
@@ -41,9 +42,7 @@
     "resources": [
       "fonts/IBMPlexMono-Regular.woff2",
       "fonts/IBMPlexMono-Medium.woff2",
-      "fonts/SourceSerif4-Regular.woff2",
-      "fonts/SourceSerif4-Italic.woff2",
-      "fonts/SourceSerif4Display-Italic.woff2"
+      "fonts/IBMPlexMono-SemiBold.woff2"
     ],
     "matches": ["http://*/*", "https://*/*"]
   }],
@@ -53,9 +52,20 @@
   },
   "action": {
     "default_title": "IntentLock Controls",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/light/16.png",
+      "32": "icons/light/32.png",
+      "48": "icons/light/48.png",
+      "128": "icons/light/128.png"
+    }
   },
   "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      }
+    },
     "toggle-session": {
       "suggested_key": {
         "default": "Ctrl+Shift+L",

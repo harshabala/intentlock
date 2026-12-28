@@ -1,160 +1,278 @@
 import { captureStorageEpoch, mutateStorage, guardStorageContinuation } from './storage-client.js';
-import {
-  INTENT_CATEGORIES,
-  buildDefaultPolicy,
-} from './heuristic-policy.js';
-import { createLine, icon, iconButton, setLabel, showScreen } from './ui.js';
+import { classifyIntentCategory } from './heuristic-policy.js';
+import { announce, cloneTemplate, initDither, openDialog, setText } from './ui.js';
+
+const STEPS = 4;
+const DEFAULT_CATEGORY = 'deep_work';
+const DEFAULT_STRICTNESS = 'balanced';
+const STRENGTH_LABELS = { relaxed: 'Gentle', balanced: 'Balanced', strict: 'Strict' };
+const PULSE_X = { 1: 20, 2: 140, 3: 260, 4: 380 };
+const COPY = {
+  1: {
+    title: 'How IntentLock works',
+    sub: 'State what you are here to do, and IntentLock keeps your tabs aligned with that goal.',
+    tip: 'Everything runs locally in Chrome unless you add a cloud AI provider in Settings.',
+    btn: 'Continue',
+  },
+  2: {
+    title: 'Set your first intent',
+    sub: 'Give IntentLock a starting anchor and focus budget.',
+    tip: 'You can change your intent and focus budget at the start of any session.',
+    btn: 'Continue',
+  },
+  3: {
+    title: 'Calibrate lock strength',
+    sub: 'Choose how firmly IntentLock intervenes when you drift off-intent.',
+    tip: 'You can change lock strength anytime in Settings. Balanced locks sites that are clearly off-task and asks about the rest.',
+    btn: 'Save & continue',
+  },
+  4: {
+    title: 'Calibration ready',
+    sub: 'Your local rules are armed. Start your first focus session.',
+    tip: 'Pin the IntentLock icon in your Chrome toolbar for one-click session control.',
+    btn: 'Start first session',
+  },
+};
+const PILL_ON = ['border-2', 'border-light-outline', 'bg-light-surface-container-low', 'text-light-on-surface'];
+const PILL_OFF = ['border', 'border-light-outline-variant', 'text-light-on-surface-variant'];
+const CARD_ON = ['border-2', 'border-light-outline', 'bg-light-surface-container-low'];
+const CARD_OFF = ['border', 'border-light-outline-variant'];
+const TAB_ON = ['border-light-outline', 'bg-light-surface-container-low', 'text-light-on-surface'];
+const TAB_OFF = ['border-light-outline-variant', 'text-light-on-surface-variant'];
+
+function swap(el, active, on, off) {
+  el.classList.remove(...(active ? off : on));
+  el.classList.add(...(active ? on : off));
+}
+
+// A preview of the lock. It only changes this dialog: no message is sent and nothing is stored.
+function bindRehearsal(root, intentInput) {
+  const dialog = root.querySelector('#lock-rehearsal');
+  const why = root.querySelector('#why-input');
+  const related = root.querySelector('#allow-session-check');
+  const continueBtn = root.querySelector('#continue-btn');
+  const form = root.querySelector('#lock-form');
+  const resolution = root.querySelector('#resolution-panel');
+  const dot = root.querySelector('#lock-status-dot');
+
+  function sync() {
+    continueBtn.disabled = why.value.trim().length < 3;
+    continueBtn.querySelector('span').textContent = related.checked ? 'Allow for session' : 'Continue 5 min';
+  }
+
+  function reset() {
+    why.value = '';
+    related.checked = false;
+    sync();
+    form.classList.remove('hidden');
+    resolution.classList.add('hidden');
+    setText(root, '#lock-status-text', 'Drift detected');
+    dot.classList.add('bg-signal', 'signal-pulse');
+    dot.classList.remove('bg-dark-primary');
+  }
+
+  function resolve(status, message) {
+    form.classList.add('hidden');
+    resolution.classList.remove('hidden');
+    setText(root, '#lock-status-text', status);
+    setText(root, '#resolution-msg', message);
+    dot.classList.remove('bg-signal', 'signal-pulse');
+    dot.classList.add('bg-dark-primary');
+    root.querySelector('#rehearsal-done-btn').focus();
+  }
+
+  why.addEventListener('input', sync);
+  related.addEventListener('change', sync);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (continueBtn.disabled) return;
+    if (related.checked) resolve('Allowed for session', 'In a real session, this site would stay open until the session ends.');
+    else resolve('5 min pass', 'In a real session, this site would open for 5 minutes. Then IntentLock checks it again.');
+  });
+  root.querySelector('#close-tab-btn').addEventListener('click', () => {
+    resolve('Tab closed', 'In a real session, the distracting tab would close and you would be back on your intent.');
+  });
+  root.querySelector('#end-session-btn').addEventListener('click', () => {
+    resolve('Session ended', 'In a real session, IntentLock asks you to confirm, then ends the session and saves its summary to History.');
+  });
+  root.querySelector('#reset-lock-btn').addEventListener('click', () => { reset(); why.focus(); });
+  root.querySelector('#rehearse-btn').addEventListener('click', () => {
+    reset();
+    setText(root, '#lock-intent', intentInput.value.trim() || 'The intent you set appears here');
+    openDialog(dialog);
+    const stage = root.querySelector('#rehearsal-stage');
+    if (!stage.querySelector('.dither-gravity')) {
+      const field = document.createElement('div');
+      field.className = 'dither-gravity absolute inset-0 pointer-events-none';
+      field.setAttribute('data-dither-spacing', '16');
+      field.setAttribute('aria-hidden', 'true');
+      stage.appendChild(field);
+      globalThis.IntentLock.dither.initGravityField(field, { isDark: () => true });
+    }
+  });
+}
+
+async function showShortcut(root) {
+  const commands = await chrome.commands?.getAll?.().catch(() => []) || [];
+  const popup = commands.find((c) => c.name === '_execute_action' && c.shortcut);
+  const toggle = commands.find((c) => c.name === 'toggle-session' && c.shortcut);
+  const found = popup || toggle;
+  if (!found) return;
+  setText(root, '#shortcut-what', popup ? 'Open quick popup anytime' : 'Start or end a session anytime');
+  setText(root, '#shortcut-key', found.shortcut);
+  root.querySelector('#shortcut-row').hidden = false;
+}
 
 export function showOnboardingWizard(container, { showNewSessionForm, isDeletionInProgress }) {
-  function openStep(title, text) {
-    container.textContent = '';
-    container.setAttribute('data-screen', 'onboarding');
-    const header = document.createElement('header');
-    header.className = 'above-line';
-    const h1 = document.createElement('h1');
-    h1.className = 'step-title';
-    h1.textContent = title;
-    header.appendChild(h1);
-    const desc = document.createElement('p');
-    desc.className = 'step-text';
-    desc.textContent = text;
-    container.append(header, createLine({ fill: 1 }), desc);
+  const root = cloneTemplate('view-onboarding');
+  const intentInput = root.querySelector('#onboard-intent-input');
+  const nextBtn = root.querySelector('#step-next-btn');
+  const finishBtn = root.querySelector('#step-finish-btn');
+  const skipBtn = root.querySelector('#skip-setup-btn');
+  const errorBox = root.querySelector('#setup-error');
+  const tabs = root.querySelectorAll('.step-tab');
+  const pills = root.querySelectorAll('.budget-pill');
+  let currentStep = 1;
+  let budget = 45;
+  let strictness = DEFAULT_STRICTNESS;
+  let savedChoice = null;
+  let saving = false;
+
+  // The rules are tuned to a kind of work. It is read from the intent, and re-read from every later intent.
+  const category = () => classifyIntentCategory(intentInput.value).categoryId || DEFAULT_CATEGORY;
+
+  function showError(message) {
+    setText(root, '#setup-error-text', message);
+    errorBox.hidden = !message;
   }
 
-  function showStep1() {
-    openStep(
-      'Declare your intent.',
-      'Declare an intent before you browse. If you drift, IntentLock locks the page until you reflect or leave.',
-    );
-    const nextBtn = iconButton('Continue', 'arrow-right', 'primary-btn onboarding-btn');
-    nextBtn.addEventListener('click', () => showScreen(showStep2));
-    container.appendChild(nextBtn);
+  function renderStep(step) {
+    currentStep = step;
+    showError('');
+    setText(root, '#setup-step-label', `Setup · ${step} of ${STEPS}`);
+    setText(root, '#step-heading', COPY[step].title);
+    setText(root, '#step-sub', COPY[step].sub);
+    setText(root, '#step-tooltip', COPY[step].tip);
+    setText(root, '#step-next-label', COPY[step].btn);
+    for (let i = 1; i <= STEPS; i += 1) {
+      root.querySelector(`#step-panel-${i}`).classList.toggle('hidden', i !== step);
+      const node = root.querySelector(`#svg-node-${i}`);
+      node.setAttribute('r', step === i ? '8' : '6');
+      node.setAttribute('stroke-width', step === i ? '1.5' : '1');
+      node.classList.toggle('is-reached', step >= i);
+      node.classList.toggle('is-done', step > i);
+      if (i === STEPS) break;
+      const line = root.querySelector(`#svg-line-${i}${i + 1}`);
+      line.classList.toggle('is-reached', step > i);
+      if (step > i) line.removeAttribute('stroke-dasharray');
+      else line.setAttribute('stroke-dasharray', '3 3');
+    }
+    root.querySelector('#svg-pulse').setAttribute('cx', String(PULSE_X[step]));
+    tabs.forEach((tab) => {
+      const active = Number(tab.getAttribute('data-step-tab')) === step;
+      tab.setAttribute('aria-selected', String(active));
+      tab.setAttribute('tabindex', active ? '0' : '-1');
+      swap(tab, active, TAB_ON, TAB_OFF);
+    });
+    if (step === STEPS) {
+      setText(root, '#summary-intent', intentInput.value.trim() || 'Set when you start');
+      setText(root, '#summary-budget', `${budget} min`);
+      setText(root, '#summary-strength', STRENGTH_LABELS[strictness]);
+    }
+    nextBtn.classList.toggle('hidden', step === STEPS);
+    finishBtn.classList.toggle('hidden', step !== STEPS);
   }
 
-  function showStep2() {
-    openStep(
-      'How hard should the lock be?',
-      'Works on this device with no account. You can add optional AI later in Settings.',
-    );
-
-    // Intent category selector
-    const categoryGroup = document.createElement('div');
-    categoryGroup.className = 'input-group onboarding-input-group';
-    const categoryLabel = document.createElement('label');
-    categoryLabel.setAttribute('for', 'onboarding-category');
-    categoryLabel.textContent = 'What kind of work is this usually?';
-    const categorySelect = document.createElement('select');
-    categorySelect.id='onboarding-category';
-    INTENT_CATEGORIES.forEach(cat => {
-      const option = document.createElement('option');
-      option.value = cat.id;
-      option.textContent = cat.label;
-      if (cat.id === 'deep_work') option.selected = true;
-      categorySelect.appendChild(option);
+  // Resolves only when the policy is in storage, so "ready" is never shown for rules that were not saved.
+  function save(choice, button, labelSelector, onSaved) {
+    if (saving) return;
+    const key = `${choice.category}|${choice.strictness}`;
+    if (savedChoice === key) { onSaved(); return; }
+    if (isDeletionInProgress()) {
+      showError('Data deletion is in progress. Please try again afterward.');
+      return;
+    }
+    const epoch = captureStorageEpoch();
+    epoch.catch(() => {});
+    const label = root.querySelector(labelSelector);
+    const idle = label.textContent;
+    const busy = (on) => {
+      saving = on;
+      nextBtn.disabled = on;
+      skipBtn.disabled = on;
+      button.disabled = on;
+      label.textContent = on ? 'Saving…' : idle;
+    };
+    showError('');
+    busy(true);
+    mutateStorage('onboarding', choice, epoch).then(guardStorageContinuation(() => {
+      savedChoice = key;
+      busy(false);
+      chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }, () => { void chrome.runtime.lastError; });
+      onSaved();
+    }), (error) => {
+      busy(false);
+      showError(error.message);
     });
-    categoryGroup.append(categoryLabel, categorySelect);
-    container.appendChild(categoryGroup);
+  }
 
-    // Each choice names what it locks, so all three stay in view instead of behind a menu.
-    let strictness = 'balanced';
-    const strictnessGroup = document.createElement('fieldset');
-    strictnessGroup.id='onboarding-strictness';
-    strictnessGroup.className = 'choices';
-    const strictnessLegend = document.createElement('legend');
-    strictnessLegend.textContent = 'How often should it lock?';
-    strictnessGroup.appendChild(strictnessLegend);
-    [
-      { value: 'relaxed', text: 'Relaxed — only lock short video' },
-      { value: 'balanced', text: 'Balanced — lock social, short video, streaming' },
-      { value: 'strict', text: 'Strict — lock social, video, gaming, forums' },
-    ].forEach(({ value, text }) => {
-      const row = document.createElement('label');
-      row.className = 'choice';
-      const radio = document.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'strictness';
-      radio.value = value;
-      radio.checked = value === strictness;
-      radio.addEventListener('change', () => { strictness = value; });
-      const [name, detail] = text.split(' — ');
-      const nameEl = document.createElement('span');
-      nameEl.className = 'choice-name';
-      nameEl.textContent = name;
-      const detailEl = document.createElement('span');
-      detailEl.className = 'choice-detail';
-      detailEl.textContent = `${detail[0].toUpperCase()}${detail.slice(1)}`;
-      row.append(radio, nameEl, detailEl, icon('check'));
-      strictnessGroup.appendChild(row);
+  function goTo(step, focusTarget) {
+    if (saving) return;
+    const arrive = () => {
+      renderStep(step);
+      announce(`Step ${step} of ${STEPS}. ${COPY[step].title}`);
+      if (focusTarget) focusTarget.focus();
+      else if (step === STEPS) finishBtn.focus();
+    };
+    if (step === STEPS) save({ category: category(), strictness }, nextBtn, '#step-next-label', arrive);
+    else arrive();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => goTo(index + 1, tab));
+    tab.addEventListener('keydown', (event) => {
+      const next = { ArrowRight: (index + 1) % STEPS, ArrowLeft: (index + STEPS - 1) % STEPS, Home: 0, End: STEPS - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      goTo(next + 1, tabs[next]);
     });
-    container.appendChild(strictnessGroup);
-
-    const statusEl = document.createElement('p');
-    statusEl.className = 'onboarding-status hidden';
-    statusEl.setAttribute('role', 'alert');
-    statusEl.setAttribute('aria-live', 'polite');
-    container.appendChild(statusEl);
-
-    const saveBtn = iconButton('Save and continue', 'arrow-right', 'primary-btn onboarding-lock-btn');
-    saveBtn.addEventListener('click', () => {
-      const epoch = captureStorageEpoch();
-      epoch.catch(() => {});
-      const policy = buildDefaultPolicy(categorySelect.value, strictness);
-      policy.setupCompleted = true;
-      saveBtn.disabled = true;
-      setLabel(saveBtn, 'Saving...');
-      if (isDeletionInProgress()) {
-        saveBtn.disabled = false;
-        setLabel(saveBtn, 'Save and continue');
-        return;
-      }
-      mutateStorage('onboarding', { category: categorySelect.value, strictness: strictness }, epoch).then(guardStorageContinuation(() => {
-        chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }, () => { void chrome.runtime.lastError; });
-        showScreen(showLockRehearsal);
-      }), error => {
-        statusEl.textContent = error.message;
-        statusEl.classList.remove('hidden');
-        saveBtn.disabled = false;
-        setLabel(saveBtn, 'Save and continue');
+  });
+  nextBtn.addEventListener('click', () => { if (currentStep < STEPS) goTo(currentStep + 1); });
+  intentInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.metaKey && !event.ctrlKey) nextBtn.click();
+  });
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      budget = Number(pill.getAttribute('data-budget'));
+      pills.forEach((other) => {
+        other.setAttribute('aria-pressed', String(other === pill));
+        swap(other, other === pill, PILL_ON, PILL_OFF);
       });
     });
+  });
+  const cards = root.querySelectorAll('.strength-option');
+  cards.forEach((card) => {
+    const radio = card.querySelector('input');
+    radio.addEventListener('change', () => {
+      strictness = radio.value;
+      cards.forEach((other) => swap(other, other === card, CARD_ON, CARD_OFF));
+    });
+  });
+  skipBtn.addEventListener('click', () => {
+    // Skipping keeps rules that were already saved here; otherwise it stores the standard ones.
+    if (savedChoice) { if (!saving) showNewSessionForm(container); return; }
+    save({ category: DEFAULT_CATEGORY, strictness: DEFAULT_STRICTNESS }, skipBtn, '#skip-setup-label', () => showNewSessionForm(container));
+  });
+  finishBtn.addEventListener('click', () => {
+    showNewSessionForm(container, { intent: intentInput.value.trim(), timeBudget: budget });
+  });
+  bindRehearsal(root, intentInput);
 
-    container.appendChild(saveBtn);
-    categorySelect.focus();
-  }
-
-  function showLockRehearsal() {
-    openStep('This is the lock.', 'When you drift, the page looks like this. Write why to continue, or leave.');
-
-    // A small page the real lock closes over: two black panels meet at the line.
-    const card = document.createElement('div');
-    card.className = 'lock-rehearsal rehearsal-lock lock-surface';
-    for (const side of ['rehearsal-page', 'shutter shutter-top', 'shutter shutter-bottom']) {
-      const part = document.createElement('div');
-      part.className = side;
-      part.setAttribute('aria-hidden', 'true');
-      card.appendChild(part);
-    }
-    const lock = document.createElement('div');
-    lock.className = 'rehearsal-content';
-    const lockHeading = document.createElement('h2');
-    lockHeading.textContent = 'You are drifting from your intent.';
-
-    const actions = document.createElement('div');
-    actions.className = 'lock-rehearsal-actions';
-    const gotIt = iconButton('Got it', 'check', 'primary-btn btn--primary');
-    gotIt.addEventListener('click', () => showScreen(() => showNewSessionForm(container)));
-    const continueBtn = document.createElement('button');
-    continueBtn.type = 'button';
-    continueBtn.className = 'override-btn btn--ghost';
-    continueBtn.textContent = 'Continue anyway';
-    continueBtn.disabled = true;
-    actions.append(gotIt, continueBtn);
-
-    lock.append(lockHeading, createLine({ fill: 1 }), actions);
-    card.appendChild(lock);
-    container.appendChild(card);
-    gotIt.focus({ preventScroll: true });
-  }
-
-  showStep1();
+  container.textContent = '';
+  container.appendChild(root);
+  renderStep(1);
+  void showShortcut(root);
+  initDither(root);
 }

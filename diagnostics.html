@@ -1,54 +1,180 @@
 <!DOCTYPE html>
-<html lang="en" class="page">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IntentLock — Diagnostics</title>
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="icons.css">
-  <link rel="stylesheet" href="newtab.css">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="options">
-  <main class="options-container">
-    <header class="page-header">
-      <a href="options.html" class="quiet-link back-link"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>Settings</span></a>
-      <h1>Diagnostics</h1>
-      <p>Recent errors and issues logged locally on your device. Copy this log when reporting problems.</p>
-    </header>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <div id="app-header"></div>
 
-    <div class="diagnostics">
-      <div class="diagnostics-actions">
-        <button id="copy-log-btn" class="complete-btn" type="button" aria-label="Copy log">
-          <span class="swap-labels" aria-hidden="true">
-            <span class="swap-layer swap-current"><i class="ph ph-copy"></i>Copy log</span>
-            <span class="swap-layer swap-next"><i class="ph ph-check"></i>Copied</span>
+    <main id="log-view" hidden class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-md">
+          <a href="options.html" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface underline underline-offset-4">
+            <i class="ph ph-arrow-left text-[14px]" aria-hidden="true"></i>
+            <span>Back to Settings</span>
+          </a>
+          <span id="event-count" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+        </div>
+        <h1 class="font-headline text-headline-lg text-light-on-surface">
+          Diagnostics &amp; AI traces
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          Local decision log: alignment checks, blocks, overrides, and runtime events.
+        </p>
+      </header>
+
+      <section aria-label="Decision pipeline" class="spring-enter border border-light-outline rounded-sm bg-light-surface flex flex-col">
+        <button id="pipeline-toggle-btn" type="button" aria-expanded="false" aria-controls="pipeline-panel" class="w-full px-md py-sm flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="flex items-center gap-xs">
+            <i class="ph ph-git-branch text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            <span id="pipeline-title" class="font-label text-label-sm text-light-on-surface uppercase">Decision pipeline</span>
+          </span>
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+            <span id="pipeline-toggle-label">Inspect</span>
+            <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
           </span>
         </button>
-        <button id="clear-log-btn" class="danger-btn" type="button" aria-label="Clear log" aria-describedby="clear-log-hold">
-          <span class="hold-label"><i class="ph ph-trash" aria-hidden="true"></i>Clear log</span>
-          <span class="hold-fill" aria-hidden="true"><i class="ph ph-trash"></i>Clear log</span>
-        </button>
-        <span id="clear-log-hold" class="hold-instructions">Press and hold for 1.2 seconds. Release to cancel.</span>
-      </div>
-      <div id="copy-status" class="hidden status-feedback"></div>
+        <div id="pipeline-panel" hidden class="px-md pb-md pt-xs border-t border-light-outline-variant">
+          <svg class="w-full h-[48px] text-light-on-surface" viewBox="0 0 600 48" fill="none" aria-hidden="true">
+            <circle class="vv-pulse-node" cx="24" cy="24" r="5" fill="currentColor"/>
+            <line class="vv-flow-dash" x1="29" y1="24" x2="180" y2="24" stroke="currentColor" stroke-width="1"/>
+            <rect x="180" y="12" width="120" height="24" rx="2" stroke="currentColor" stroke-width="1"/>
+            <text x="240" y="28" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="10">LOCAL RULES</text>
+            <line class="vv-flow-dash" x1="300" y1="24" x2="360" y2="24" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+            <rect x="360" y="12" width="120" height="24" rx="2" stroke="currentColor" stroke-width="1"/>
+            <text id="pipeline-engine" x="420" y="28" text-anchor="middle" fill="currentColor" font-family="IBM Plex Mono, monospace" font-size="10">AI CHECK</text>
+            <line class="vv-flow-dash" x1="480" y1="24" x2="564" y2="24" stroke="#FF2A00" stroke-width="1"/>
+            <circle cx="570" cy="24" r="6" stroke="#FF2A00" stroke-width="1.5"/>
+            <circle class="vv-pulse-node" cx="570" cy="24" r="2.5" fill="#FF2A00"/>
+          </svg>
+          <p id="pipeline-text" class="sr-only"></p>
+        </div>
+      </section>
 
-      <div class="history-filters diagnostics-filters" role="group" aria-label="Show issues of type">
-        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="filter-btn" data-filter="api" aria-pressed="false">API</button>
-        <button type="button" class="filter-btn" data-filter="validation" aria-pressed="false">Validation</button>
-        <button type="button" class="filter-btn" data-filter="storage" aria-pressed="false">Storage</button>
-        <button type="button" class="filter-btn" data-filter="ui" aria-pressed="false">UI</button>
-        <button type="button" class="filter-btn" data-filter="runtime" aria-pressed="false">Runtime</button>
+      <section class="flex flex-col gap-md" aria-label="Log actions and filters">
+        <div class="grid grid-cols-2 gap-sm">
+          <button id="copy-log-btn" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change disabled:opacity-50">
+            <i class="ph ph-copy text-[16px]" aria-hidden="true"></i>
+            <span id="copy-log-label">Copy log</span>
+          </button>
+          <button id="clear-log-btn" data-component-type="button" data-component-variant="secondary" type="button" aria-describedby="clear-log-hold" class="relative overflow-hidden inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change touch-none select-none disabled:opacity-50">
+            <span id="clear-progress" class="absolute inset-y-0 left-0 bg-signal/20 pointer-events-none" style="width: 0%;" aria-hidden="true"></span>
+            <i class="ph ph-trash text-[16px] relative z-10" aria-hidden="true"></i>
+            <span id="clear-log-label" class="relative z-10">Hold to clear</span>
+          </button>
+          <span id="clear-log-hold" class="sr-only">Press and hold for 1.2 seconds, by pointer, Space or Enter. Release or press Escape to cancel. With a screen reader, activate twice.</span>
+        </div>
+        <p id="log-status" role="status" class="font-label text-label-sm text-light-on-surface-variant empty:hidden"></p>
+
+        <div id="trace-filters" class="flex flex-wrap items-center gap-xs" role="group" aria-label="Filter trace events">
+          <button type="button" data-filter="all" aria-pressed="true" class="trace-filter-btn preset-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+            <span>All</span>
+          </button>
+          <button type="button" data-filter="ai" aria-pressed="false" class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span>AI Trace</span>
+          </button>
+          <button type="button" data-filter="screen" aria-pressed="false" class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span>Screen Block</span>
+          </button>
+          <button type="button" data-filter="user" aria-pressed="false" class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span>User Block</span>
+          </button>
+          <button type="button" data-filter="api" aria-pressed="false" class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span>API</span>
+          </button>
+          <button type="button" data-filter="runtime" aria-pressed="false" hidden class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span>Runtime</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="trace-list" class="flex flex-col gap-md" aria-label="Trace entries"></section>
+
+      <section id="trace-nomatch" hidden class="border border-light-outline-variant rounded-sm p-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+        <span class="font-title text-title-md text-light-on-surface">No matching events</span>
+        <span class="font-label text-label-sm text-light-on-surface-variant">Try another filter.</span>
+      </section>
+
+      <section id="trace-empty" hidden tabindex="-1" class="border border-light-outline-variant rounded-sm p-xl text-center flex flex-col items-center gap-md bg-light-surface-container-low focus:outline-none">
+        <span class="font-title text-title-md text-light-on-surface">Local diagnostics log cleared</span>
+        <p class="font-body text-body-md text-light-on-surface-variant">All local decision traces have been purged from this device.</p>
+      </section>
+    </main>
+
+    <main id="empty-view" hidden class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-md">
+        <div class="flex flex-col gap-xs">
+          <a href="options.html" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">
+            <i class="ph ph-arrow-left text-[14px]" aria-hidden="true"></i>
+            <span>Settings</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Diagnostics</h1>
+        </div>
       </div>
 
-      <div id="empty-log" class="empty-state hidden">
-        <p class="empty-title">No errors logged yet.</p>
-        <p class="field-hint">If a button does nothing or an API call fails, the issue will appear here.</p>
-      </div>
+      <article id="panel-empty" hidden class="spring-enter bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+        <div class="relative p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col items-center text-center gap-md">
+          <div class="dither-12 absolute inset-0 opacity-10 pointer-events-none" aria-hidden="true"></div>
+          <div class="relative z-10 w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center">
+            <i class="ph ph-terminal-window text-[22px] text-light-on-surface" aria-hidden="true"></i>
+          </div>
+          <div class="relative z-10 flex flex-col gap-xs max-w-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface">
+              No diagnostic events yet
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              IntentLock records tab evaluations, lock triggers, and overrides here while a session is active. <span id="empty-privacy">This log stays on your device.</span>
+            </p>
+          </div>
+        </div>
 
-      <div id="error-log-list"></div>
-    </div>
-  </main>
+        <div class="p-lg grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <a href="newtab.html" data-component-type="button" data-component-variant="primary" class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap">
+            <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+            <span>Start a session</span>
+          </a>
+          <a href="options.html" data-component-type="button" data-component-variant="secondary" class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap">
+            <span>Back to Settings</span>
+          </a>
+        </div>
+      </article>
+
+      <article id="panel-error" role="alert" hidden class="spring-enter bg-light-surface border border-signal rounded-sm overflow-hidden flex flex-col">
+        <div class="p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+              <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+              <span>Storage error</span>
+            </span>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">ERR_LOG_READ</span>
+          </div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">
+            Could not load diagnostic logs
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Local extension storage returned a read error. Your active session and site rules are unaffected, but recent trace entries could not be displayed.
+          </p>
+        </div>
+
+        <div class="p-lg grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <a href="diagnostics.html" data-component-type="button" data-component-variant="primary" class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap">
+            <i class="ph ph-arrows-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>Reload log</span>
+          </a>
+          <a href="options.html" data-component-type="button" data-component-variant="secondary" class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap">
+            <span>Back to Settings</span>
+          </a>
+        </div>
+      </article>
+    </main>
+  </div>
 
   <script type="module" src="diagnostics.js"></script>
 </body>

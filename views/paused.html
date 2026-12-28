@@ -1,0 +1,154 @@
+<template id="view-paused">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="pause-card-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <div class="h-sm w-full dither-25 border-b border-light-outline-variant" aria-hidden="true"></div>
+
+      <!-- Explicit Paused Status & Vow Header -->
+      <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col items-center gap-xs bg-light-surface-container-low">
+        <div class="flex items-center justify-center gap-xs">
+          <span
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm"
+          >
+            <span id="paused-bars" class="pause-hold-blink inline-flex items-center gap-1" aria-hidden="true">
+              <span class="w-1 h-2 bg-signal"></span>
+              <span class="w-1 h-2 bg-signal"></span>
+            </span>
+            <span id="paused-dot" hidden class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="paused-badge" class="font-label text-label-sm text-light-on-surface uppercase">Session paused // Hold</span>
+          </span>
+          <span class="info-tip-wrap">
+            <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About paused sessions">
+              <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+            </button>
+            <span role="tooltip" class="info-tip-panel tip-center">Your countdown and drift checks are frozen. Resume whenever you are ready to continue.</span>
+          </span>
+        </div>
+        <h1 id="paused-headline" class="font-headline text-headline-lg text-light-on-surface text-balance pt-xs">
+          Session paused.
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-balance">
+          Vow: <span class="text-light-on-surface font-medium" id="paused-intent"></span>
+        </p>
+      </div>
+
+      <!-- High-Contrast Frozen Countdown Telemetry -->
+      <div class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <div class="relative w-[176px] h-[176px] flex items-center justify-center">
+          <svg class="pause-ring-freeze absolute inset-0 w-full h-full -rotate-90 text-light-on-surface" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="ring-dither-paused" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="currentColor" opacity="0.28"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.28"/>
+              </pattern>
+            </defs>
+            <circle cx="80" cy="80" r="74" stroke="url(#ring-dither-paused)" stroke-width="6"/>
+            <circle id="paused-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="3" stroke-dasharray="465" stroke-dashoffset="465"/>
+            <circle id="paused-orbit" cx="80" cy="80" r="62" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0.4"/>
+            <line id="paused-hold-tick" x1="149" y1="80" x2="159" y2="80" stroke="#FF2A00" stroke-width="3"/>
+          </svg>
+          <div class="flex flex-col items-center gap-xs">
+            <span id="paused-state-pill" class="inline-flex items-center gap-xs px-sm py-1 border border-signal bg-light-surface-container-low rounded-sm">
+              <span id="paused-state-label" class="font-label text-label-sm text-light-on-surface uppercase">Hold</span>
+            </span>
+            <p id="paused-readout" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+          </div>
+        </div>
+
+        <!-- Frozen Horizon Meter + 30-Cell Density Strip -->
+        <div class="w-full flex flex-col gap-xs">
+          <div id="paused-meter" class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="paused-elapsed-bar" class="h-full bg-light-primary"></div>
+            <div id="paused-hold-cursor" class="h-full w-1 bg-signal shrink-0"></div>
+            <div id="paused-remaining-bar" class="h-full dither-25 opacity-35"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="paused-elapsed-readout" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+            <span id="paused-budget-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
+          <div id="paused-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+        </div>
+
+        <!-- Pause Behavior Assurance -->
+        <div id="hold-note" class="w-full flex items-center gap-sm p-md border border-light-outline rounded-sm bg-light-surface-container-low text-left">
+          <i class="ph ph-pause-circle text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+            <span class="text-light-on-surface font-medium">Guardrails on hold.</span> Distraction blocking is paused until you resume.
+          </p>
+        </div>
+
+        <!-- Resume Confirmation Banner -->
+        <div id="resume-banner" hidden role="status" class="w-full p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm text-left">
+          <span class="font-body text-body-sm text-light-on-surface">Session resumed. Timer is running.</span>
+          <a id="open-active" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open active</a>
+        </div>
+      </div>
+
+      <!-- Recovery & Unpause Actions -->
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <button
+          id="resume-btn"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="keycap-primary w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+        >
+          <i id="resume-icon" class="ph ph-play text-[18px]" aria-hidden="true"></i>
+          <span>Resume session</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="extend-btn"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <i class="ph ph-plus text-[16px]" aria-hidden="true"></i>
+            <span>Extend +5m</span>
+          </button>
+
+          <button
+            id="end-btn"
+            data-component-type="button"
+            data-component-variant="tertiary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface-variant border border-light-outline-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change hover:border-light-outline hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+            <span>End session</span>
+          </button>
+        </div>
+        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+          <span></span>
+        </p>
+      </footer>
+    </article>
+    <div id="end-modal" hidden aria-labelledby="end-paused-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="end-paused-title" class="font-headline text-headline-md text-light-on-surface">End paused session?</h2>
+          <p id="end-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="flex items-center justify-end gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-end" data-modal-close type="button" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline">
+            <span>Cancel</span>
+          </button>
+          <button id="confirm-end" type="button" data-component-type="button" class="inline-flex items-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline">
+            <span>Confirm end</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </main>
+</template>

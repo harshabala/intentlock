@@ -79,11 +79,11 @@ test('manifest-ordered classic scripts bootstrap content tracking in one VM cont
     await runClassicScript(new URL(script, root), context);
   }
 
-  assert.deepEqual(Object.keys(context.IntentLock), ['design', 'pageTracker', 'interventionOverlay', 'checkinPrompt']);
+  assert.deepEqual(Object.keys(context.IntentLock), ['design', 'dither', 'pageTracker', 'interventionOverlay', 'checkinPrompt']);
   assert.equal(calls.storageChangedListeners.length, 1);
   assert.equal(calls.runtimeMessageListeners.length, 1);
   assert.equal(calls.storageGets.length, 1);
-  assert.deepEqual(Array.from(calls.storageGets[0]), ['activeSession', 'trackingEnabled', 'privacyMutationState']);
+  assert.deepEqual(Array.from(calls.storageGets[0]), ['activeSession', 'trackingEnabled', 'privacyMutationState', 'reduceDither']);
   assert.ok(calls.documentListeners.has('visibilitychange'));
   assert.ok(calls.windowListeners.has('beforeunload'));
   assert.ok(calls.windowListeners.has('popstate'));

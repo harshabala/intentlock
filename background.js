@@ -20,6 +20,8 @@ import { installRetention } from './worker/retention.js';
 import { installConfig } from './worker/config.js';
 import { installDrift } from './worker/drift.js';
 import { installContentEvents } from './worker/content-events.js';
+import { installTrace } from './worker/trace.js';
+import { installEngine } from './worker/engine.js';
 import { installMessages } from './worker/messages.js';
 import { installListeners } from './worker/listeners.js';
 
@@ -34,12 +36,14 @@ installRetention(s);
 installConfig(s);
 installDrift(s);
 installContentEvents(s);
+installTrace(s);
+installEngine(s);
 
-registerBackoffCallback((until) => {
+registerBackoffCallback((until, kind) => {
   const generation = getStorageGeneration();
   void s.enqueueSessionMutation(() => {
     if (generation !== getStorageGeneration() || isStorageDeletionActive()) return;
-    return s.storageSet({ llmBackoffUntil: until });
+    return s.storageSet({ llmBackoffUntil: until, llmBackoffKind: kind });
   });
 });
 
@@ -54,6 +58,7 @@ s.checkins = createCheckinController({
   minimizeEvent: minimizeSessionEvent,
   extractDomain: s.extractDomain,
   createId: s.createNonce,
+  onAnswer: s.traceCheckinAnswer,
 });
 
 installMessages(s);

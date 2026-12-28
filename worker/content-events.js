@@ -98,6 +98,7 @@ export function installContentEvents(s) {
           hostname,
           deltaMs: payload.dwellDeltaMs,
           aligned,
+          drifting: s.isDrifting(session, hostname),
         });
         await s.storageSet({ activeSession: session });
         s.currentSession = session;
