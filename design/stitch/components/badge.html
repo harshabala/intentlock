@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badge — IntentLock 2.0 — Visualize Value &amp; Dither</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <style>
+    .dither-25 {
+      background-image: radial-gradient(#000000 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+    }
+    .dither-50 {
+      background-image:
+        radial-gradient(#000000 0.9px, transparent 0.9px),
+        radial-gradient(#000000 0.9px, transparent 0.9px);
+      background-size: 4px 4px;
+      background-position: 0 0, 2px 2px;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-xl max-w-5xl mx-auto">
+
+  <header class="mb-xl border-b border-light-outline-variant pb-lg">
+    <h1 class="font-headline text-headline-lg mb-sm">Badge</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Pure monochrome status indicators using contrast inversion and ordered dither density instead of hue.
+    </p>
+  </header>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">numeric &amp; status</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Aligned (solid black), Grace (25% dithered), Drift (1px hairline outline), and Numeric count.
+    </p>
+    <div class="flex flex-wrap items-center gap-md">
+      <!-- COMPONENT: badge-numeric -->
+      <span
+        data-component-id="badge-numeric"
+        data-component-type="badge"
+        data-component-variant="numeric"
+        role="status"
+        class="inline-flex items-center px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm tabular-nums"
+      >
+        <span data-design-text-token="label-sm">3</span>
+      </span>
+
+      <!-- COMPONENT: badge-aligned -->
+      <span
+        data-component-id="badge-aligned"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm">Aligned</span>
+      </span>
+
+      <!-- COMPONENT: badge-grace -->
+      <span
+        data-component-id="badge-grace"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center px-sm py-xs dither-25 bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm" class="bg-light-surface px-xs">Grace · 2m</span>
+      </span>
+
+      <!-- COMPONENT: badge-drift -->
+      <span
+        data-component-id="badge-drift"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center px-sm py-xs bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm">Drift</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">dot</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      1-bit square pixel indicator for active sessions.
+    </p>
+    <div class="flex flex-wrap items-center gap-md">
+      <!-- COMPONENT: badge-dot -->
+      <span
+        data-component-id="badge-dot"
+        data-component-type="badge"
+        data-component-variant="dot"
+        role="status"
+        aria-label="Session active"
+        class="inline-block w-sm h-sm bg-light-primary rounded-none"
+      ></span>
+    </div>
+  </section>
+
+</body>
+</html>

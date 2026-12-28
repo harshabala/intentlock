@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Onboarding &amp; Lock Rehearsal</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <main class="min-h-screen flex items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-id="card-elevated"
+      data-component-type="card"
+      data-component-variant="elevated"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-xl flex flex-col gap-lg"
+    >
+      <!-- Visualize Value 4-Step Geometric Flow -->
+      <header class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-sm">
+            <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+          </div>
+          <span id="setup-step-label" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">Setup · 1 of 4</span>
+        </div>
+
+        <svg id="setup-svg" class="w-full h-[36px]" viewBox="0 0 400 36" fill="none" aria-hidden="true">
+          <line id="svg-line-12" x1="28" y1="18" x2="132" y2="18" stroke="#D4D4D4" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-23" x1="148" y1="18" x2="252" y2="18" stroke="#D4D4D4" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-34" x1="268" y1="18" x2="372" y2="18" stroke="#D4D4D4" stroke-width="1" stroke-dasharray="3 3"/>
+          <circle id="svg-node-1" cx="20" cy="18" r="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+          <circle id="svg-node-2" cx="140" cy="18" r="6" fill="#FFFFFF" stroke="#D4D4D4" stroke-width="1"/>
+          <circle id="svg-node-3" cx="260" cy="18" r="6" fill="#FFFFFF" stroke="#D4D4D4" stroke-width="1"/>
+          <circle id="svg-node-4" cx="380" cy="18" r="6" fill="#FFFFFF" stroke="#D4D4D4" stroke-width="1"/>
+          <circle id="svg-pulse" class="vv-pulse-node" cx="20" cy="18" r="3" fill="#FF2A00"/>
+        </svg>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-xs" role="tablist" aria-label="Onboarding steps">
+          <button type="button" data-step-tab="1" role="tab" aria-selected="true" class="step-tab min-h-[32px] px-xs border border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">1. Overview</button>
+          <button type="button" data-step-tab="2" role="tab" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">2. Intent</button>
+          <button type="button" data-step-tab="3" role="tab" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">3. Lock</button>
+          <button type="button" data-step-tab="4" role="tab" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">4. Ready</button>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <h1 id="step-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+              How IntentLock works
+            </h1>
+            <span class="info-tip-wrap shrink-0">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About IntentLock">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span id="step-tooltip" role="tooltip" class="info-tip-panel tip-right">Everything runs locally in Chrome. Your browsing history and intent notes never leave your device.</span>
+            </span>
+          </div>
+          <p id="step-sub" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            State what you are here to do, and IntentLock keeps your tabs aligned with that goal.
+          </p>
+        </div>
+      </header>
+
+      <!-- Step 1: Purpose & How Each Surface Works -->
+      <div id="step-panel-1" class="flex flex-col gap-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">1. Set intent</span>
+              <i class="ph ph-target text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+              Name your task and focus budget on any New Tab or in the extension popup.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface truncate">2. Check-in HUD</span>
+              <i class="ph ph-pulse text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+              A quiet floating bar warns you if a tab drifts away from your stated goal.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">3. Screen lock</span>
+              <i class="ph ph-lock-simple text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+              If drift continues, a full-screen pause lets you return to task or log an override.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">4. Console</span>
+              <i class="ph ph-terminal-window text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+              Inspect live alignment, review session history, and tune site policies in Settings.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Default Intent & Budget -->
+      <div id="step-panel-2" class="hidden flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Default session intent</span>
+          <input
+            id="onboard-intent-input"
+            type="text"
+            value="Draft the Q3 planning doc"
+            class="min-h-[44px] w-full px-md py-sm bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+          >
+        </label>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Default focus budget</span>
+          <div class="grid grid-cols-3 gap-xs">
+            <button type="button" data-budget="25m" class="budget-pill min-h-[40px] border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline">25 min</button>
+            <button type="button" data-budget="45m" class="budget-pill min-h-[40px] border-2 border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">45 min</button>
+            <button type="button" data-budget="60m" class="budget-pill min-h-[40px] border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline">60 min</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Dithered Lock Strength Cards -->
+      <fieldset id="step-panel-3" class="hidden flex flex-col gap-sm">
+        <legend class="sr-only">Lock strength</legend>
+
+        <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="Gentle" class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Gentle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Non-blocking HUD check-in only</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-12 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+
+        <label class="strength-option card-interactive cursor-pointer border-2 border-light-outline bg-light-surface-container-low rounded-sm p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="Balanced" checked class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Balanced</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">HUD warning, then screen lock after 30s</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-25 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+
+        <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="Strict" class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Strict</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Immediate screen block on drift</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-50 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+      </fieldset>
+
+      <!-- Step 4: Ready Summary -->
+      <div id="step-panel-4" class="hidden flex flex-col gap-sm">
+        <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
+            <span id="summary-intent" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Draft the Q3 planning doc</span>
+          </div>
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus budget</span>
+            <span id="summary-budget" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface tabular-nums">45 min</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Lock strength</span>
+            <span id="summary-strength" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Balanced</span>
+          </div>
+        </div>
+        <div class="border border-light-outline-variant rounded-sm px-md py-sm flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Open quick popup anytime</span>
+          <kbd class="px-xs py-xs border border-light-outline-variant bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">Alt+Shift+L</kbd>
+        </div>
+      </div>
+
+      <!-- Lock Rehearsal Preview -->
+      <div class="border-t border-light-outline-variant pt-md flex items-center justify-between gap-md">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+          Preview how a screen block feels
+        </span>
+        <a href="../lock-intervention/LockIntervention.html" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface underline underline-offset-4">
+          Rehearse lock →
+        </a>
+      </div>
+
+      <footer class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-sm">
+        <a
+          href="../new-tab/NewTab.html"
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+        >
+          <span data-design-text-token="label-lg">Skip setup</span>
+        </a>
+        <div class="flex items-center gap-xs w-full sm:w-auto">
+          <button
+            id="step-next-btn"
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85 whitespace-nowrap"
+          >
+            <span id="step-next-label" data-design-text-token="label-lg">Continue</span>
+            <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+          </button>
+          <a
+            id="step-finish-link"
+            href="../new-tab/NewTab.html"
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85 whitespace-nowrap"
+          >
+            <span data-design-text-token="label-lg">Start first session</span>
+            <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+          </a>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <script>
+    (function () {
+      let currentStep = 1;
+      let selectedBudget = '45 min';
+      let selectedStrength = 'Balanced';
+
+      const stepLabel = document.getElementById('setup-step-label');
+      const stepHeading = document.getElementById('step-heading');
+      const stepSub = document.getElementById('step-sub');
+      const stepTooltip = document.getElementById('step-tooltip');
+      const panels = {
+        1: document.getElementById('step-panel-1'),
+        2: document.getElementById('step-panel-2'),
+        3: document.getElementById('step-panel-3'),
+        4: document.getElementById('step-panel-4')
+      };
+      const tabs = document.querySelectorAll('.step-tab');
+      const stepNextBtn = document.getElementById('step-next-btn');
+      const stepNextLabel = document.getElementById('step-next-label');
+      const stepFinishLink = document.getElementById('step-finish-link');
+      const intentInput = document.getElementById('onboard-intent-input');
+
+      const svgLine12 = document.getElementById('svg-line-12');
+      const svgLine23 = document.getElementById('svg-line-23');
+      const svgLine34 = document.getElementById('svg-line-34');
+      const svgNode1 = document.getElementById('svg-node-1');
+      const svgNode2 = document.getElementById('svg-node-2');
+      const svgNode3 = document.getElementById('svg-node-3');
+      const svgNode4 = document.getElementById('svg-node-4');
+      const svgPulse = document.getElementById('svg-pulse');
+
+      const copy = {
+        1: {
+          title: 'How IntentLock works',
+          sub: 'State what you are here to do, and IntentLock keeps your tabs aligned with that goal.',
+          tip: 'Everything runs locally in Chrome. Your browsing history and intent notes never leave your device.',
+          btn: 'Continue'
+        },
+        2: {
+          title: 'Set your default intent',
+          sub: 'Give IntentLock a starting anchor and focus budget.',
+          tip: 'You can change your intent and focus budget at the start of any session.',
+          btn: 'Save & continue'
+        },
+        3: {
+          title: 'Calibrate lock strength',
+          sub: 'Choose how firmly IntentLock intervenes when you drift off-intent.',
+          tip: 'You can change lock strength anytime in Settings. Balanced gives a 30s HUD warning before locking.',
+          btn: 'Save & continue'
+        },
+        4: {
+          title: 'Calibration ready',
+          sub: 'Your local rules are armed. Start your first focus session.',
+          tip: 'Pin the IntentLock icon in your Chrome toolbar for one-click session control.',
+          btn: 'Start first session'
+        }
+      };
+
+      function updateLine(line, active) {
+        line.setAttribute('stroke', active ? '#000000' : '#D4D4D4');
+        if (active) line.removeAttribute('stroke-dasharray');
+        else line.setAttribute('stroke-dasharray', '3 3');
+      }
+
+      function updateNode(node, idx, step) {
+        node.setAttribute('fill', step > idx ? '#000000' : '#FFFFFF');
+        node.setAttribute('r', step === idx ? '8' : '6');
+        node.setAttribute('stroke', step >= idx ? '#000000' : '#D4D4D4');
+      }
+
+      function renderStep(step) {
+        currentStep = step;
+        stepLabel.textContent = 'Setup · ' + step + ' of 4';
+        stepHeading.textContent = copy[step].title;
+        stepSub.textContent = copy[step].sub;
+        stepTooltip.textContent = copy[step].tip;
+        stepNextLabel.textContent = copy[step].btn;
+
+        Object.keys(panels).forEach((k) => {
+          panels[k].classList.toggle('hidden', Number(k) !== step);
+        });
+
+        tabs.forEach((tab) => {
+          const s = Number(tab.getAttribute('data-step-tab'));
+          const active = s === step;
+          tab.setAttribute('aria-selected', String(active));
+          tab.classList.toggle('border-light-outline', active);
+          tab.classList.toggle('bg-light-surface-container-low', active);
+          tab.classList.toggle('text-light-on-surface', active);
+          tab.classList.toggle('border-light-outline-variant', !active);
+          tab.classList.toggle('text-light-on-surface-variant', !active);
+        });
+
+        const pulsePositions = { 1: 20, 2: 140, 3: 260, 4: 380 };
+        svgPulse.setAttribute('cx', String(pulsePositions[step]));
+
+        updateNode(svgNode1, 1, step);
+        updateNode(svgNode2, 2, step);
+        updateNode(svgNode3, 3, step);
+        updateNode(svgNode4, 4, step);
+
+        updateLine(svgLine12, step >= 2);
+        updateLine(svgLine23, step >= 3);
+        updateLine(svgLine34, step >= 4);
+
+        if (step === 4) {
+          document.getElementById('summary-intent').textContent = intentInput.value.trim() || 'Draft the Q3 planning doc';
+          document.getElementById('summary-budget').textContent = selectedBudget;
+          document.getElementById('summary-strength').textContent = selectedStrength;
+          stepNextBtn.classList.add('hidden');
+          stepFinishLink.classList.remove('hidden');
+        } else {
+          stepNextBtn.classList.remove('hidden');
+          stepFinishLink.classList.add('hidden');
+        }
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => renderStep(Number(tab.getAttribute('data-step-tab'))));
+      });
+
+      stepNextBtn.addEventListener('click', () => {
+        if (currentStep < 4) renderStep(currentStep + 1);
+      });
+
+      document.querySelectorAll('.budget-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          selectedBudget = pill.textContent.trim();
+          document.querySelectorAll('.budget-pill').forEach((p) => {
+            p.classList.remove('border-2', 'border-light-outline', 'bg-light-surface-container-low', 'text-light-on-surface');
+            p.classList.add('border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+          });
+          pill.classList.remove('border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+          pill.classList.add('border-2', 'border-light-outline', 'bg-light-surface-container-low', 'text-light-on-surface');
+        });
+      });
+
+      const options = document.querySelectorAll('.strength-option');
+      options.forEach((opt) => {
+        const radio = opt.querySelector('input[type="radio"]');
+        radio.addEventListener('change', () => {
+          selectedStrength = radio.value;
+          options.forEach((o) => {
+            o.classList.remove('border-2', 'border-light-outline', 'bg-light-surface-container-low');
+            o.classList.add('border', 'border-light-outline-variant');
+          });
+          opt.classList.remove('border', 'border-light-outline-variant');
+          opt.classList.add('border-2', 'border-light-outline', 'bg-light-surface-container-low');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

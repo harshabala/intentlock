@@ -10,6 +10,7 @@ import {
 import { logError, ERROR_TYPES } from './error-log.js';
 import { SITE_CATEGORIES, buildDefaultPolicy, migrateLegacyDistractionSites } from './heuristic-policy.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
+import { setLabel } from './ui.js';
 import { initializeStorageClient, captureStorageEpoch, mutateStorage, guardStorageContinuation } from './storage-client.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -184,6 +185,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearFieldError(apiKeyInput, 'api-key-hint');
   });
 
+  const POLICY_LABELS = { block: 'Block', warn: 'Warn', allow: 'Allow' };
+
   function buildCategoryGrid(policy) {
     const CATEGORY_GROUPS = [
       {
@@ -220,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const row = document.createElement('div');
         row.className = 'category-row';
 
-        const labelEl = document.createElement('label');
+        const labelEl = document.createElement('span');
         labelEl.className = 'category-label';
         labelEl.textContent = cat.label;
         row.appendChild(labelEl);
@@ -240,7 +243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           const radioLabel = document.createElement('label');
           radioLabel.setAttribute('for', `cat-${cat.id}-${val}`);
-          radioLabel.textContent = val;
+          radioLabel.textContent = POLICY_LABELS[val];
 
           radioGroup.append(radio, radioLabel);
         });
@@ -350,6 +353,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 160);
       }, 3000);
     }
+  }
+
+  // Mark the section being read in the side navigation.
+  const navLinks = Array.from(document.querySelectorAll('.section-nav a'));
+  if (navLinks.length > 0 && typeof IntersectionObserver === 'function') {
+    const markCurrent = (id) => navLinks.forEach((link) => {
+      if (link.getAttribute('href') === `#${id}`) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.find((candidate) => candidate.isIntersecting);
+      if (entry) markCurrent(entry.target.id);
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    document.querySelectorAll('.section').forEach((section) => observer.observe(section));
+    markCurrent(navLinks[0].getAttribute('href').slice(1));
   }
 
   openDiagnosticsBtn.addEventListener('click', () => {
@@ -539,18 +557,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     applyTheme('auto');
     deleteDataBtn.disabled = false;
-    deleteDataBtn.textContent = 'Delete all data';
+    setLabel(deleteDataBtn, 'Delete all data');
   }
 
   deleteDataBtn.addEventListener('click', () => {
     if (!deleteArmed) {
       deleteArmed = true;
-      deleteDataBtn.textContent = 'Confirm delete';
+      setLabel(deleteDataBtn, 'Confirm delete');
       showStatus(dataStatus, 'Click confirm delete to erase all local IntentLock data.');
       clearTimeout(deleteArmTimer);
       deleteArmTimer = setTimeout(() => {
         deleteArmed = false;
-        deleteDataBtn.textContent = 'Delete all data';
+        setLabel(deleteDataBtn, 'Delete all data');
       }, 5000);
       return;
     }
@@ -558,7 +576,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearTimeout(deleteArmTimer);
     deleteArmed = false;
     deleteDataBtn.disabled = true;
-    deleteDataBtn.textContent = 'Deleting...';
+    setLabel(deleteDataBtn, 'Deleting...');
     deletionInProgress = true;
 
     // The service worker owns deletion so queued logging/session writes are
@@ -567,7 +585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (chrome.runtime.lastError || response?.status !== 'ok') {
         deletionInProgress = true;
         deleteDataBtn.disabled = false;
-        deleteDataBtn.textContent = 'Delete all data';
+        setLabel(deleteDataBtn, 'Delete all data');
         showStatus(dataStatus, response?.message || 'Could not delete all data.');
         return;
       }
@@ -580,6 +598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function applyTheme(theme) {
     const root = document.documentElement;
+    root.classList.add('theme-ready');
     if (autoColorSchemeMedia && autoColorSchemeListener) {
       autoColorSchemeMedia.removeEventListener('change', autoColorSchemeListener);
       autoColorSchemeMedia = null;

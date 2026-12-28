@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Budget Exceeded</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <div class="h-[48px] sm:h-[56px] flex items-center gap-sm">
+          <a href="../new-tab/NewTab.html" class="inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+            <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+            <span data-design-text-token="headline-md">IntentLock</span>
+          </a>
+          <span
+            data-component-id="badge-numeric"
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-sm px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap"
+          >
+            <span class="signal-pulse inline-block w-sm h-sm bg-signal rounded-full" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">Overrun</span>
+          </span>
+        </div>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto min-w-0 sm:shrink-0 flex items-center justify-between sm:justify-end gap-sm h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../active-session/ActiveSession.html" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center px-lg py-2xl relative">
+      <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col"
+      >
+        <div class="border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Declared intent</span>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+            Draft the Q3 planning doc
+          </h1>
+        </div>
+
+        <div class="px-xl py-xl flex flex-col items-center text-center gap-md">
+          <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs font-label text-label-sm px-sm py-xs border-2 border-light-outline rounded-sm uppercase">
+            <span class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span>Budget exceeded</span>
+          </span>
+
+          <p id="overrun-timer" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums">
+            +12:18
+          </p>
+
+          <!-- Dithered Overrun Meter + 30-Cell Density -->
+          <div class="w-full flex flex-col gap-xs">
+            <div class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+              <div class="h-full bg-light-primary dither-bar-live" style="width: 71%;"></div>
+              <div class="h-full dither-50 dither-drift border-l-2 border-signal" style="width: 29%;"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">30:00 budget</span>
+              <span id="overrun-total" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface tabular-nums">42:18 total</span>
+            </div>
+            <div id="overrun-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          </div>
+
+          <p id="overrun-msg" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+            Your 30-minute budget has elapsed. Extend intentionally or wrap up and review your report.
+          </p>
+        </div>
+
+        <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+          <a
+            href="../session-report/SessionReport.html"
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85"
+          >
+            <i class="ph ph-chart-bar text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Wrap up &amp; view report</span>
+          </a>
+          <button
+            id="grace-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+          >
+            <i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">+10 min grace</span>
+          </button>
+          <a
+            id="grace-return-link"
+            href="../active-session/ActiveSession.html"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="hidden w-full inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+          >
+            <span data-design-text-token="label-lg">10:00 grace active · Return to session →</span>
+          </a>
+        </footer>
+      </article>
+    </main>
+  </div>
+  <script>
+    (function () {
+      let overrunSec = 738;
+      let graceActive = false;
+      const timerEl = document.getElementById('overrun-timer');
+      const totalEl = document.getElementById('overrun-total');
+      const densityEl = document.getElementById('overrun-density');
+      const graceBtn = document.getElementById('grace-btn');
+      const graceReturnLink = document.getElementById('grace-return-link');
+      const overrunMsg = document.getElementById('overrun-msg');
+
+      const cells = [];
+      for (let i = 0; i < 30; i++) {
+        cells.push('<span class="h-[6px] ' + (i >= 24 ? 'bg-signal' : 'bg-light-primary') + '"></span>');
+      }
+      densityEl.innerHTML = cells.join('');
+
+      function fmt(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      setInterval(() => {
+        if (!graceActive) {
+          overrunSec++;
+          timerEl.textContent = '+' + fmt(overrunSec);
+          totalEl.textContent = fmt(1800 + overrunSec) + ' total';
+        }
+      }, 1000);
+
+      graceBtn.addEventListener('click', () => {
+        graceActive = true;
+        timerEl.textContent = '10:00';
+        overrunMsg.textContent = '10-minute grace window armed. Return to your active session.';
+        graceBtn.classList.add('hidden');
+        graceReturnLink.classList.remove('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>

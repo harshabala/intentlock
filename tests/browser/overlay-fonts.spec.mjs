@@ -37,5 +37,5 @@ test('the lock overlay renders with the bundled fonts', async ({ journey }) => {
   const distraction = await visit(journey, 'distraction.localhost', '/feed');
   await locked(distraction, journey);
   await expect.poll(() => renderedFonts(distraction, 'reason')).toEqual(['IBM Plex Mono']);
-  await expect.poll(() => renderedFonts(distraction, 'intent-quote')).toEqual(['Source Serif 4']);
+  await expect.poll(() => renderedFonts(distraction, 'intent-quote')).toEqual(['Source Serif 4 Display']);
 });

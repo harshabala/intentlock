@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { privacyChrome, until } from './helpers/privacy-chrome.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
+import { loadUi } from './helpers/load-ui.mjs';
 import * as providers from '../providers.js';
 import * as policy from '../heuristic-policy.js';
 import * as logs from '../error-log.js';
@@ -37,6 +38,7 @@ async function loadSettings(client) {
     window: { matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) },
     console, setTimeout: () => 0, clearTimeout() {},
   });
+  await loadUi(context);
   vm.runInContext(source.replace(/^import[\s\S]*?;\n/gm, ''), context);
   await onReady();
   return document;

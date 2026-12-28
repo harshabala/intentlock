@@ -1,148 +1,157 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IntentLock — Settings</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="newtab.css">
 </head>
-<body class="options">
-  <div class="options-container">
-    <div class="header">
+<body class="options settings">
+  <main class="options-container">
+    <header class="page-header">
+      <a href="newtab.html" class="quiet-link back-link"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>New tab</span></a>
       <h1>Settings</h1>
-      <p>Policy, tracking, and data on this device.</p>
-    </div>
+    </header>
 
-    <div class="section">
-      <h2>AI provider (optional)</h2>
-      <p id="provider-description">Choose a provider for drift detection and plan generation. API keys use session memory when available and are cleared when the browser closes.</p>
-      <p class="field-hint privacy-note">When AI is enabled, your declared intent and minimized origin-only browsing context are sent directly to your chosen provider. Data is not sent through IntentLock servers.</p>
+    <nav class="section-nav" aria-label="Settings sections">
+      <a href="#sites">Site policies</a>
+      <a href="#ai">AI provider</a>
+      <a href="#appearance">Appearance</a>
+      <a href="#privacy">Privacy &amp; data</a>
+      <a href="#checks">Test &amp; diagnostics</a>
+    </nav>
 
-      <div class="input-group">
-        <label for="provider-select">Provider</label>
-        <select id="provider-select"></select>
-      </div>
+    <div class="sections">
+      <section class="section" id="sites">
+        <h2>Site policies</h2>
+        <p class="section-intro">Control how IntentLock handles each site category. Changes apply to all future sessions.</p>
 
-      <div id="custom-provider-fields" class="provider-advanced hidden">
-        <div class="input-group">
-          <label for="custom-label">Provider name</label>
-          <input type="text" id="custom-label" placeholder="My API provider">
+        <div id="category-grid" role="group" aria-label="Site category policies">
+          <!-- populated by options.js -->
         </div>
 
         <div class="input-group">
-          <label for="api-style-select">API format</label>
-          <select id="api-style-select">
-            <option value="openai">OpenAI-compatible (chat/completions)</option>
-            <option value="gemini">Google Gemini (generateContent)</option>
-            <option value="ollama">Ollama (local /api/chat)</option>
-          </select>
+          <label for="custom-block-domains">Always block (one domain per line)</label>
+          <textarea id="custom-block-domains" placeholder="myexample.com"></textarea>
         </div>
 
         <div class="input-group">
-          <label for="auth-type-select">Authentication</label>
-          <select id="auth-type-select">
-            <option value="bearer">Bearer token</option>
-            <option value="header">API key header (x-api-key)</option>
-            <option value="query">Query parameter (?key=)</option>
-            <option value="none">None</option>
-          </select>
+          <label for="custom-allow-domains">Always allow (one domain per line)</label>
+          <textarea id="custom-allow-domains" placeholder="internal.company.com"></textarea>
         </div>
-      </div>
 
-      <div id="api-key-group" class="input-group">
-        <label for="api-key">API key</label>
-        <input type="password" id="api-key" placeholder="sk-...">
-        <p class="field-hint" id="api-key-hint">Stored in transient session memory — cleared when the browser closes.</p>
-      </div>
+        <button type="button" id="save-sites-btn" class="primary-btn">Save site policies</button>
+        <div id="sites-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+      </section>
 
-      <div id="provider-advanced-disclosure" class="disclosure hidden">
-        <button type="button" id="provider-advanced-toggle" class="disclosure-toggle" aria-expanded="false" aria-controls="provider-model-fields">
-          Advanced
-        </button>
-      </div>
+      <section class="section" id="ai">
+        <h2>AI provider (optional)</h2>
+        <p id="provider-description" class="section-intro">Choose a provider for drift detection and plan generation. API keys use session memory when available and are cleared when the browser closes.</p>
+        <p class="field-hint privacy-note">When AI is enabled, your declared intent and minimized origin-only browsing context are sent directly to your chosen provider. Data is not sent through IntentLock servers.</p>
 
-      <div id="provider-model-fields" class="hidden">
         <div class="input-group">
-          <label for="model-input">Model</label>
-          <input type="text" id="model-input" placeholder="gpt-4o-mini">
+          <label for="provider-select">Provider</label>
+          <select id="provider-select"></select>
         </div>
 
-        <div id="base-url-group" class="input-group">
-          <label for="base-url-input">API endpoint</label>
-          <input type="text" id="base-url-input" placeholder="https://api.openai.com/v1/chat/completions">
-          <p class="field-hint" id="base-url-hint"></p>
+        <div id="custom-provider-fields" class="provider-advanced hidden">
+          <div class="input-group">
+            <label for="custom-label">Provider name</label>
+            <input type="text" id="custom-label" placeholder="My API provider">
+          </div>
+
+          <div class="input-group">
+            <label for="api-style-select">API format</label>
+            <select id="api-style-select">
+              <option value="openai">OpenAI-compatible (chat/completions)</option>
+              <option value="gemini">Google Gemini (generateContent)</option>
+              <option value="ollama">Ollama (local /api/chat)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="auth-type-select">Authentication</label>
+            <select id="auth-type-select">
+              <option value="bearer">Bearer token</option>
+              <option value="header">API key header (x-api-key)</option>
+              <option value="query">Query parameter (?key=)</option>
+              <option value="none">None</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      <button id="save-provider-btn">Save provider settings</button>
-      <div id="provider-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+        <div id="api-key-group" class="input-group">
+          <label for="api-key">API key</label>
+          <input type="password" id="api-key" placeholder="sk-...">
+          <p class="field-hint" id="api-key-hint">Stored in transient session memory — cleared when the browser closes.</p>
+        </div>
+
+        <div id="provider-advanced-disclosure" class="disclosure hidden">
+          <button type="button" id="provider-advanced-toggle" class="disclosure-toggle" aria-expanded="false" aria-controls="provider-model-fields">
+            Advanced <i class="ph ph-caret-down" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="provider-model-fields" class="hidden">
+          <div class="input-group">
+            <label for="model-input">Model</label>
+            <input type="text" id="model-input" placeholder="gpt-4o-mini">
+          </div>
+
+          <div id="base-url-group" class="input-group">
+            <label for="base-url-input">API endpoint</label>
+            <input type="text" id="base-url-input" placeholder="https://api.openai.com/v1/chat/completions">
+            <p class="field-hint" id="base-url-hint"></p>
+          </div>
+        </div>
+
+        <button type="button" id="save-provider-btn" class="primary-btn">Save provider settings</button>
+        <div id="provider-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="section" id="appearance">
+        <h2>Appearance</h2>
+        <div class="theme-toggle" role="group" aria-label="Color scheme">
+          <button type="button" class="theme-btn" data-theme="auto" aria-pressed="true"><i class="ph ph-circle-half" aria-hidden="true"></i><span>Auto</span></button>
+          <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false"><i class="ph ph-moon" aria-hidden="true"></i><span>Dark</span></button>
+          <button type="button" class="theme-btn" data-theme="light" aria-pressed="false"><i class="ph ph-sun" aria-hidden="true"></i><span>Light</span></button>
+        </div>
+        <div id="theme-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="section" id="privacy">
+        <h2>Privacy &amp; data</h2>
+        <p class="section-intro">Manage what the extension tracks on your local machine.</p>
+
+        <div class="toggle-row">
+          <label class="tracking-toggle-label">
+            <span class="tracking-toggle-text">Enable behavior &amp; time tracking</span>
+            <span class="tracking-toggle-hit">
+              <input type="checkbox" id="tracking-toggle" checked>
+            </span>
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="export-btn" class="complete-btn"><i class="ph ph-download-simple" aria-hidden="true"></i><span class="btn-label">Export session history (JSON)</span></button>
+          <button type="button" id="delete-data-btn" class="danger-btn"><i class="ph ph-trash" aria-hidden="true"></i><span class="btn-label">Delete all data</span></button>
+        </div>
+        <div id="data-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="section" id="checks">
+        <h2>Test &amp; diagnostics</h2>
+        <p class="section-intro">Start a session on the new tab, then test the lock on your current tab. You can also visit youtube.com during an active session: that should lock without AI.</p>
+        <div class="button-row">
+          <button type="button" id="test-intervention-btn" class="complete-btn"><i class="ph ph-lock-simple" aria-hidden="true"></i><span class="btn-label">Test intervention on current tab</span></button>
+          <button type="button" id="open-diagnostics-btn" class="complete-btn"><i class="ph ph-bug-beetle" aria-hidden="true"></i><span class="btn-label">Open diagnostics log</span></button>
+        </div>
+        <div id="test-intervention-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
+      </section>
     </div>
-
-    <div class="section">
-      <h2>Site policies</h2>
-      <p>Control how IntentLock handles each site category. Changes apply to all future sessions.</p>
-
-      <div id="category-grid" role="group" aria-label="Site category policies">
-        <!-- populated by options.js -->
-      </div>
-
-      <div class="input-group" style="margin-top:12px">
-        <label for="custom-block-domains">Always block (one domain per line)</label>
-        <textarea id="custom-block-domains" placeholder="myexample.com"></textarea>
-      </div>
-
-      <div class="input-group">
-        <label for="custom-allow-domains">Always allow (one domain per line)</label>
-        <textarea id="custom-allow-domains" placeholder="internal.company.com"></textarea>
-      </div>
-
-      <button id="save-sites-btn">Save site policies</button>
-      <div id="sites-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="section">
-      <h2>Test intervention</h2>
-      <p>Start a session on the new tab, then click below to trigger a test intervention on your current tab. You can also visit youtube.com during an active session — that should intervene without AI.</p>
-      <button id="test-intervention-btn" class="primary-btn">Test intervention on current tab</button>
-      <div id="test-intervention-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="section">
-      <h2>Privacy &amp; data</h2>
-      <p>Manage what the extension tracks on your local machine.</p>
-
-      <div class="toggle-row">
-        <label class="tracking-toggle-label">
-          <span class="tracking-toggle-hit">
-            <input type="checkbox" id="tracking-toggle" checked>
-          </span>
-          <span class="tracking-toggle-text">Enable behavior &amp; time tracking</span>
-        </label>
-      </div>
-
-      <button id="export-btn" class="complete-btn">Export session history (JSON)</button>
-      <button id="delete-data-btn" class="danger-btn" style="margin-top: 8px;">Delete all data</button>
-      <div id="data-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="section">
-      <h2>Diagnostics</h2>
-      <p>View recent errors — API failures, quota limits, misconfigured keys, validation issues, and actions that did not complete.</p>
-      <button id="open-diagnostics-btn" class="complete-btn">Open diagnostics log</button>
-    </div>
-
-    <div class="section">
-      <h2>Appearance</h2>
-      <p>Choose your preferred color scheme.</p>
-
-      <div class="theme-toggle">
-        <button type="button" class="theme-btn" data-theme="auto" aria-pressed="true">Auto</button>
-        <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Dark</button>
-        <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Light</button>
-      </div>
-      <div id="theme-status" class="hidden status-feedback" role="status" aria-live="polite"></div>
-    </div>
-  </div>
+  </main>
 
   <script type="module" src="options.js"></script>
 </body>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Check-in HUD</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-dark-25 {
+      background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+  <!-- Synthetic Host Page Context -->
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-light-surface border-b border-light-outline-variant px-xl py-md flex items-center justify-between">
+      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">video.archive</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Host page remains scrollable</span>
+    </header>
+
+    <main class="max-w-3xl mx-auto w-full px-xl py-xl flex flex-col gap-lg">
+      <div class="relative w-full aspect-video bg-light-surface border border-light-outline-variant rounded-sm flex items-center justify-center overflow-hidden">
+        <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+        <span data-design-text-token="body-md" class="relative z-10 font-body text-body-md bg-light-surface px-md py-xs border border-light-outline-variant text-light-on-surface-variant">Host media preview</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+          Ten minute compilation, part 4
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+          A neutral host page demonstrating the non-blocking Check-in HUD anchored in the bottom-right corner. Press 1, 2, or 3 to triage.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Non-blocking Check-in HUD (Dark Mode Threshold) -->
+  <aside
+    id="checkin-hud"
+    aria-label="IntentLock check-in"
+    class="spring-enter fixed right-md bottom-md z-30 w-[360px] bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm flex flex-col shadow-xl"
+  >
+    <div class="h-sm w-full dither-dark-25 dither-drift border-b border-dark-outline-variant rounded-t-sm overflow-hidden" aria-hidden="true"></div>
+    <div class="p-lg flex flex-col gap-md">
+    <header class="flex flex-col gap-xs">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-xs">
+          <img src="../../images/intentlock-icon-dark.svg" alt="" width="20" height="20" class="w-5 h-5 shrink-0">
+          <span id="hud-status-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Check-in</span>
+        </div>
+        <span id="hud-timer" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">26:51</span>
+      </div>
+      <h2 id="hud-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Still on task?</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md font-headline text-dark-on-surface">
+        “Draft the Q3 planning doc”
+      </p>
+      <p id="hud-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
+        This page does not match your declared intent.
+      </p>
+    </header>
+
+    <div id="hud-body" class="flex flex-col gap-md">
+      <!-- Optional reason placed BEFORE action buttons in 2.0 -->
+      <label class="flex flex-col gap-xs">
+        <input
+          id="hud-reason"
+          type="text"
+          placeholder="Optional: why is this for your task?"
+          class="min-h-[40px] w-full px-sm py-xs bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline focus:border-dark-outline"
+        >
+      </label>
+
+      <!-- 3-Way Triage -->
+      <div class="flex flex-col gap-xs">
+        <button
+          data-triage="1"
+          data-component-id="button-primary-dark"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="w-full min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-opacity duration-state-change hover:opacity-85"
+        >
+          <span class="inline-flex items-center gap-xs">
+            <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Yes, this is for my task</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-70">1</span>
+        </button>
+
+        <button
+          data-triage="2"
+          data-component-id="button-secondary-dark"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="w-full min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:bg-dark-surface-container-low"
+        >
+          <span class="inline-flex items-center gap-xs">
+            <i class="ph ph-clock text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Just a quick check (5 min)</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">2</span>
+        </button>
+
+        <button
+          data-triage="3"
+          data-component-id="button-secondary-dark"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="w-full min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline-variant rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:border-dark-outline hover:bg-dark-surface-container-low"
+        >
+          <span class="inline-flex items-center gap-xs">
+            <i class="ph ph-arrow-u-up-left text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">I drifted, go back</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">3</span>
+        </button>
+      </div>
+
+      <footer class="pt-xs flex items-center justify-start">
+        <button id="hud-close-tab" type="button" class="inline-flex items-center gap-xs font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-on-surface">
+          <i class="ph ph-x text-[14px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">Close this tab</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- Resolution State -->
+    <div id="hud-resolved" class="hidden disclosure-enter flex flex-col gap-sm pt-xs border-t border-dark-outline-variant">
+      <p id="hud-resolved-msg" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface"></p>
+      <button
+        id="hud-reset-btn"
+        data-component-id="button-secondary-dark"
+        data-component-type="button"
+        data-component-variant="secondary"
+        type="button"
+        class="w-full min-h-[40px] px-md bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm hover:bg-dark-surface-container-low"
+      >
+        <span data-design-text-token="label-sm">Reopen check-in demo</span>
+      </button>
+    </div>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      const hudTimer = document.getElementById('hud-timer');
+      const hudStatusLabel = document.getElementById('hud-status-label');
+      const hudTitle = document.getElementById('hud-title');
+      const hudSub = document.getElementById('hud-sub');
+      const hudBody = document.getElementById('hud-body');
+      const hudResolved = document.getElementById('hud-resolved');
+      const hudResolvedMsg = document.getElementById('hud-resolved-msg');
+      const hudReason = document.getElementById('hud-reason');
+      const hudResetBtn = document.getElementById('hud-reset-btn');
+      const hudCloseTab = document.getElementById('hud-close-tab');
+      const triageBtns = document.querySelectorAll('[data-triage]');
+
+      let seconds = 26 * 60 + 51;
+      setInterval(() => {
+        if (seconds > 0) {
+          seconds -= 1;
+          const m = Math.floor(seconds / 60);
+          const r = seconds % 60;
+          hudTimer.textContent = String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        }
+      }, 1000);
+
+      function resolveTriage(code) {
+        const reason = hudReason.value.trim();
+        const suffix = reason ? ' (“' + reason + '”)' : '';
+        if (code === '1') {
+          hudStatusLabel.textContent = 'Aligned';
+          hudTitle.textContent = 'Intent confirmed';
+          hudSub.textContent = 'Site allowed for current session.';
+          hudResolvedMsg.textContent = 'Check-in dismissed and logged' + suffix + '.';
+        } else if (code === '2') {
+          hudStatusLabel.textContent = 'Grace 05:00';
+          hudTitle.textContent = 'Quick check active';
+          hudSub.textContent = '5-minute window started.';
+          hudResolvedMsg.textContent = 'IntentLock will check back in 5 minutes' + suffix + '.';
+        } else if (code === '3') {
+          hudStatusLabel.textContent = 'Redirected';
+          hudTitle.textContent = 'Returning to focus';
+          hudSub.textContent = 'Good catch. Back to Draft the Q3 planning doc.';
+          hudResolvedMsg.textContent = 'Drift event logged. Previous tab restored.';
+        } else {
+          hudStatusLabel.textContent = 'Tab closed';
+          hudTitle.textContent = 'Distraction closed';
+          hudSub.textContent = 'Focus preserved on Draft the Q3 planning doc.';
+          hudResolvedMsg.textContent = 'Host tab closed cleanly.';
+        }
+        hudBody.classList.add('hidden');
+        hudResolved.classList.remove('hidden');
+      }
+
+      triageBtns.forEach((btn) => {
+        btn.addEventListener('click', () => resolveTriage(btn.getAttribute('data-triage')));
+      });
+
+      hudCloseTab.addEventListener('click', () => resolveTriage('close'));
+
+      hudResetBtn.addEventListener('click', () => {
+        hudStatusLabel.textContent = 'Check-in';
+        hudTitle.textContent = 'Still on task?';
+        hudSub.textContent = 'This page does not match your declared intent.';
+        hudReason.value = '';
+        hudResolved.classList.add('hidden');
+        hudBody.classList.remove('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement === hudReason) return;
+        if (e.key === '1' || e.key === '2' || e.key === '3') {
+          if (!hudBody.classList.contains('hidden')) {
+            resolveTriage(e.key);
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

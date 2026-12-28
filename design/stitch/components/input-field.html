@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Field — IntentLock 2.0 — Terminal Discipline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-xl max-w-5xl mx-auto">
+
+  <header class="mb-xl border-b border-light-outline-variant pb-lg">
+    <h1 class="font-headline text-headline-lg mb-sm">Input Field</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Monospace 44px-minimum inputs with 1px hairline borders, 2px radius, and crisp focus rings.
+    </p>
+  </header>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">text</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Standard labeled input for intent declaration, budgets, and API keys.
+    </p>
+    <div class="max-w-md flex flex-col gap-md">
+      <!-- COMPONENT: input-field-text -->
+      <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Time budget (minutes)</span>
+        <input
+          type="text"
+          placeholder="30"
+          aria-describedby="input-field-text-1-hint"
+          class="min-h-[44px] w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+        >
+        <span id="input-field-text-1-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Optional · 1 to 480 minutes</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">with-icon</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Search and filter input with a leading icon.
+    </p>
+    <div class="max-w-md flex flex-col gap-md">
+      <!-- COMPONENT: input-field-icon -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Search sessions</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-md pointer-events-none">search</span>
+          <input
+            type="search"
+            placeholder="Filter by intent or domain..."
+            class="min-h-[44px] w-full pl-[40px] pr-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+          >
+        </div>
+        <span id="input-field-icon-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Searches local history only</span>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

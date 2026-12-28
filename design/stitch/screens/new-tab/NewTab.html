@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Declare Intent</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="#" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Focused Center Panel with Interactive Gravity Dither Field -->
+    <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+      <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+      >
+        <div class="p-xl flex flex-col gap-lg">
+          <header class="flex flex-col gap-sm">
+            <!-- Visualize Value 1px Geometric Focus Mark + Signal Reticle -->
+            <div class="flex items-center justify-between pb-sm border-b border-light-outline-variant">
+              <svg width="40" height="40" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                <circle cx="22" cy="22" r="20" stroke="#000000" stroke-width="1"/>
+                <circle class="vv-orbit-spin" cx="22" cy="22" r="11" stroke="#000000" stroke-width="1" stroke-dasharray="2 2"/>
+                <circle class="vv-pulse-node" cx="22" cy="22" r="2.5" fill="#FF2A00"/>
+                <line x1="22" y1="0" x2="22" y2="8" stroke="#000000" stroke-width="1"/>
+                <line x1="22" y1="36" x2="22" y2="44" stroke="#000000" stroke-width="1"/>
+                <line x1="0" y1="22" x2="8" y2="22" stroke="#000000" stroke-width="1"/>
+                <line x1="36" y1="22" x2="44" y2="22" stroke="#000000" stroke-width="1"/>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider tabular-nums">01 · Declare</span>
+            </div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+              What are you trying to achieve?
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Declare your intent before browsing. Drift locks the tab until you reflect or return.
+            </p>
+          </header>
+
+          <form id="intent-form" class="flex flex-col gap-lg" novalidate>
+            <div class="flex flex-col gap-sm">
+              <div data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <div class="inline-flex items-center gap-xs">
+                    <label for="intent-input" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</label>
+                    <span class="info-tip-wrap">
+                      <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About intent declaration">
+                        <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                      </button>
+                      <span role="tooltip" class="info-tip-panel">Describe your goal in plain words. IntentLock uses this to judge whether open tabs stay on track.</span>
+                    </span>
+                  </div>
+                  <span id="intent-error" hidden class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+                    <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                    <span>Required</span>
+                  </span>
+                </div>
+                <textarea
+                  id="intent-input"
+                  rows="3"
+                  placeholder="Draft the Q3 planning doc"
+                  autofocus
+                  class="w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+                ></textarea>
+              </div>
+
+              <!-- Quick Intent Templates -->
+              <div class="flex flex-wrap items-center gap-xs" aria-label="Quick intent templates">
+                <button type="button" data-template="Draft the Q3 planning doc" class="template-btn preset-btn px-sm py-xs bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                  Q3 planning doc
+                </button>
+                <button type="button" data-template="Review PRs and system architecture" class="template-btn preset-btn px-sm py-xs bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                  Review PRs
+                </button>
+                <button type="button" data-template="Synthesize research notes without distractions" class="template-btn preset-btn px-sm py-xs bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                  Research synthesis
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <div data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <div class="inline-flex items-center gap-xs">
+                    <label for="budget-input" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Time budget (minutes)</label>
+                    <span class="info-tip-wrap">
+                      <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About time budget">
+                        <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                      </button>
+                      <span role="tooltip" class="info-tip-panel">Sets your session countdown. When time runs out, IntentLock nudges you to wrap up or extend.</span>
+                    </span>
+                  </div>
+                  <span id="budget-readout" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface tabular-nums">30m armed</span>
+                </div>
+                <input
+                  id="budget-input"
+                  type="number"
+                  min="1"
+                  max="480"
+                  value="30"
+                  placeholder="30"
+                  class="min-h-[44px] w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+                >
+              </div>
+
+              <div class="grid grid-cols-4 gap-xs" role="group" aria-label="Preset budgets">
+                <button type="button" data-preset="25" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">25m</span>
+                </button>
+                <button type="button" data-preset="30" class="preset-btn min-h-[36px] bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">30m</span>
+                </button>
+                <button type="button" data-preset="45" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">45m</span>
+                </button>
+                <button type="button" data-preset="" class="preset-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm whitespace-nowrap hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">No limit</span>
+                </button>
+              </div>
+
+              <!-- 30-Cell Focus Budget Preview Matrix -->
+              <div class="pt-xs flex flex-col gap-xs">
+                <div id="budget-matrix" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <button
+              id="lock-in-btn"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="submit"
+              class="w-full inline-flex items-center justify-between min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+            >
+              <span class="inline-flex items-center gap-xs">
+                <i class="ph ph-lock-simple text-[16px]" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg">Lock in</span>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-75">Enter ↵</span>
+            </button>
+            <a
+              id="armed-session-link"
+              href="../active-session/ActiveSession.html"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="hidden w-full inline-flex items-center justify-between min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90"
+            >
+              <span data-design-text-token="label-lg">IntentLock armed · Open session</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-75">→</span>
+            </a>
+          </form>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" hidden class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-light-outline-variant pb-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+        <button id="close-shortcuts" type="button" aria-label="Close" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+        </button>
+      </header>
+      <dl class="flex flex-col gap-sm text-body-md">
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Lock in intent</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Enter</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">New line in intent</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Shift + Enter</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Open shortcuts</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">?</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('intent-form');
+      const intentInput = document.getElementById('intent-input');
+      const intentError = document.getElementById('intent-error');
+      const budgetInput = document.getElementById('budget-input');
+      const budgetReadout = document.getElementById('budget-readout');
+      const budgetMatrix = document.getElementById('budget-matrix');
+      const presetBtns = document.querySelectorAll('.preset-btn[data-preset]');
+      const templateBtns = document.querySelectorAll('.template-btn');
+      const lockInBtn = document.getElementById('lock-in-btn');
+
+      function renderBudgetMatrix(mins) {
+        if (!budgetMatrix) return;
+        const val = parseInt(mins, 10);
+        const cells = [];
+        const total = 30;
+        const armed = isNaN(val) ? total : Math.min(total, Math.max(0, Math.round((val / 60) * total)));
+        for (let i = 0; i < total; i++) {
+          const cls = isNaN(val)
+            ? 'bg-light-surface border border-light-outline'
+            : i < armed
+              ? 'bg-light-primary'
+              : 'bg-light-surface-container border border-light-outline-variant';
+          cells.push('<span class="h-[6px] rounded-none ' + cls + '"></span>');
+        }
+        budgetMatrix.innerHTML = cells.join('');
+        budgetReadout.textContent = isNaN(val) ? 'Open session' : val + 'm armed';
+      }
+      renderBudgetMatrix(budgetInput.value);
+
+      budgetInput.addEventListener('input', () => renderBudgetMatrix(budgetInput.value));
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          budgetInput.value = btn.dataset.preset;
+          presetBtns.forEach((b) => {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary', 'border-light-outline');
+            b.classList.add('bg-light-surface', 'text-light-on-surface', 'border-light-outline-variant');
+          });
+          btn.classList.remove('bg-light-surface', 'text-light-on-surface', 'text-light-on-surface-variant', 'border-light-outline-variant');
+          btn.classList.add('bg-light-primary', 'text-light-on-primary', 'border-light-outline');
+          renderBudgetMatrix(budgetInput.value);
+        });
+      });
+
+      templateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          intentInput.value = btn.dataset.template;
+          intentError.hidden = true;
+          intentInput.classList.remove('border-signal');
+          intentInput.classList.add('border-light-outline');
+          intentInput.focus();
+        });
+      });
+
+      intentInput.addEventListener('input', () => {
+        if (intentInput.value.trim().length > 0) {
+          intentError.hidden = true;
+          intentInput.classList.remove('border-signal');
+          intentInput.classList.add('border-light-outline');
+        }
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!intentInput.value.trim()) {
+          intentError.hidden = false;
+          intentInput.classList.remove('border-light-outline');
+          intentInput.classList.add('border-signal');
+          intentInput.focus();
+          return;
+        }
+        lockInBtn.classList.add('hidden');
+        document.getElementById('armed-session-link').classList.remove('hidden');
+      });
+
+      const modal = document.getElementById('shortcuts-modal');
+      const openBtn = document.getElementById('shortcuts-btn');
+      const closeBtn = document.getElementById('close-shortcuts');
+      openBtn.addEventListener('click', () => {
+        modal.hidden = false;
+      });
+      closeBtn.addEventListener('click', () => { modal.hidden = true; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+        if (e.key === '?' && document.activeElement !== intentInput && document.activeElement !== budgetInput) {
+          modal.hidden = !modal.hidden;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

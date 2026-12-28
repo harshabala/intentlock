@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Agent Console (FUI Light)</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+
+    /* 1-bit Dither Textures (Light Instrument Mode) */
+    .fui-dither-fine {
+      background-image: radial-gradient(circle, rgba(0, 0, 0, 0.22) 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .fui-dither-50 {
+      background-image:
+        linear-gradient(45deg, rgba(0, 0, 0, 0.18) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.18) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.18) 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    .fui-dither-signal {
+      background-image:
+        linear-gradient(45deg, rgba(255, 42, 0, 0.35) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 42, 0, 0.35) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 42, 0, 0.35) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 42, 0, 0.35) 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+
+    /* Architectural Registration Crosshairs */
+    .fui-crosshair {
+      position: relative;
+    }
+    .fui-crosshair::before,
+    .fui-crosshair::after {
+      content: "+";
+      position: absolute;
+      font-size: 10px;
+      line-height: 1;
+      color: #A3A3A3;
+      pointer-events: none;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    .fui-crosshair::before { top: -6px; left: -4px; }
+    .fui-crosshair::after { bottom: -6px; right: -4px; }
+
+    /* FUI Orbital Keyframes & Semantic State Machine */
+    @keyframes fui-spin-cw {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes fui-spin-ccw {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes fui-scan {
+      0%, 100% { transform: translateY(-68px); opacity: 0.15; }
+      50% { transform: translateY(68px); opacity: 0.55; }
+    }
+    .fui-ring-cw {
+      transform-origin: 150px 150px;
+      animation: fui-spin-cw 60s linear infinite;
+      transition: opacity 200ms ease;
+    }
+    .fui-ring-ccw {
+      transform-origin: 150px 150px;
+      animation: fui-spin-ccw 32s linear infinite;
+      transition: opacity 200ms ease;
+    }
+    .fui-scan-line {
+      animation: fui-scan 5.5s ease-in-out infinite;
+      transition: opacity 200ms ease, stroke 180ms ease;
+    }
+    #fui-progress-arc {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 180ms ease;
+    }
+
+    /* Before Start (STANDBY): rings zeroed & armed, no scan */
+    #fui-core[data-fui-state="standby"] .fui-ring-cw,
+    #fui-core[data-fui-state="standby"] .fui-ring-ccw {
+      animation-play-state: paused;
+      opacity: 0.4;
+    }
+    #fui-core[data-fui-state="standby"] .fui-scan-line {
+      animation-play-state: paused;
+      opacity: 0;
+    }
+    #fui-core[data-fui-state="standby"] #fui-dither-halo {
+      opacity: 0.14;
+    }
+    #fui-core[data-fui-state="standby"] #fui-core-dot {
+      animation: none;
+      opacity: 0.45;
+    }
+
+    /* Drift Intercept (INTERCEPT): budget cadence paused, IntentLock scan locked */
+    #fui-core[data-fui-state="intercept"] .fui-ring-cw {
+      animation-play-state: paused;
+    }
+    #fui-core[data-fui-state="intercept"] .fui-ring-ccw {
+      animation-duration: 8s;
+    }
+    #fui-core[data-fui-state="intercept"] .fui-scan-line {
+      animation-play-state: paused;
+      stroke: #FF2A00;
+      opacity: 0.75;
+    }
+
+    /* Budget Over (EXPIRED): cadence halted, scan off, overrun halo active */
+    #fui-core[data-fui-state="expired"] .fui-ring-cw,
+    #fui-core[data-fui-state="expired"] .fui-ring-ccw {
+      animation-play-state: paused;
+      opacity: 0.7;
+    }
+    #fui-core[data-fui-state="expired"] .fui-scan-line {
+      animation-play-state: paused;
+      opacity: 0;
+    }
+    #fui-core[data-fui-state="expired"] #fui-dither-halo {
+      opacity: 0.55;
+    }
+
+    /* Light Mechanical Keycap Buttons */
+    .fui-keycap {
+      box-shadow: 0 2px 0 0 #000000;
+      transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease, color 140ms ease;
+    }
+    .fui-keycap:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .fui-keycap-primary {
+      box-shadow: 0 2px 0 0 #525252;
+    }
+    .fui-keycap-primary:active {
+      transform: translateY(2px);
+      box-shadow: none;
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+    }
+
+    html[data-reduce-dither="true"] .fui-ring-cw,
+    html[data-reduce-dither="true"] .fui-ring-ccw,
+    html[data-reduce-dither="true"] .fui-scan-line {
+      animation: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col justify-between relative overflow-hidden">
+
+    <!-- Top Telemetry Command Rail -->
+    <header class="border-b border-light-outline-variant bg-light-surface/95 sticky top-0 z-30">
+      <div class="max-w-[1240px] mx-auto px-lg h-[56px] flex items-center justify-between gap-md">
+        <!-- Left: IntentLock Reticle + Coordinate Stamp -->
+        <div class="flex items-center gap-lg">
+          <a href="../new-tab/NewTab.html" class="inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+            <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+            <span data-design-text-token="headline-md">IntentLock</span>
+          </a>
+
+          <div class="hidden md:flex items-center gap-sm pl-md border-l border-light-outline-variant font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            <span class="w-1.5 h-1.5 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span>INTENTLOCK // AGENT CONSOLE</span>
+            <span class="text-light-outline-variant">|</span>
+            <span id="fui-clock">19:42:08.14</span>
+          </div>
+        </div>
+
+        <!-- Right: Primary Nav + Console State Switcher -->
+        <nav aria-label="Primary" class="flex items-center gap-lg h-[56px]">
+          <a href="../new-tab/NewTab.html" class="h-[56px] inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="#" aria-current="page" class="h-[56px] inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-[56px] inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-[56px] inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <button
+            id="fui-dither-toggle"
+            type="button"
+            aria-label="Toggle photosensitive safe mode"
+            class="fui-keycap inline-flex items-center gap-xs h-8 px-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline"
+          >
+            <i class="ph ph-dots-nine text-[16px]" aria-hidden="true"></i>
+            <span id="fui-dither-label">DITHER: ON</span>
+          </button>
+          <a href="../../html/Popup.html" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-8 px-sm bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span>Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main 12-Column Architectural Instrument Deck -->
+    <main class="flex-1 w-full max-w-[1240px] mx-auto px-lg py-lg grid grid-cols-1 lg:grid-cols-12 gap-0 border-x border-light-outline-variant relative">
+      <!-- Ambient Cursor Gravity-Warp Dither Field -->
+      <div class="dither-gravity absolute inset-0 pointer-events-none opacity-45" data-dither-spacing="18" data-dither-color="#000000" aria-hidden="true"></div>
+
+      <!-- LEFT COLUMN (3 cols): Directive Vector & Domain Matrix -->
+      <section aria-label="Directive and guardrails" class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-light-outline-variant pr-0 lg:pr-lg pb-lg lg:pb-0 flex flex-col justify-between gap-lg relative z-10">
+        <!-- 01 // Declared Directive -->
+        <div class="flex flex-col gap-md">
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">01 // Directive</span>
+            <span class="font-label text-label-sm text-light-on-surface tabular-nums">ID: 0x4F2A</span>
+          </div>
+
+          <div class="fui-crosshair border border-light-outline-variant bg-light-surface-container-low/80 p-md flex flex-col gap-sm">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Active intent</span>
+            <h1 id="fui-intent-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface leading-snug truncate">
+              Draft the Q3 planning doc
+            </h1>
+            <div class="pt-xs border-t border-light-outline-variant flex items-center justify-between font-label text-label-sm">
+              <span class="text-light-on-surface-variant">MODE: DEEP WORK</span>
+              <span id="fui-strictness" class="text-light-on-surface tabular-nums">STRICT</span>
+            </div>
+          </div>
+
+          <!-- Alignment Confidence Meter -->
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between font-label text-label-sm">
+              <div class="inline-flex items-center gap-xs">
+                <span class="text-light-on-surface-variant uppercase">Semantic alignment</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About semantic alignment">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Live similarity score between the active tab and your declared intent. Scores below 0.35 trigger an intercept.</span>
+                </span>
+              </div>
+              <span id="fui-confidence" class="text-light-on-surface tabular-nums">94.2%</span>
+            </div>
+            <div class="h-3 w-full border border-light-outline bg-light-surface flex overflow-hidden">
+              <div id="fui-confidence-bar" class="h-full bg-light-primary transition-all duration-300" style="width: 94%;"></div>
+              <div class="h-full flex-1 fui-dither-50"></div>
+            </div>
+            <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant">
+              <span>DRIFT THRESHOLD: 0.35</span>
+              <span id="fui-vec-score" class="tabular-nums">VEC: +0.94</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 02 // Domain Telemetry Matrix -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">02 // Domain Matrix</span>
+            <span id="fui-domain-count" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">4 ACTIVE</span>
+          </div>
+
+          <ul id="fui-domain-list" class="flex flex-col divide-y divide-light-outline-variant border-b border-light-outline-variant">
+            <li class="py-sm flex items-center justify-between gap-sm">
+              <div class="flex flex-col">
+                <span class="font-body text-body-md text-light-on-surface">docs.google.com</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">38m · sim 0.96</span>
+              </div>
+              <span class="px-xs py-0.5 border border-light-outline-variant font-label text-label-sm text-light-on-surface">ALIGNED</span>
+            </li>
+            <li class="py-sm flex items-center justify-between gap-sm">
+              <div class="flex flex-col">
+                <span class="font-body text-body-md text-light-on-surface">sheets.google.com</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">11m · sim 0.89</span>
+              </div>
+              <span class="px-xs py-0.5 border border-light-outline-variant font-label text-label-sm text-light-on-surface">ALIGNED</span>
+            </li>
+            <li id="fui-domain-youtube" class="py-sm flex items-center justify-between gap-sm transition-colors duration-150">
+              <div class="flex flex-col">
+                <span class="font-body text-body-md text-light-on-surface">youtube.com</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">02m · sim 0.14</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-xs py-0.5 border border-signal font-label text-label-sm text-light-on-surface">
+                <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                INTERCEPT
+              </span>
+            </li>
+            <li class="py-sm flex items-center justify-between gap-sm">
+              <div class="flex flex-col">
+                <span class="font-body text-body-md text-light-on-surface">x.com</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">00m · rule</span>
+              </div>
+              <span class="px-xs py-0.5 bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">LOCKED</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN (6 cols): Orbital Lock Core & Agent Command Bar -->
+      <section aria-label="Orbital lock core" class="lg:col-span-6 px-0 lg:px-xl py-lg lg:py-0 flex flex-col items-center justify-between gap-lg relative z-10">
+        <!-- State Selector Strip (Session Lifecycle & FUI Telemetry) -->
+        <div class="w-full flex items-center justify-between gap-sm border-b border-light-outline-variant pb-sm">
+          <div class="inline-flex items-center gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">CORE TELEMETRY</span>
+            <span class="info-tip-wrap">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About core telemetry states">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span role="tooltip" class="info-tip-panel">Preview how the orbital core behaves across states: Standby (armed), Active (counting), Intercept (drift), and Expired (overrun).</span>
+            </span>
+          </div>
+          <div class="seg-group grid grid-cols-4 border border-light-outline rounded-sm overflow-hidden">
+            <button type="button" data-fui-mode="standby" class="seg-btn px-xs sm:px-sm py-xs bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm truncate">STANDBY</button>
+            <button type="button" data-fui-mode="active" class="seg-btn px-xs sm:px-sm py-xs bg-light-primary text-light-on-primary font-label text-label-sm truncate">ACTIVE</button>
+            <button type="button" data-fui-mode="intercept" class="seg-btn px-xs sm:px-sm py-xs bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm truncate">INTERCEPT</button>
+            <button type="button" data-fui-mode="expired" class="seg-btn px-xs sm:px-sm py-xs bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm truncate">EXPIRED</button>
+          </div>
+        </div>
+
+        <!-- Multi-Ring Precision Orbital Reticle -->
+        <div id="fui-core" data-fui-state="active" class="relative w-[300px] h-[300px] flex items-center justify-center my-xs">
+          <!-- Subtle Dithered Halo -->
+          <div id="fui-dither-halo" class="absolute inset-4 rounded-full fui-dither-fine opacity-40 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+
+          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="fui-arc-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="#000000" opacity="0.28"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="#000000" opacity="0.28"/>
+              </pattern>
+              <pattern id="fui-arc-dither-signal" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="#FF2A00" opacity="0.45"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="#FF2A00" opacity="0.45"/>
+              </pattern>
+              <clipPath id="fui-inner-clip">
+                <circle cx="150" cy="150" r="96"/>
+              </clipPath>
+            </defs>
+
+            <!-- Outer Static Azimuth Ring + 12 Precision Ticks -->
+            <circle cx="150" cy="150" r="144" stroke="#D4D4D4" stroke-width="1"/>
+            <g stroke="#525252" stroke-width="1">
+              <line x1="150" y1="2" x2="150" y2="10"/>
+              <line x1="150" y1="290" x2="150" y2="298"/>
+              <line x1="2" y1="150" x2="10" y2="150"/>
+              <line x1="290" y1="150" x2="298" y2="150"/>
+              <line x1="45" y1="45" x2="51" y2="51"/>
+              <line x1="249" y1="249" x2="255" y2="255"/>
+              <line x1="255" y1="45" x2="249" y2="51"/>
+              <line x1="51" y1="249" x2="45" y2="255"/>
+            </g>
+
+            <!-- Ring 1: Outer Cadence Ring (60s sweep when ACTIVE; paused in STANDBY/INTERCEPT/EXPIRED) -->
+            <g class="fui-ring-cw">
+              <circle cx="150" cy="150" r="130" stroke="#A3A3A3" stroke-width="1" stroke-dasharray="18 10 4 10"/>
+              <circle cx="150" cy="20" r="2.5" fill="#000000"/>
+            </g>
+
+            <!-- Ring 2: Budget Progress Track (Dithered) + Elapsed Budget Arc -->
+            <g transform="rotate(-90 150 150)">
+              <circle id="fui-progress-track" cx="150" cy="150" r="114" stroke="url(#fui-arc-dither)" stroke-width="8"/>
+              <circle id="fui-progress-arc" cx="150" cy="150" r="114" stroke="#000000" stroke-width="3" stroke-dasharray="716.3" stroke-dashoffset="272"/>
+            </g>
+
+            <!-- Ring 3: Inner IntentLock Alignment Ring -->
+            <g class="fui-ring-ccw">
+              <circle cx="150" cy="150" r="96" stroke="#D4D4D4" stroke-width="1" stroke-dasharray="3 5"/>
+              <path d="M 150 50 L 154 58 L 146 58 Z" fill="#FF2A00"/>
+            </g>
+
+            <!-- Scan Line inside Core -->
+            <g clip-path="url(#fui-inner-clip)">
+              <line class="fui-scan-line" x1="54" y1="150" x2="246" y2="150" stroke="#000000" stroke-width="0.75" stroke-dasharray="2 3"/>
+            </g>
+          </svg>
+
+          <!-- Center Readout -->
+          <div class="relative z-10 flex flex-col items-center text-center gap-xs">
+            <div class="inline-flex items-center gap-1.5 px-sm py-0.5 border border-light-outline-variant bg-light-surface-container-low rounded-sm">
+              <span id="fui-core-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+              <span id="fui-core-badge" class="font-label text-label-sm text-light-on-surface uppercase tracking-wider">LOCKED IN</span>
+            </div>
+
+            <p id="fui-timer" data-design-text-token="display-lg" class="font-display text-[44px] leading-none font-medium text-light-on-surface tabular-nums tracking-tight">
+              18:42
+            </p>
+
+            <span id="fui-timer-sub" class="font-label text-label-sm text-light-on-surface-variant tabular-nums uppercase">
+              30:00 BUDGET · 62% ELAPSED
+            </span>
+          </div>
+        </div>
+
+        <!-- Agent Intercept / Command Console -->
+        <div class="w-full flex flex-col gap-md">
+          <!-- Agent Commentary Strip -->
+          <div id="fui-agent-box" class="fui-crosshair border border-light-outline bg-light-surface-container-low p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between font-label text-label-sm">
+              <span class="inline-flex items-center gap-xs text-light-on-surface">
+                <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                <span>AGENT // INTENTLOCK</span>
+              </span>
+              <span id="fui-agent-latency" class="text-light-on-surface-variant tabular-nums">LOCAL · 14ms</span>
+            </div>
+            <p id="fui-agent-msg" class="font-body text-body-md text-light-on-surface leading-relaxed">
+              Tab context matches Q3 planning directive. Drift vector nominal; YouTube intercept armed on tab switch.
+            </p>
+          </div>
+
+          <!-- Command Input + Mechanical Action Deck -->
+          <form id="fui-cmd-form" class="flex gap-sm">
+            <div class="relative flex-1">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 font-label text-label-sm text-signal" aria-hidden="true">&gt;</span>
+              <input
+                id="fui-cmd-input"
+                type="text"
+                placeholder="Refine intent or request 5m exception..."
+                class="w-full min-h-[44px] pl-7 pr-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+              >
+            </div>
+            <button
+              type="submit"
+              class="fui-keycap fui-keycap-primary min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg shrink-0"
+            >
+              Execute
+            </button>
+          </form>
+
+          <!-- Intercept Quick-Action Strip (Visible during INTERCEPT) -->
+          <div id="fui-intercept-actions" class="hidden grid grid-cols-2 gap-sm">
+            <button id="fui-btn-exception" type="button" class="fui-keycap min-h-[40px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm hover:bg-light-surface-container-low">
+              +5m Exception
+            </button>
+            <button id="fui-btn-return" type="button" class="fui-keycap fui-keycap-primary min-h-[40px] px-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+              Return to docs.google.com
+            </button>
+          </div>
+
+          <!-- Hardware Action Strip -->
+          <div id="fui-hw-actions" class="grid grid-cols-3 gap-sm">
+            <button id="fui-btn-pause" type="button" class="fui-keycap min-h-[40px] px-sm bg-light-surface text-light-on-surface border border-light-outline-variant hover:border-light-outline rounded-sm font-label text-label-sm">
+              Pause lock
+            </button>
+            <button id="fui-btn-try" type="button" class="fui-keycap min-h-[40px] px-sm bg-light-surface text-light-on-surface border border-light-outline-variant hover:border-light-outline rounded-sm font-label text-label-sm">
+              Try the lock
+            </button>
+            <button id="fui-btn-end" type="button" class="fui-keycap inline-flex items-center justify-center gap-1.5 min-h-[40px] px-sm bg-light-surface text-light-on-surface border border-signal hover:bg-light-surface-container-low rounded-sm font-label text-label-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+              <span>End session</span>
+            </button>
+          </div>
+
+          <!-- Inline End Session Confirmation -->
+          <div id="fui-end-confirm" class="hidden border border-signal bg-light-surface-container-low p-sm flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-light-on-surface uppercase">CONFIRM SESSION TERMINATION?</span>
+            <div class="flex items-center gap-xs shrink-0">
+              <button id="fui-btn-end-cancel" type="button" class="fui-keycap px-sm py-xs bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm">Cancel</button>
+              <button id="fui-btn-end-confirm" type="button" class="fui-keycap px-sm py-xs bg-signal text-on-signal border border-signal rounded-sm font-label text-label-sm">Confirm end</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (3 cols): Live Agent Trace & 1-Bit Dithered Heatmap -->
+      <section aria-label="Agent trace and signal density" class="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-light-outline-variant pl-0 lg:pl-lg pt-lg lg:pt-0 flex flex-col justify-between gap-lg relative z-10">
+        <!-- 03 // Agent Decision Trace -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">03 // Trace Log</span>
+            <span id="fui-trace-status" class="font-label text-label-sm text-light-on-surface tabular-nums">LIVE</span>
+          </div>
+
+          <ol id="fui-trace-list" class="flex flex-col divide-y divide-light-outline-variant font-label text-label-sm">
+            <li class="py-sm flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="text-light-on-surface-variant tabular-nums">19:41:08.14</span>
+                <span class="text-light-on-surface">EVAL · 0.96</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface">docs.google.com verified against Q3 planning intent.</p>
+            </li>
+            <li class="py-sm flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="text-light-on-surface-variant tabular-nums">19:40:22.09</span>
+                <span class="inline-flex items-center gap-1 text-light-on-surface">
+                  <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                  <span>INTERCEPT</span>
+                </span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface">youtube.com blocked by Short Video policy.</p>
+            </li>
+            <li class="py-sm flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="text-light-on-surface-variant tabular-nums">19:35:10.42</span>
+                <span class="text-light-on-surface">EVAL · 0.89</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface">sheets.google.com budget table aligned.</p>
+            </li>
+            <li class="py-sm flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="text-light-on-surface-variant tabular-nums">19:23:00.00</span>
+                <span class="text-light-on-surface-variant">LOCK_INIT</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant">30:00 budget armed · Strict guardrails.</p>
+            </li>
+          </ol>
+        </div>
+
+        <!-- 04 // 1-Bit Bayer Dithered Focus Density Matrix -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-xs border-b border-light-outline-variant pb-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider whitespace-nowrap">04 // Focus Density</span>
+            <span id="fui-grid-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">11/30M</span>
+          </div>
+
+          <!-- 15x2 (30-Minute) Dithered Matrix -->
+          <div id="fui-heatmap" class="grid gap-1 p-sm border border-light-outline-variant bg-light-surface-container-low" style="grid-template-columns: repeat(15, minmax(0, 1fr));" aria-label="Session focus density matrix"></div>
+
+          <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant">
+            <span>■ ALIGNED</span>
+            <span>▒ LOW</span>
+            <span class="inline-flex items-center gap-1 text-light-on-surface">
+              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+              <span>DRIFT</span>
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Micro-Telemetry Status Bar -->
+    <footer class="border-t border-light-outline-variant bg-light-surface relative z-20">
+      <div class="max-w-[1240px] mx-auto px-lg h-[40px] flex items-center justify-between gap-md font-label text-label-sm text-light-on-surface-variant">
+        <div class="flex items-center gap-md">
+          <span class="inline-flex items-center gap-1.5 text-light-on-surface">
+            <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+            <span>LOCAL GUARD: ACTIVE</span>
+          </span>
+          <span class="hidden sm:inline text-light-outline-variant">|</span>
+          <span class="hidden sm:inline">ZERO CLOUD TELEMETRY · ON-DEVICE ONLY</span>
+        </div>
+        <div class="flex items-center gap-md tabular-nums">
+          <a href="../diagnostics/Diagnostics.html" class="hover:text-light-on-surface underline underline-offset-4">Diagnostics →</a>
+          <span class="hidden sm:inline">ESC TO LOCK</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var TOTAL_BUDGET = 1800; // 30:00 in seconds
+      var CIRC = 716.3;        // 2 * PI * 114
+      var currentState = 'active';
+      var remainingSeconds = 1122; // 18:42 remaining (11m elapsed)
+      var clockSeconds = 19 * 3600 + 42 * 60 + 8;
+
+      var core = document.getElementById('fui-core');
+      var clockEl = document.getElementById('fui-clock');
+      var modeButtons = document.querySelectorAll('[data-fui-mode]');
+      var badge = document.getElementById('fui-core-badge');
+      var timerEl = document.getElementById('fui-timer');
+      var timerSub = document.getElementById('fui-timer-sub');
+      var agentMsg = document.getElementById('fui-agent-msg');
+      var confidence = document.getElementById('fui-confidence');
+      var confidenceBar = document.getElementById('fui-confidence-bar');
+      var vecScore = document.getElementById('fui-vec-score');
+      var arc = document.getElementById('fui-progress-arc');
+      var track = document.getElementById('fui-progress-track');
+      var heatmapEl = document.getElementById('fui-heatmap');
+      var gridLabelEl = document.getElementById('fui-grid-label');
+      var domainCountEl = document.getElementById('fui-domain-count');
+      var youtubeRow = document.getElementById('fui-domain-youtube');
+      var traceStatusEl = document.getElementById('fui-trace-status');
+      var traceListEl = document.getElementById('fui-trace-list');
+      var intentTitleEl = document.getElementById('fui-intent-title');
+      var cmdForm = document.getElementById('fui-cmd-form');
+      var cmdInput = document.getElementById('fui-cmd-input');
+      var interceptStrip = document.getElementById('fui-intercept-actions');
+      var btnException = document.getElementById('fui-btn-exception');
+      var btnReturn = document.getElementById('fui-btn-return');
+      var btnPause = document.getElementById('fui-btn-pause');
+      var btnTry = document.getElementById('fui-btn-try');
+      var btnEnd = document.getElementById('fui-btn-end');
+      var endConfirmBox = document.getElementById('fui-end-confirm');
+      var btnEndCancel = document.getElementById('fui-btn-end-cancel');
+      var btnEndConfirm = document.getElementById('fui-btn-end-confirm');
+      var ditherBtn = document.getElementById('fui-dither-toggle');
+      var ditherLabel = document.getElementById('fui-dither-label');
+
+      var minuteProfile = [
+        'aligned','aligned','low','aligned','aligned','aligned','drift','low','aligned','aligned',
+        'aligned','low','aligned','aligned','aligned','low','aligned','drift','aligned','aligned',
+        'aligned','aligned','low','aligned','aligned','aligned','aligned','low','aligned','aligned'
+      ];
+
+      var modes = {
+        standby: {
+          badge: 'STANDBY',
+          conf: '100.0%',
+          width: '100%',
+          vec: 'VEC: +0.00',
+          arcColor: '#000000',
+          trackUrl: 'url(#fui-arc-dither)',
+          defaultRemaining: 1800,
+          domainCount: 'ARMED',
+          traceStatus: 'IDLE',
+          pauseLabel: 'Start session',
+          msg: 'IntentLock armed and awaiting session start. Orbital cadence and budget arc remain zeroed until lock engages.'
+        },
+        active: {
+          badge: 'LOCKED IN',
+          conf: '94.2%',
+          width: '94%',
+          vec: 'VEC: +0.94',
+          arcColor: '#000000',
+          trackUrl: 'url(#fui-arc-dither)',
+          defaultRemaining: 1122,
+          domainCount: '4 ACTIVE',
+          traceStatus: 'LIVE',
+          pauseLabel: 'Pause lock',
+          msg: 'Tab context matches Q3 planning directive. Outer ring tracks 60s cadence; progress arc fills as 30:00 budget elapses.'
+        },
+        intercept: {
+          badge: 'DRIFT INTERCEPT',
+          conf: '18.4%',
+          width: '18%',
+          vec: 'VEC: +0.14',
+          arcColor: '#FF2A00',
+          trackUrl: 'url(#fui-arc-dither)',
+          defaultRemaining: null,
+          domainCount: '1 INTERCEPT',
+          traceStatus: 'PAUSED',
+          pauseLabel: 'Resume lock',
+          msg: 'IntentLock intercepted youtube.com (similarity 0.14). Budget cadence paused; state justification or return to docs.google.com.'
+        },
+        expired: {
+          badge: 'BUDGET EXCEEDED',
+          conf: '0.0%',
+          width: '0%',
+          vec: 'VEC: OVERRUN',
+          arcColor: '#FF2A00',
+          trackUrl: 'url(#fui-arc-dither-signal)',
+          defaultRemaining: -134,
+          domainCount: 'OVERRUN',
+          traceStatus: 'ALERT',
+          pauseLabel: 'Extend +5m',
+          msg: '30:00 budget exhausted. Progress arc is 100% locked in vermilion; IntentLock is tracking overrun until session closes.'
+        }
+      };
+
+      function formatMMSS(sec) {
+        var abs = Math.abs(sec);
+        var m = Math.floor(abs / 60);
+        var s = abs % 60;
+        var str = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        return sec < 0 ? '+' + str : str;
+      }
+
+      function formatClock(sec) {
+        var s = sec % 60;
+        var m = Math.floor(sec / 60) % 60;
+        var h = Math.floor(sec / 3600) % 24;
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function prependTrace(tag, text, isSignal) {
+        if (!traceListEl) return;
+        var li = document.createElement('li');
+        li.className = 'py-sm flex flex-col gap-1';
+        var tagHtml = isSignal
+          ? '<span class="inline-flex items-center gap-1 text-light-on-surface"><span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span><span>' + tag + '</span></span>'
+          : '<span class="text-light-on-surface">' + tag + '</span>';
+        li.innerHTML =
+          '<div class="flex items-center justify-between">' +
+            '<span class="text-light-on-surface-variant tabular-nums">' + formatClock(clockSeconds) + '</span>' +
+            tagHtml +
+          '</div>' +
+          '<p class="font-body text-body-md text-light-on-surface"></p>';
+        li.querySelector('p').textContent = text;
+        traceListEl.insertBefore(li, traceListEl.firstChild);
+        while (traceListEl.children.length > 4) {
+          traceListEl.removeChild(traceListEl.lastChild);
+        }
+      }
+
+      function renderHeatmap(elapsedRatio) {
+        if (!heatmapEl) return;
+        var filledCount = currentState === 'standby' ? 0 : (currentState === 'expired' ? 30 : Math.min(29, Math.floor(elapsedRatio * 30)));
+        var html = '';
+        for (var i = 0; i < 30; i++) {
+          if (i < filledCount) {
+            var kind = minuteProfile[i] || 'aligned';
+            if (kind === 'drift') {
+              html += '<div class="h-3 fui-dither-signal border border-signal" title="Min ' + (i + 1) + ': Drift"></div>';
+            } else if (kind === 'low') {
+              html += '<div class="h-3 fui-dither-50 border border-light-outline-variant" title="Min ' + (i + 1) + ': Low"></div>';
+            } else {
+              html += '<div class="h-3 bg-light-primary" title="Min ' + (i + 1) + ': Aligned"></div>';
+            }
+          } else if (i === filledCount && (currentState === 'active' || currentState === 'intercept')) {
+            var pulseCls = currentState === 'intercept' ? 'border-signal fui-dither-signal' : 'border-light-outline bg-light-surface-container';
+            html += '<div class="h-3 border ' + pulseCls + ' signal-pulse" title="Min ' + (i + 1) + ': Current"></div>';
+          } else {
+            html += '<div class="h-3 fui-dither-fine border border-light-outline-variant" title="Min ' + (i + 1) + ': Pending"></div>';
+          }
+        }
+        heatmapEl.innerHTML = html;
+        if (gridLabelEl) {
+          if (currentState === 'standby') {
+            gridLabelEl.textContent = '0/30M';
+          } else if (currentState === 'expired') {
+            gridLabelEl.textContent = 'OVERRUN';
+          } else {
+            gridLabelEl.textContent = filledCount + '/30M';
+          }
+        }
+      }
+
+      function renderTelemetry() {
+        var elapsedRatio = 0;
+        if (currentState === 'standby') {
+          elapsedRatio = 0;
+        } else if (currentState === 'expired' || remainingSeconds <= 0) {
+          elapsedRatio = 1;
+        } else {
+          elapsedRatio = Math.min(1, Math.max(0, (TOTAL_BUDGET - remainingSeconds) / TOTAL_BUDGET));
+        }
+
+        if (arc) {
+          arc.setAttribute('stroke-dashoffset', (CIRC * (1 - elapsedRatio)).toFixed(1));
+        }
+        if (timerEl) {
+          timerEl.textContent = formatMMSS(remainingSeconds);
+        }
+        if (timerSub) {
+          if (currentState === 'standby') {
+            timerSub.textContent = '30:00 BUDGET · ARMED';
+          } else if (currentState === 'intercept') {
+            timerSub.textContent = '30:00 BUDGET · PAUSED AT ' + Math.round(elapsedRatio * 100) + '%';
+          } else if (currentState === 'expired') {
+            timerSub.textContent = '30:00 BUDGET · OVERRUN';
+          } else {
+            timerSub.textContent = '30:00 BUDGET · ' + Math.round(elapsedRatio * 100) + '% ELAPSED';
+          }
+        }
+        renderHeatmap(elapsedRatio);
+      }
+
+      function setMode(key) {
+        var data = modes[key];
+        if (!data) return;
+        currentState = key;
+
+        if (typeof data.defaultRemaining === 'number') {
+          remainingSeconds = data.defaultRemaining;
+        } else if (remainingSeconds <= 0) {
+          remainingSeconds = 1122;
+        }
+
+        if (core) core.setAttribute('data-fui-state', key);
+
+        modeButtons.forEach(function (b) {
+          var active = b.getAttribute('data-fui-mode') === key;
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('bg-light-surface', !active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+        });
+
+        if (badge) badge.textContent = data.badge;
+        if (confidence) confidence.textContent = data.conf;
+        if (confidenceBar) confidenceBar.style.width = data.width;
+        if (vecScore) vecScore.textContent = data.vec;
+        if (arc) arc.setAttribute('stroke', data.arcColor);
+        if (track) track.setAttribute('stroke', data.trackUrl);
+        if (agentMsg) agentMsg.textContent = data.msg;
+        if (domainCountEl) domainCountEl.textContent = data.domainCount;
+        if (traceStatusEl) traceStatusEl.textContent = data.traceStatus;
+        if (btnPause) btnPause.textContent = data.pauseLabel;
+
+        if (interceptStrip) {
+          interceptStrip.classList.toggle('hidden', key !== 'intercept');
+        }
+        if (youtubeRow) {
+          youtubeRow.classList.toggle('bg-light-surface-container-low', key === 'intercept');
+          youtubeRow.classList.toggle('px-xs', key === 'intercept');
+        }
+        if (btnEnd) {
+          btnEnd.classList.toggle('bg-signal', key === 'expired');
+          btnEnd.classList.toggle('text-on-signal', key === 'expired');
+          btnEnd.classList.toggle('bg-light-surface', key !== 'expired');
+          btnEnd.classList.toggle('text-light-on-surface', key !== 'expired');
+        }
+        if (endConfirmBox) endConfirmBox.classList.add('hidden');
+
+        renderTelemetry();
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-fui-mode'));
+        });
+      });
+
+      if (cmdForm && cmdInput) {
+        cmdForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var val = cmdInput.value.trim();
+          if (!val) return;
+          if (/5m|exception|extend/i.test(val)) {
+            remainingSeconds = Math.max(0, remainingSeconds) + 300;
+            setMode('active');
+            prependTrace('EXCEPTION', 'Granted +5m timed exception: "' + val + '".', false);
+          } else {
+            if (intentTitleEl) intentTitleEl.textContent = val;
+            prependTrace('INTENT_SET', 'Updated directive to "' + val + '".', false);
+            if (currentState === 'standby') setMode('active');
+          }
+          cmdInput.value = '';
+        });
+      }
+
+      if (btnException) {
+        btnException.addEventListener('click', function () {
+          remainingSeconds = Math.max(0, remainingSeconds) + 300;
+          setMode('active');
+          prependTrace('EXCEPTION', '5m exception armed for youtube.com.', false);
+        });
+      }
+
+      if (btnReturn) {
+        btnReturn.addEventListener('click', function () {
+          setMode('active');
+          prependTrace('EVAL · 0.96', 'Returned to docs.google.com. Lock nominal.', false);
+        });
+      }
+
+      if (btnPause) {
+        btnPause.addEventListener('click', function () {
+          if (currentState === 'standby') {
+            setMode('active');
+            prependTrace('LOCK_START', 'Session lock engaged (30:00 budget).', false);
+          } else if (currentState === 'active') {
+            setMode('intercept');
+            prependTrace('PAUSE', 'Session cadence paused by operator.', true);
+          } else if (currentState === 'intercept') {
+            setMode('active');
+            prependTrace('RESUME', 'Session cadence resumed.', false);
+          } else if (currentState === 'expired') {
+            remainingSeconds = 300;
+            setMode('active');
+            prependTrace('EXTEND', 'Added +05:00 budget extension.', false);
+          }
+        });
+      }
+
+      if (btnTry) {
+        btnTry.addEventListener('click', function () {
+          prependTrace('EVAL · 0.93', 'Manual lock check passed on active tab.', false);
+          if (agentMsg) agentMsg.textContent = 'Lock integrity verified: IntentLock heuristics + Ollama local responder nominal (11ms).';
+        });
+      }
+
+      if (btnEnd && endConfirmBox) {
+        btnEnd.addEventListener('click', function () {
+          endConfirmBox.classList.toggle('hidden');
+        });
+      }
+      if (btnEndCancel && endConfirmBox) {
+        btnEndCancel.addEventListener('click', function () {
+          endConfirmBox.classList.add('hidden');
+        });
+      }
+      if (btnEndConfirm) {
+        btnEndConfirm.addEventListener('click', function () {
+          setMode('standby');
+          prependTrace('LOCK_END', 'Session closed. Ready for next directive.', false);
+        });
+      }
+
+      setInterval(function () {
+        clockSeconds += 1;
+        if (clockEl) clockEl.textContent = formatClock(clockSeconds);
+
+        if (currentState === 'active') {
+          remainingSeconds -= 1;
+          if (remainingSeconds <= 0) {
+            remainingSeconds = 0;
+            setMode('expired');
+            return;
+          }
+          renderTelemetry();
+        } else if (currentState === 'expired') {
+          remainingSeconds -= 1;
+          renderTelemetry();
+        }
+      }, 1000);
+
+      if (clockEl) clockEl.textContent = formatClock(clockSeconds);
+      setMode('active');
+
+      if (ditherBtn && ditherLabel) {
+        ditherBtn.addEventListener('click', function () {
+          var reduced = document.documentElement.getAttribute('data-reduce-dither') === 'true';
+          var next = !reduced;
+          document.documentElement.setAttribute('data-reduce-dither', next ? 'true' : 'false');
+          ditherLabel.textContent = next ? 'DITHER: SAFE' : 'DITHER: ON';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
