@@ -133,6 +133,8 @@
     function onKeyDown(event) {
       if (!state || resolved) return;
       if (event.key === 'Escape') {
+        // A warning stays until it is answered: hiding it would make the lock a surprise.
+        if (state.lockAt) return;
         const inside = event.target === host;
         if (!inside && isTypingTarget(event.composedPath?.()[0] || event.target)) return;
         if (inside) event.preventDefault();
@@ -207,6 +209,9 @@
     }
 
     function tick() {
+      if (state?.lockAt && !resolved) {
+        els.status.textContent = `Locks in ${overlayApi()?.formatClock(Math.max(0, state.lockAt - Date.now())) || '00:00'}`;
+      }
       const left = overlayApi()?.budgetLeftMs(state?.session) ?? null;
       els.timer.hidden = left === null;
       els.timer.textContent = left === null ? '' : `${left < 0 ? '+' : ''}${overlayApi().formatClock(left)}`;
@@ -218,14 +223,14 @@
       tick();
     }
 
-    function show({ id, intent = '', why = '', session = null } = {}) {
+    function show({ id, intent = '', why = '', session = null, lockAt = null } = {}) {
       ensureHost();
-      state = { id, session };
+      state = { id, session, lockAt: Number.isFinite(lockAt) ? lockAt : null };
       resolved = false;
       els.status.textContent = 'Check-in';
       els.title.textContent = 'Still on task?';
       els.intent.textContent = intent ? `“${intent}”` : 'No active session intent.';
-      els.why.textContent = why;
+      els.why.textContent = state.lockAt ? `${why} This page locks unless you answer.`.trim() : why;
       els.drifted.textContent = driftedLabel();
       els.reason.value = '';
       els.error.textContent = '';

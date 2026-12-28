@@ -1,11 +1,15 @@
-import './theme.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { summarizeWeek } from './session-metrics.js';
 import { installShell } from './shell.js';
+import { initializeStorageClient, mutateStorage } from './storage-client.js';
+import { isPageDark } from './theme.js';
 import { announce, bindDisclosure, isStill, markup, setText } from './ui.js';
 
 const RING_LENGTH = 144.5;
 const DENSITY_CELLS = 30;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const WEEK_ALL_LIMIT = 10; // more sessions than this start folded
+const WEEK_FOLDED = 5;
 const MAX_STORED_DOMAINS = 5; // worker/history.js keeps only the top five
 const CELLS = {
   a: 'h-[8px] bg-light-primary',
@@ -88,10 +92,15 @@ function describeDensity(recorded) {
 }
 
 // summarizeWeek weighs every session equally; only sessions with a score belong in "across N sessions".
-function weekAverage(sessions, now = Date.now()) {
-  const week = summarizeWeek(sessions.filter((s) => Number.isFinite(s.onIntentRatio)), now);
-  if (week.avgOnIntentRatio === null) return null;
-  return `7-day avg: ${Math.round(week.avgOnIntentRatio * 100)}% across ${plural(week.sessionCount, 'session')}`;
+function describeWeek(sessions, now = Date.now()) {
+  const recent = sessions.filter((s) => finishedAt(s) >= now - WEEK_MS);
+  const week = summarizeWeek(recent.filter((s) => Number.isFinite(s.onIntentRatio)), now);
+  const score = week.avgOnIntentRatio === null ? null : Math.round(week.avgOnIntentRatio * 100);
+  const count = plural(recent.length, 'session');
+  if (!recent.length) return { sessions: recent, score, meta: '', badge: '7-day avg: — (0 sessions)' };
+  if (score === null) return { sessions: recent, score, meta: `${count} this week, none with a score yet`, badge: `7-day avg: unscored (${count})` };
+  const scored = plural(week.sessionCount, 'session');
+  return { sessions: recent, score, meta: `on intent, across ${scored}`, badge: `7-day avg: ${score}% across ${scored}` };
 }
 
 function matchesFilters(session, { filter, query }, now = new Date()) {
@@ -129,8 +138,11 @@ function start() {
   let filter = 'all';
   let cards = new Map();
   let announceTimer = null;
+  let showAllWeek = false;
 
   installShell('history');
+  // Reading history works without it; only the theme button needs it, and it reports the failure itself.
+  initializeStorageClient().catch(() => {});
   bindDisclosure($('domains-toggle-btn'), (open) => { $('domains-toggle-label').textContent = open ? 'Hide' : 'Inspect'; });
 
   function showView(name) {
@@ -192,6 +204,72 @@ function start() {
       bar.style.width = `${Math.round((domain.activeMs / total) * 100)}%`;
       return row;
     }));
+  }
+
+  function createWeekRow(session) {
+    const { intent, score } = describeSession(session);
+    const open = sessionKey(session) === openKey;
+    const row = markup(`
+      <li>
+        <button type="button" class="week-row-btn card-interactive w-full text-left border rounded-sm p-md flex flex-col gap-sm hover:border-light-outline hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="flex items-start justify-between gap-md">
+            <span data-intent class="font-body text-body-md text-light-on-surface min-w-0 [overflow-wrap:anywhere]"></span>
+            <span data-score></span>
+          </span>
+          <span data-bar class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden flex" aria-hidden="true">
+            <span data-aligned class="h-full bg-light-primary dither-bar-live"></span>
+            <span data-rest class="h-full dither-25 dither-drift"></span>
+          </span>
+        </button>
+      </li>`);
+    const button = row.querySelector('button');
+    button.classList.add(...(open ? ['border-light-outline', 'bg-light-surface-container-low'] : ['border-light-outline-variant', 'bg-light-surface']));
+    if (open) button.setAttribute('aria-current', 'true');
+    setText(row, '[data-intent]', intent);
+    setText(row, '[data-score]', score === null ? 'Unscored' : `${score}%`).className = score === null
+      ? 'px-sm py-xs bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm shrink-0'
+      : 'font-title text-title-md text-light-on-surface tabular-nums shrink-0';
+    row.querySelector('[data-bar]').hidden = score === null;
+    row.querySelector('[data-aligned]').style.width = `${score ?? 0}%`;
+    row.querySelector('[data-rest]').style.width = `${100 - (score ?? 0)}%`;
+    button.addEventListener('click', () => {
+      openSession(session);
+      $('week-rows').querySelector('[aria-current]')?.focus({ preventScroll: true });
+    });
+    return row;
+  }
+
+  function renderWeek() {
+    const week = describeWeek(sessions);
+    const total = week.sessions.length;
+    const folds = total > WEEK_ALL_LIMIT;
+    $('week-average').textContent = week.badge;
+    $('week-summary-head').hidden = total === 0;
+    $('week-rows').hidden = total === 0;
+    $('week-empty-state').hidden = total !== 0;
+    $('week-avg-pct').textContent = week.score === null ? '—' : `${week.score}%`;
+    $('week-avg-meta').textContent = week.meta;
+    $('week-avg-bar-wrap').hidden = week.score === null;
+    $('week-avg-aligned').style.width = `${week.score ?? 0}%`;
+    $('week-avg-drift').style.width = `${100 - (week.score ?? 0)}%`;
+    $('week-rows').replaceChildren(...week.sessions.slice(0, folds && !showAllWeek ? WEEK_FOLDED : total).map(createWeekRow));
+    $('week-more-wrap').hidden = !folds;
+    $('week-more-count').textContent = showAllWeek ? `Showing all ${total} sessions` : `Showing ${WEEK_FOLDED} of ${total} sessions`;
+    $('week-more-btn').setAttribute('aria-expanded', String(showAllWeek));
+    $('week-more-btn').querySelector('span').textContent = showAllWeek ? 'Show fewer' : `Show all ${total}`;
+  }
+
+  function renderTheme() {
+    const dark = isPageDark();
+    $('workspace-theme-label').textContent = `Theme: ${dark ? 'Dark' : 'Light'}`;
+    $('workspace-theme-toggle').setAttribute('aria-pressed', String(dark));
+    $('workspace-theme-icon').className = `ph ${dark ? 'ph-sun' : 'ph-moon'} text-[14px]`;
+  }
+
+  function revealReport() {
+    const { top, bottom } = $('report-heading').getBoundingClientRect();
+    if (top >= 0 && bottom <= innerHeight / 2) return;
+    $('report-section').scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
   }
 
   function sendReportViewed(session) {
@@ -296,9 +374,8 @@ function start() {
     $('report-notice').hidden = true;
     renderReport(session);
     applyFilters();
-    if ($('report-heading').getBoundingClientRect().top < 0) {
-      scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' });
-    }
+    renderWeek();
+    revealReport();
     const { intent, score, scoreText } = describeSession(session);
     announce(`Report for ${intent}, ${score === null ? 'no score' : scoreText}.`);
   }
@@ -308,6 +385,7 @@ function start() {
     const found = sessions.find((s) => sessionKey(s) === wanted);
     $('report-notice').hidden = !wanted || Boolean(found);
     renderReport(found || sessions[0]);
+    renderWeek();
     applyFilters();
   }
 
@@ -331,11 +409,10 @@ function start() {
       return [sessionKey(session), card];
     }));
     list.replaceChildren(...cards.values());
-    const average = weekAverage(sessions);
-    $('week-average').hidden = average === null;
-    $('week-average').textContent = average ?? '';
     showRequested();
     showView('report');
+    // A link to one session leads to its report, which now sits below the week.
+    if (first && requestedKey()) revealReport();
   }
 
   async function refresh() {
@@ -368,6 +445,13 @@ function start() {
     filterAndAnnounce();
     search.focus();
   });
+  $('week-more-btn').addEventListener('click', () => { showAllWeek = !showAllWeek; renderWeek(); });
+  $('workspace-theme-toggle').addEventListener('click', () => {
+    mutateStorage('theme', { theme: isPageDark() ? 'light' : 'dark' })
+      .catch((error) => announce(error.message));
+  });
+  new MutationObserver(renderTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  renderTheme();
   $('reload-history-btn').addEventListener('click', refresh);
   addEventListener('popstate', () => { if (sessions.length) showRequested(); });
 

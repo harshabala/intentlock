@@ -95,10 +95,11 @@
   // ── Session clock ─────────────────────────────────────────────────────
 
   // Milliseconds left in the budget (negative once it is over), or null without a budget.
-  // Paused time does not count; same rule as session-metrics.js.
+  // Paused and locked time does not count; same rule as session-metrics.js.
   function budgetLeftMs(session, now = Date.now()) {
     if (!Number.isFinite(session?.startTime) || !(session.timeBudget > 0)) return null;
-    const end = Number.isFinite(session.pausedAt) ? session.pausedAt : now;
+    const stops = [session.pausedAt, session.lockedAt].filter(Number.isFinite);
+    const end = stops.length ? Math.min(...stops) : now;
     const pausedMs = session.pausedMs > 0 ? session.pausedMs : 0;
     return session.timeBudget * 60_000 - Math.max(0, end - session.startTime - pausedMs);
   }

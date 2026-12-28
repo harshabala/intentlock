@@ -126,6 +126,8 @@ test('all extension javascript files parse', async () => {
     'worker/listeners.js',
     'worker/messages.js',
     'worker/retention.js',
+    'worker/lock-clock.js',
+    'worker/lock-warning.js',
     'worker/session.js',
     'worker/state.js',
   ]) {
@@ -192,7 +194,7 @@ test('diagnostics page exposes copyable error log UI', async () => {
 
 test('options.html includes privacy note and diagnostics access', async () => {
   const html = await text('options.html');
-  assert.match(html, /id="privacy-note"[^>]*>When AI is enabled, your declared intent and minimized origin-only browsing context are sent directly to your chosen provider\./);
+  assert.match(html, /id="privacy-note"[^>]*>\s*Your intent and the site's address \(never the full page address or contents\) are sent directly to your chosen provider\./);
   assert.match(html, /id="open-diagnostics-btn" href="diagnostics\.html"/);
 });
 
@@ -329,11 +331,11 @@ test('first-run copy drops jargon and active session has a next step', async () 
   const wizard = await text('onboarding.js') + await text('views/onboarding.html');
   // Each strength says what the rules really do: relaxed asks, balanced locks clear drift, strict adds gaming and forums.
   assert.match(wizard, /value="relaxed"[\s\S]*Gentle[\s\S]*Check-ins only, plus sites you block/);
-  assert.match(wizard, /value="balanced"[\s\S]*Locks clear drift, asks when unsure/);
+  assert.match(wizard, /value="balanced"[\s\S]*HUD warning, then screen lock after 30s/);
   assert.match(wizard, /value="strict"[\s\S]*Also locks gaming and forum sites/);
   assert.equal(wizard.includes('Heuristics work'), false);
   assert.equal(wizard.includes('Default intent type'), false);
-  assert.doesNotMatch(wizard, /after 30s|never leave your device/);
+  assert.doesNotMatch(wizard, /never leave your device/);
 
   const policy = await text('heuristic-policy.js');
   assert.doesNotMatch(policy, /\$\{intentCat\.label\} \(heuristic\)/);

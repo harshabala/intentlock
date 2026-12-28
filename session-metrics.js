@@ -16,6 +16,7 @@ export const ON_INTENT_METHOD_COPY =
 // ── Session timer (pause-aware) ─────────────────────────────────────────
 // A paused session stores pausedAt; resumed pauses accumulate in pausedMs.
 // Paused time never counts toward elapsed time, the budget, or dwell.
+// A lock on screen stops the clock the same way: lockedAt while it shows, then added to pausedMs.
 
 export function isSessionPaused(session) {
   return Number.isFinite(session?.pausedAt);
@@ -25,9 +26,22 @@ export function sessionPausedMs(session) {
   return Number.isFinite(session?.pausedMs) && session.pausedMs > 0 ? session.pausedMs : 0;
 }
 
+/** When the session clock stopped, for a pause or a lock on screen, or null while it runs. */
+export function clockStoppedAt(session) {
+  const stops = [session?.pausedAt, session?.lockedAt].filter(Number.isFinite);
+  return stops.length ? Math.min(...stops) : null;
+}
+
+/** Ends a hold by a lock and counts it as paused time. */
+export function settleLockHold(session, now = Date.now()) {
+  if (!Number.isFinite(session?.lockedAt)) return;
+  session.pausedMs = sessionPausedMs(session) + Math.max(0, now - session.lockedAt);
+  session.lockedAt = null;
+}
+
 export function activeElapsedMs(session, now = Date.now()) {
   if (!Number.isFinite(session?.startTime)) return 0;
-  const end = isSessionPaused(session) ? session.pausedAt : now;
+  const end = clockStoppedAt(session) ?? now;
   return Math.max(0, end - session.startTime - sessionPausedMs(session));
 }
 

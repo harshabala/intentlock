@@ -223,7 +223,7 @@ test('a saved key is never shown and never leaves with a test of another endpoin
   const sent = [];
   const document = await loadSettings(client, { sent, reply: () => ({ status: 'ok', ok: true, ms: 5 }) });
   assert.equal(document.getElementById('api-key').value, '');
-  assert.match(document.getElementById('api-key').placeholder, /Key saved/);
+  assert.match(document.getElementById('api-key').placeholder, /saved in session/);
   assert.doesNotMatch(document.body.textContent, /synthetic-secret/);
 
   document.getElementById('base-url-input').value = 'https://two.example/v1/chat';
@@ -237,6 +237,35 @@ test('a saved key is never shown and never leaves with a test of another endpoin
   document.getElementById('save-provider-btn').click();
   await until(() => /saved key was removed/.test(document.getElementById('provider-status').textContent));
   assert.equal(h.session.llmApiKey, undefined);
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('looking at another engine keeps the saved key, and a rejected key says so', async () => {
+  h.local.llmProviderConfig = { providerId: 'openai', customLabel: '', model: 'gpt-4o-mini',
+    baseUrl: 'https://api.openai.com/v1/chat/completions', authType: 'bearer', apiStyle: 'openai' };
+  h.session.llmApiKey = 'sk-synthetic';
+  const document = await loadSettings(client, { reply: message => message.type === 'GET_ENGINE_STATUS'
+    ? { status: 'ok', engine: 'cloud', providerId: 'openai', model: 'gpt-4o-mini', state: 'ready' }
+    : { status: 'ok', ok: false, ms: 90, code: 'invalid_api_key', message: 'API key is invalid.' } });
+  const at = id => document.getElementById(id);
+  assert.equal(at('ai-summary-label').textContent, 'OpenAI · gpt-4o-mini · Key saved');
+  press(document, 'engine-choice', 'local');
+  assert.equal(at('provider-select').value, 'ollama');
+  assert.match(at('provider-status').textContent, /Not saved yet/);
+  press(document, 'engine-choice', 'rules');
+  assert.equal(at('ai-config-body').hidden, true);
+  press(document, 'engine-choice', 'cloud');
+  assert.equal(at('provider-select').value, 'openai');
+  assert.equal(at('remove-key-btn').disabled, false);
+  assert.equal(h.session.llmApiKey, 'sk-synthetic', 'nothing changes until Save');
+  assert.equal(h.local.aiDisabled, undefined);
+
+  at('test-engine-btn').click();
+  await until(() => at('ai-status-meta').textContent === '401 ERR');
+  assert.match(at('provider-status').textContent, /missing or rejected/);
+  at('remove-key-btn').click();
+  await until(() => h.session.llmApiKey === undefined);
+  await until(() => /Nothing set up/.test(at('provider-status').textContent));
   await h.send({ type: 'DELETE_ALL_DATA' });
 });
 

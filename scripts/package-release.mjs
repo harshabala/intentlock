@@ -101,6 +101,8 @@ export const RUNTIME_FILES = Object.freeze([
   'worker/listeners.js',
   'worker/messages.js',
   'worker/retention.js',
+  'worker/lock-clock.js',
+  'worker/lock-warning.js',
   'worker/session.js',
   'worker/state.js',
   'worker/trace.js',

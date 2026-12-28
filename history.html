@@ -14,12 +14,87 @@
     <div id="app-header"></div>
 
     <main id="report-view" hidden class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-xl">
-      <section aria-labelledby="report-heading" class="flex flex-col gap-md">
-        <div class="flex items-baseline justify-between gap-md">
-          <h1 id="report-heading" class="font-headline text-headline-lg text-light-on-surface">
+      <section aria-labelledby="this-week-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h1 id="this-week-heading" class="font-headline text-headline-lg text-light-on-surface">
+              This week
+            </h1>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">
+              Last 7 days · History overview
+            </span>
+          </div>
+          <button
+            id="workspace-theme-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 h-[32px] inline-flex items-center justify-center gap-xs px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap transition-colors duration-state-change"
+          >
+            <i id="workspace-theme-icon" class="ph ph-moon text-[14px]" aria-hidden="true"></i>
+            <span id="workspace-theme-label">Theme: Light</span>
+          </button>
+        </div>
+
+        <article
+          id="this-week-card"
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md"
+        >
+          <div id="week-summary-head" class="flex flex-col gap-sm pb-md border-b border-light-outline-variant">
+            <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
+              <span id="week-avg-pct" class="font-display text-display-lg text-light-on-surface tabular-nums"></span>
+              <span id="week-avg-meta" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></span>
+            </div>
+            <div id="week-avg-bar-wrap" class="h-sm w-full border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+              <div id="week-avg-aligned" class="h-full bg-light-primary dither-bar-live"></div>
+              <div id="week-avg-drift" class="h-full dither-25 dither-drift"></div>
+            </div>
+          </div>
+          <ul id="week-rows" class="flex flex-col gap-sm"></ul>
+          <div id="week-more-wrap" hidden class="flex items-center justify-between gap-md pt-xs">
+            <span id="week-more-count" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <button
+              id="week-more-btn"
+              type="button"
+              aria-expanded="false" aria-controls="week-rows"
+              class="min-h-[36px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span></span>
+            </button>
+          </div>
+          <div id="week-empty-state" hidden class="py-md flex flex-col items-start gap-md border-b border-light-outline-variant">
+            <div class="flex items-center gap-sm">
+              <i class="ph ph-calendar-blank text-[20px] text-light-on-surface-variant shrink-0" aria-hidden="true"></i>
+              <p class="font-title text-title-md text-light-on-surface">
+                No sessions this week yet.
+              </p>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Declare an intent in a new tab to start tracking your 7-day alignment.
+            </p>
+            <a
+              href="newtab.html"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg"
+            >
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span>Start a session</span>
+            </a>
+          </div>
+          <p id="week-note" class="font-label text-label-sm text-light-on-surface-variant">
+            Averages cover sessions ended in the last 7 days. Sessions without a score are left out.
+          </p>
+        </article>
+      </section>
+
+      <section id="report-section" style="scroll-margin-top: 72px" aria-labelledby="report-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-baseline justify-between gap-sm">
+          <h2 id="report-heading" class="font-headline text-headline-md text-light-on-surface">
             Session report
-          </h1>
-          <span id="week-average" hidden class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </h2>
+          <span id="week-average" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
         </div>
         <p id="report-notice" hidden class="font-label text-label-sm text-light-on-surface-variant">
           That session is no longer stored on this device. Showing the latest one.
@@ -29,7 +104,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b border-light-outline-variant pb-md">
             <div class="flex flex-col gap-xs min-w-0">
               <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
-              <h2 id="report-intent" class="font-headline text-headline-md text-light-on-surface [overflow-wrap:anywhere]"></h2>
+              <h3 id="report-intent" class="font-headline text-headline-md text-light-on-surface [overflow-wrap:anywhere]"></h3>
             </div>
             <div class="flex items-center gap-md shrink-0">
               <svg class="w-[56px] h-[56px] -rotate-90 shrink-0 text-light-on-surface" viewBox="0 0 56 56" fill="none" aria-hidden="true">

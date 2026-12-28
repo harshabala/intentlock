@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — History &amp; This Week</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script src="../../dither-field.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    html.workspace-dark .dither-25 {
+      background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px);
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    html.workspace-dark .dither-50 {
+      background-image:
+        linear-gradient(45deg, #FFFFFF 25%, transparent 25%),
+        linear-gradient(-45deg, #FFFFFF 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #FFFFFF 75%),
+        linear-gradient(-45deg, transparent 75%, #FFFFFF 75%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../new-tab/NewTab.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-xl">
+      <!-- Gap 2: This Week Summary (Top of History) -->
+      <section aria-labelledby="this-week-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h1 id="this-week-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+              This week
+            </h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">
+              Last 7 days · History overview
+            </span>
+          </div>
+          <button
+            id="workspace-theme-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 h-[32px] inline-flex items-center justify-center gap-xs px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap transition-colors duration-state-change"
+          >
+            <i id="workspace-theme-icon" class="ph ph-moon text-[14px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Theme: Light</span>
+          </button>
+        </div>
+
+        <article
+          id="this-week-card"
+          data-component-id="card-action"
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md"
+        >
+          <!-- Summary Header + Bar (Visible in Default, Unscored, Long, Many states) -->
+          <div id="week-summary-head" class="flex flex-col gap-sm pb-md border-b border-light-outline-variant">
+            <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
+              <span id="week-avg-pct" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums">79%</span>
+              <span id="week-avg-meta" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">on intent, across 3 sessions</span>
+            </div>
+            <div id="week-avg-bar-wrap" class="h-sm w-full border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+              <div id="week-avg-aligned" class="h-full bg-light-primary dither-bar-live" style="width: 79%;"></div>
+              <div id="week-avg-drift" class="h-full dither-25 dither-drift" style="width: 21%;"></div>
+            </div>
+          </div>
+
+          <!-- Session Rows List -->
+          <div id="week-rows" class="flex flex-col gap-sm"></div>
+
+          <!-- Show More / Fewer Toggle (when > 10 sessions) -->
+          <div id="week-more-wrap" hidden class="flex items-center justify-between gap-md pt-xs">
+            <span id="week-more-count" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Showing 5 of 12 sessions</span>
+            <button
+              id="week-more-btn"
+              type="button"
+              aria-expanded="false"
+              class="min-h-[36px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span data-design-text-token="label-sm">Show all 12</span>
+            </button>
+          </div>
+
+          <!-- Empty State: No sessions this week -->
+          <div id="week-empty-state" hidden class="py-md flex flex-col items-start gap-md border-b border-light-outline-variant">
+            <div class="flex items-center gap-sm">
+              <i class="ph ph-calendar-blank text-[20px] text-light-on-surface-variant shrink-0" aria-hidden="true"></i>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+                No sessions this week yet.
+              </p>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Declare an intent in a new tab to start tracking your 7-day alignment.
+            </p>
+            <a
+              href="../new-tab/NewTab.html"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg"
+            >
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Start a session</span>
+            </a>
+          </div>
+
+          <!-- Error State: Could not load, with retry -->
+          <div id="week-error-state" hidden role="alert" class="p-md bg-light-surface border-2 border-signal rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+            <div class="flex items-start gap-sm">
+              <span class="signal-pulse inline-block w-2 h-2 bg-signal mt-sm shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-xs">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+                  Could not load this week's summary
+                </p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                  Local session storage did not respond in time. Your history data is intact.
+                </p>
+              </div>
+            </div>
+            <button
+              id="week-retry-btn"
+              type="button"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              class="shrink-0 w-full sm:w-auto min-h-[44px] px-md inline-flex items-center justify-center gap-xs bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <i class="ph ph-arrow-clockwise text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Retry</span>
+            </button>
+          </div>
+
+          <!-- Required 7-day Note -->
+          <p id="week-note" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            Averages cover sessions ended in the last 7 days. Sessions without a score are left out.
+          </p>
+
+          <!-- State Preview Bar -->
+          <div class="pt-md border-t border-light-outline-variant flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Preview state</span>
+            <div class="flex flex-wrap gap-xs" role="group" aria-label="Preview This week states">
+              <button type="button" data-week-state="default" aria-pressed="true" class="week-state-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">Default (3)</button>
+              <button type="button" data-week-state="empty" aria-pressed="false" class="week-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">Empty</button>
+              <button type="button" data-week-state="unscored" aria-pressed="false" class="week-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">Unscored</button>
+              <button type="button" data-week-state="error" aria-pressed="false" class="week-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">Error + retry</button>
+              <button type="button" data-week-state="long" aria-pressed="false" class="week-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">250-char intent</button>
+              <button type="button" data-week-state="many" aria-pressed="false" class="week-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">&gt;10 sessions (12)</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Selected Session Report (from History) -->
+      <section id="report-section" aria-labelledby="report-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-baseline justify-between gap-sm">
+          <h2 id="report-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+            Session report
+          </h2>
+          <span id="report-week-badge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            7-day avg: 79% across 3 sessions
+          </span>
+        </div>
+
+        <article
+          data-component-id="card-action"
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-lg"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b border-light-outline-variant pb-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
+              <h3 id="report-intent" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface break-words">
+                Draft the Q3 planning doc
+              </h3>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <svg class="w-[56px] h-[56px] -rotate-90 shrink-0" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                <defs>
+                  <pattern id="report-ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                    <rect width="1.5" height="1.5" fill="currentColor" opacity="0.25"/>
+                    <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.25"/>
+                  </pattern>
+                </defs>
+                <circle cx="28" cy="28" r="23" stroke="url(#report-ring-dither)" stroke-width="6"/>
+                <circle id="report-arc" cx="28" cy="28" r="23" stroke="currentColor" stroke-width="4" stroke-dasharray="144.5" stroke-dashoffset="52"/>
+              </svg>
+              <div class="flex flex-col sm:items-end shrink-0">
+                <span id="report-score" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums">64%</span>
+                <span id="report-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">37 of 58 min on-intent</span>
+              </div>
+            </div>
+          </div>
+
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-md">
+            <div class="flex flex-col gap-xs">
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Duration</dt>
+              <dd id="report-duration" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">62 min</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Interventions</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About interventions">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel tip-right">Number of drift locks or check-ins triggered when a tab went off-intent.</span>
+                </span>
+              </dt>
+              <dd id="report-interventions" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">3</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Overrides</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About overrides">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Number of times you granted a 5-minute grace pass or allowed a site.</span>
+                </span>
+              </dt>
+              <dd id="report-overrides" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">1</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Budget</dt>
+              <dd id="report-budget" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface underline decoration-signal decoration-2 underline-offset-4 tabular-nums">+12 min over</dd>
+            </div>
+          </dl>
+
+          <!-- 30-Cell Focus Density Grid -->
+          <div class="border-t border-light-outline-variant pt-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <div class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus density · 30m window</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Minute-by-minute breakdown of aligned work (solid) versus off-intent drift (dithered).</span>
+                </span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Aligned vs Drift</span>
+            </div>
+            <div id="report-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+          </div>
+
+          <footer class="pt-md border-t border-light-outline-variant flex items-center justify-end gap-md">
+            <a
+              href="../new-tab/NewTab.html"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg"
+            >
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Start new session</span>
+            </a>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Unified Session History -->
+      <section aria-labelledby="history-heading" class="flex flex-col gap-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <h2 id="history-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+            Recent sessions
+          </h2>
+          <div id="history-filters" class="flex items-center gap-xs" role="group" aria-label="Filter sessions by date">
+            <button type="button" data-filter="all" aria-pressed="true" class="history-filter-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm">All</span>
+            </button>
+            <button type="button" data-filter="today" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span data-design-text-token="label-sm">Today</span>
+            </button>
+            <button type="button" data-filter="7d" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span data-design-text-token="label-sm">7 days</span>
+            </button>
+          </div>
+        </div>
+
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center">
+          <i aria-hidden="true" class="ph ph-magnifying-glass text-[18px] text-light-on-surface-variant absolute left-md pointer-events-none"></i>
+          <input
+            id="history-search"
+            type="search"
+            placeholder="Search past intents..."
+            class="min-h-[44px] w-full pl-[40px] pr-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-outline focus:border-light-outline"
+          >
+        </label>
+
+        <div id="history-list" class="flex flex-col gap-sm">
+          <button
+            type="button"
+            data-range="today"
+            data-intent="Fix the sign-up form validation"
+            data-score="91"
+            data-sub="27 of 30 min on-intent"
+            data-duration="30 min"
+            data-interventions="0"
+            data-overrides="0"
+            data-budget="Under budget"
+            class="history-card preset-btn card-interactive spring-enter w-full text-left bg-light-surface border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline hover:bg-light-surface-container-low"
+            style="--stagger: 1;"
+          >
+            <div class="flex flex-col gap-xs min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Fix the sign-up form validation</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Dec 28, 2026 · 30 min · 0 drifts · Under budget</p>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <div class="w-[48px] h-sm border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+                <div class="h-full bg-light-primary dither-bar-live" style="width: 91%;"></div>
+                <div class="h-full dither-25 dither-drift" style="width: 9%;"></div>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">91%</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-range="7d"
+            data-intent="Outline the onboarding guide"
+            data-score="82"
+            data-sub="39 of 48 min on-intent"
+            data-duration="48 min"
+            data-interventions="2"
+            data-overrides="0"
+            data-budget="+3 min over"
+            class="history-card preset-btn card-interactive spring-enter w-full text-left bg-light-surface border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline hover:bg-light-surface-container-low"
+            style="--stagger: 2;"
+          >
+            <div class="flex flex-col gap-xs min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Outline the onboarding guide</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Dec 26, 2026 · 48 min · 2 drifts · +3 min over</p>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <div class="w-[48px] h-sm border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+                <div class="h-full bg-light-primary dither-bar-live" style="width: 82%;"></div>
+                <div class="h-full dither-25 dither-drift" style="width: 18%;"></div>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">82%</span>
+            </div>
+          </button>
+
+          <div id="history-empty" hidden class="border border-light-outline-variant rounded-sm p-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">No matching sessions</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Try clearing your search or switching date filters.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const LONG_INTENT_250 =
+        'Audit the Q3 authentication middleware migration across all edge workers, verify session token rotation under load, document breaking API changes for partner teams, and ship the backwards-compatible fallback header before the Friday release freeze window.';
+
+      const DATASETS = {
+        default: {
+          avg: '79%',
+          meta: 'on intent, across 3 sessions',
+          avgNum: 79,
+          rows: [
+            { intent: 'Draft the Q3 planning doc', score: 64, sub: '37 of 58 min on-intent', duration: '62 min', interventions: 3, overrides: 1, budget: '+12 min over' },
+            { intent: 'Fix the sign-up form validation', score: 91, sub: '27 of 30 min on-intent', duration: '30 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Outline the onboarding guide', score: 82, sub: '39 of 48 min on-intent', duration: '48 min', interventions: 2, overrides: 0, budget: '+3 min over' }
+          ]
+        },
+        empty: {
+          avg: null,
+          meta: '',
+          avgNum: 0,
+          rows: []
+        },
+        unscored: {
+          avg: '—',
+          meta: '3 sessions this week, none with a score yet',
+          avgNum: 0,
+          rows: [
+            { intent: 'Draft the Q3 planning doc', score: null, sub: 'Unscored · AI engine off', duration: '18 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Fix the sign-up form validation', score: null, sub: 'Unscored · Session ended early', duration: '4 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Outline the onboarding guide', score: null, sub: 'Unscored · Local model offline', duration: '12 min', interventions: 0, overrides: 0, budget: 'Under budget' }
+          ]
+        },
+        error: {
+          error: true,
+          rows: []
+        },
+        long: {
+          avg: '78%',
+          meta: 'on intent, across 3 sessions',
+          avgNum: 78,
+          rows: [
+            { intent: LONG_INTENT_250, score: 74, sub: '44 of 60 min on-intent', duration: '60 min', interventions: 2, overrides: 0, budget: 'On budget' },
+            { intent: 'Fix the sign-up form validation', score: 91, sub: '27 of 30 min on-intent', duration: '30 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Outline the onboarding guide', score: 69, sub: '33 of 48 min on-intent', duration: '48 min', interventions: 3, overrides: 1, budget: '+6 min over' }
+          ]
+        },
+        many: {
+          avg: '81%',
+          meta: 'on intent, across 12 sessions',
+          avgNum: 81,
+          rows: [
+            { intent: 'Draft the Q3 planning doc', score: 64, sub: '37 of 58 min on-intent', duration: '62 min', interventions: 3, overrides: 1, budget: '+12 min over' },
+            { intent: 'Fix the sign-up form validation', score: 91, sub: '27 of 30 min on-intent', duration: '30 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Outline the onboarding guide', score: 82, sub: '39 of 48 min on-intent', duration: '48 min', interventions: 2, overrides: 0, budget: '+3 min over' },
+            { intent: 'Review pull requests for billing', score: 88, sub: '35 of 40 min on-intent', duration: '40 min', interventions: 1, overrides: 0, budget: 'Under budget' },
+            { intent: 'Write unit tests for token parser', score: 95, sub: '42 of 44 min on-intent', duration: '44 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Debug Safari extension popup sizing', score: 73, sub: '22 of 30 min on-intent', duration: '30 min', interventions: 2, overrides: 1, budget: 'On budget' },
+            { intent: 'Prepare sprint demo slides', score: 79, sub: '28 of 35 min on-intent', duration: '35 min', interventions: 1, overrides: 0, budget: 'Under budget' },
+            { intent: 'Refactor storage sync adapter', score: 86, sub: '43 of 50 min on-intent', duration: '50 min', interventions: 1, overrides: 0, budget: 'On budget' },
+            { intent: 'Triage user-reported contrast bugs', score: 92, sub: '23 of 25 min on-intent', duration: '25 min', interventions: 0, overrides: 0, budget: 'Under budget' },
+            { intent: 'Update release checklist notes', score: 77, sub: '15 of 20 min on-intent', duration: '20 min', interventions: 1, overrides: 0, budget: 'Under budget' },
+            { intent: 'Profile background worker memory', score: 84, sub: '38 of 45 min on-intent', duration: '45 min', interventions: 1, overrides: 0, budget: 'On budget' },
+            { intent: 'Clean up deprecated CSS tokens', score: 61, sub: '18 of 30 min on-intent', duration: '30 min', interventions: 3, overrides: 1, budget: '+5 min over' }
+          ]
+        }
+      };
+
+      const summaryHead = document.getElementById('week-summary-head');
+      const avgPctEl = document.getElementById('week-avg-pct');
+      const avgMetaEl = document.getElementById('week-avg-meta');
+      const avgBarWrap = document.getElementById('week-avg-bar-wrap');
+      const avgAlignedEl = document.getElementById('week-avg-aligned');
+      const avgDriftEl = document.getElementById('week-avg-drift');
+      const rowsEl = document.getElementById('week-rows');
+      const moreWrap = document.getElementById('week-more-wrap');
+      const moreCount = document.getElementById('week-more-count');
+      const moreBtn = document.getElementById('week-more-btn');
+      const emptyStateEl = document.getElementById('week-empty-state');
+      const errorStateEl = document.getElementById('week-error-state');
+      const retryBtn = document.getElementById('week-retry-btn');
+      const weekReportBadge = document.getElementById('report-week-badge');
+      const stateBtns = document.querySelectorAll('.week-state-btn');
+
+      let currentState = 'default';
+      let showAllRows = false;
+      let selectedRowIndex = 0;
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      const densityEl = document.getElementById('report-density');
+      function renderDensity(score) {
+        const safeScore = typeof score === 'number' ? score : 0;
+        const aligned = Math.round((safeScore / 100) * 30);
+        const cells = [];
+        for (let i = 0; i < 30; i++) {
+          const cls = i < aligned ? 'bg-light-primary' : i < aligned + 3 && safeScore > 0 ? 'bg-signal' : 'bg-light-surface-container border border-light-outline-variant';
+          cells.push('<span class="h-[8px] ' + cls + '"></span>');
+        }
+        densityEl.innerHTML = cells.join('');
+      }
+
+      function loadReportFromItem(item) {
+        const score = typeof item.score === 'number' ? item.score : null;
+        document.getElementById('report-intent').textContent = item.intent;
+        document.getElementById('report-score').textContent = score !== null ? score + '%' : '—';
+        document.getElementById('report-sub').textContent = item.sub;
+        document.getElementById('report-duration').textContent = item.duration;
+        document.getElementById('report-interventions').textContent = String(item.interventions);
+        document.getElementById('report-overrides').textContent = String(item.overrides);
+        document.getElementById('report-budget').textContent = item.budget;
+        const offset = score !== null ? (144.5 * (1 - score / 100)).toFixed(1) : '144.5';
+        document.getElementById('report-arc').setAttribute('stroke-dashoffset', offset);
+        renderDensity(score);
+      }
+
+      function renderWeek(stateKey) {
+        currentState = stateKey;
+        const data = DATASETS[stateKey] || DATASETS.default;
+
+        stateBtns.forEach((btn) => {
+          const active = btn.dataset.weekState === stateKey;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.classList.toggle('bg-light-primary', active);
+          btn.classList.toggle('text-light-on-primary', active);
+          btn.classList.toggle('border-light-outline', active);
+          btn.classList.toggle('bg-light-surface', !active);
+          btn.classList.toggle('text-light-on-surface-variant', !active);
+          btn.classList.toggle('border-light-outline-variant', !active);
+        });
+
+        errorStateEl.hidden = !data.error;
+        emptyStateEl.hidden = stateKey !== 'empty';
+
+        if (data.error || stateKey === 'empty') {
+          summaryHead.hidden = true;
+          rowsEl.hidden = true;
+          moreWrap.hidden = true;
+          weekReportBadge.textContent = stateKey === 'empty' ? '7-day avg: — (0 sessions)' : '7-day avg: unavailable';
+          return;
+        }
+
+        summaryHead.hidden = false;
+        rowsEl.hidden = false;
+        avgPctEl.textContent = data.avg;
+        avgMetaEl.textContent = data.meta;
+
+        if (stateKey === 'unscored') {
+          avgBarWrap.hidden = true;
+          weekReportBadge.textContent = '7-day avg: unscored (3 sessions)';
+        } else {
+          avgBarWrap.hidden = false;
+          avgAlignedEl.style.width = data.avgNum + '%';
+          avgDriftEl.style.width = (100 - data.avgNum) + '%';
+          weekReportBadge.textContent = '7-day avg: ' + data.avg + ' across ' + data.rows.length + ' sessions';
+        }
+
+        const total = data.rows.length;
+        const limit = total > 10 && !showAllRows ? 5 : total;
+        const visibleRows = data.rows.slice(0, limit);
+
+        rowsEl.innerHTML = visibleRows.map((row, idx) => {
+          const isSelected = idx === selectedRowIndex;
+          const borderCls = isSelected ? 'border-light-outline bg-light-surface-container-low' : 'border-light-outline-variant bg-light-surface';
+          const rightSide = row.score !== null
+            ? '<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums shrink-0">' + row.score + '%</span>'
+            : '<span data-design-text-token="label-sm" class="px-sm py-xs bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm shrink-0">Unscored</span>';
+          const barHtml = row.score !== null
+            ? '<div class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden flex" aria-hidden="true">' +
+                '<div class="h-full bg-light-primary dither-bar-live" style="width:' + row.score + '%;"></div>' +
+                '<div class="h-full dither-25 dither-drift" style="width:' + (100 - row.score) + '%;"></div>' +
+              '</div>'
+            : '';
+
+          return (
+            '<button type="button" data-row-idx="' + idx + '" class="week-row-btn card-interactive w-full text-left border ' + borderCls + ' rounded-sm p-md flex flex-col gap-sm hover:border-light-outline hover:bg-light-surface-container-low transition-colors duration-state-change">' +
+              '<div class="flex items-start justify-between gap-md">' +
+                '<span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface min-w-0 break-words">' + escapeHtml(row.intent) + '</span>' +
+                rightSide +
+              '</div>' +
+              barHtml +
+            '</button>'
+          );
+        }).join('');
+
+        if (total > 10) {
+          moreWrap.hidden = false;
+          moreCount.textContent = showAllRows ? 'Showing all ' + total + ' sessions' : 'Showing 5 of ' + total + ' sessions';
+          moreBtn.setAttribute('aria-expanded', showAllRows ? 'true' : 'false');
+          moreBtn.querySelector('span').textContent = showAllRows ? 'Show fewer' : 'Show all ' + total;
+        } else {
+          moreWrap.hidden = true;
+        }
+
+        rowsEl.querySelectorAll('.week-row-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedRowIndex = parseInt(btn.dataset.rowIdx, 10) || 0;
+            const item = data.rows[selectedRowIndex];
+            if (item) {
+              loadReportFromItem(item);
+              renderWeek(currentState);
+              document.getElementById('report-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          });
+        });
+      }
+
+      stateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedRowIndex = 0;
+          showAllRows = false;
+          renderWeek(btn.dataset.weekState);
+          const data = DATASETS[btn.dataset.weekState];
+          if (data && data.rows && data.rows[0]) loadReportFromItem(data.rows[0]);
+        });
+      });
+
+      moreBtn.addEventListener('click', () => {
+        showAllRows = !showAllRows;
+        renderWeek(currentState);
+      });
+
+      retryBtn.addEventListener('click', () => {
+        selectedRowIndex = 0;
+        renderWeek('default');
+        loadReportFromItem(DATASETS.default.rows[0]);
+      });
+
+      // Initialize This week + Session report
+      renderWeek('default');
+      loadReportFromItem(DATASETS.default.rows[0]);
+
+      // History search & filter
+      const filterBtns = document.querySelectorAll('.history-filter-btn');
+      const cards = document.querySelectorAll('.history-card');
+      const emptyEl = document.getElementById('history-empty');
+      const searchInput = document.getElementById('history-search');
+      let activeFilter = 'all';
+
+      function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visible = 0;
+        cards.forEach((card) => {
+          const range = card.getAttribute('data-range');
+          const text = card.textContent.toLowerCase();
+          const matchRange = activeFilter === 'all' || (activeFilter === '7d' && (range === 'today' || range === '7d')) || range === activeFilter;
+          const matchQuery = !q || text.includes(q);
+          const show = matchRange && matchQuery;
+          card.style.display = show ? 'flex' : 'none';
+          if (show) visible++;
+        });
+        emptyEl.hidden = visible > 0;
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-filter') || 'all';
+          filterBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('bg-light-primary', active);
+            b.classList.toggle('text-light-on-primary', active);
+            b.classList.toggle('border-light-outline', active);
+            b.classList.toggle('bg-light-surface', !active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+            b.classList.toggle('border-light-outline-variant', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => {
+          loadReportFromItem({
+            intent: card.dataset.intent,
+            score: parseInt(card.dataset.score, 10) || 64,
+            sub: card.dataset.sub,
+            duration: card.dataset.duration,
+            interventions: card.dataset.interventions,
+            overrides: card.dataset.overrides,
+            budget: card.dataset.budget
+          });
+          document.getElementById('report-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      // Workspace Theme toggle (light / workspace-dark)
+      const themeToggle = document.getElementById('workspace-theme-toggle');
+      const themeIcon = document.getElementById('workspace-theme-icon');
+      function syncThemeBtn() {
+        const dark = localStorage.getItem('intentlock_workspace_dark') === 'true';
+        themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        themeToggle.querySelector('span').textContent = dark ? 'Theme: Dark' : 'Theme: Light';
+        if (themeIcon) themeIcon.className = dark ? 'ph ph-sun text-[14px]' : 'ph ph-moon text-[14px]';
+        themeToggle.classList.toggle('bg-light-primary', dark);
+        themeToggle.classList.toggle('text-light-on-primary', dark);
+        themeToggle.classList.toggle('bg-light-surface', !dark);
+        themeToggle.classList.toggle('text-light-on-surface', !dark);
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', () => {
+        const next = localStorage.getItem('intentlock_workspace_dark') !== 'true';
+        window.dispatchEvent(new CustomEvent('intentlock:theme-toggle', { detail: { dark: next } }));
+        syncThemeBtn();
+      });
+    })();
+  </script>
+</body>
+</html>

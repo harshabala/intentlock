@@ -140,7 +140,7 @@ export function installDrift(s) {
         void s.recordCheck({ session, check, startedAt: now, recheck: dwellCheck, entries }, epoch);
       }
       if (decision.outcome === 'lock') {
-        s.triggerIntervention(decision.reasonLabel || 'Your recent browsing no longer matches your declared intent.', tabId, { decision, check });
+        void s.lockOrWarn(decision.reasonLabel || 'Your recent browsing no longer matches your declared intent.', tabId, { decision, check });
         return;
       }
       if (decision.outcome === 'checkin') {

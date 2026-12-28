@@ -9,10 +9,12 @@ import {
 import {
   activeElapsedMs,
   budgetEndsAt,
+  clockStoppedAt,
   createSessionMetrics,
   ensureMetrics,
   isSessionPaused,
   sessionPausedMs,
+  settleLockHold,
 } from '../session-metrics.js';
 import { assertStorageCommit, getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
 import { BUDGET_REASON, INTERVENTION_STATE_KEY, OVERRIDE_COOLDOWN_MS } from './constants.js';
@@ -51,7 +53,8 @@ export function installSession(s) {
 
     session.isActive = false;
     session.endTime = Date.now();
-    // A pause that was still open ends with the session.
+    // A pause or a lock that was still open ends with the session.
+    settleLockHold(session, session.endTime);
     if (Number.isFinite(session.pausedAt)) {
       session.pausedMs = sessionPausedMs(session) + Math.max(0, session.endTime - session.pausedAt);
       session.pausedAt = null;
@@ -105,7 +108,7 @@ export function installSession(s) {
   // in-memory timers, carry the deadline across service-worker restarts.
   s.scheduleBudgetAlarm = function scheduleBudgetAlarm(session) {
     chrome.alarms.clear(s.timeBudgetAlarmName);
-    if (!session?.isActive || isSessionPaused(session)) return false;
+    if (!session?.isActive || clockStoppedAt(session) !== null) return false;
     const endsAt = budgetEndsAt(session);
     if (endsAt === null) return false;
     if (endsAt <= Date.now()) return true;
@@ -157,6 +160,7 @@ export function installSession(s) {
       const paused = isSessionPaused(session);
       if (message.paused === paused) return session; // Repeated clicks are harmless.
       if (message.paused) {
+        settleLockHold(session, now);
         session.pausedAt = now;
         session.pausedMs = sessionPausedMs(session);
       } else {
@@ -169,7 +173,10 @@ export function installSession(s) {
       if (s.scheduleBudgetAlarm(session)) s.triggerIntervention(BUDGET_REASON);
       traceSession(message.paused ? 'pause' : 'resume', message.paused ? 'Session paused.' : 'Session resumed.');
       return session;
-    }, epoch);
+    }, epoch).then((session) => {
+      void s.syncLockClock();
+      return session;
+    });
   };
 
   // Works while paused too: a paused timer has no alarm, and resuming schedules it from the new budget.

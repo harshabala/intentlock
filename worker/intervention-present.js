@@ -99,7 +99,13 @@ export function installInterventionPresent(s) {
     });
   }
 
-  s.triggerIntervention = function triggerIntervention(reason, tabId = null, { decision = null, check = null, test = false } = {}) {
+  s.triggerIntervention = async function triggerIntervention(...args) {
+    const state = await placeLock(...args);
+    if (state) void s.syncLockClock();
+    return state;
+  };
+
+  function placeLock(reason, tabId = null, { decision = null, check = null, test = false } = {}) {
     return s.enqueueSessionMutation(async () => {
       const result = await s.storageGet(['activeSession', INTERVENTION_STATE_KEY, 'trackingEnabled']);
       if (result.trackingEnabled === false) return null;
@@ -166,7 +172,7 @@ export function installInterventionPresent(s) {
 
       return presentIntervention(state, session, states, key);
     });
-  };
+  }
 
   s.traceGrace = function traceGrace(action, host) {
     const minutes = OVERRIDE_COOLDOWN_MS / 60000;

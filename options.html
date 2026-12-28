@@ -17,7 +17,7 @@
       <header class="flex flex-col gap-xs">
         <h1 class="font-headline text-headline-lg text-light-on-surface">Settings</h1>
         <p class="font-body text-body-md text-light-on-surface-variant">
-          Policy, local model, visual comfort, and device data.
+          Policy, AI engine, visual comfort, and device data.
         </p>
       </header>
 
@@ -87,137 +87,237 @@
           class="w-full p-lg flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
         >
           <div class="flex items-center gap-sm min-w-0">
-            <i class="ph ph-cpu text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <i id="ai-header-icon" class="ph ph-cloud text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
             <div class="flex flex-col gap-xs min-w-0">
-              <h2 id="ai-title" class="font-headline text-headline-md text-light-on-surface">AI engine</h2>
-              <span id="ai-summary-label" class="font-label text-label-sm text-light-on-surface-variant break-words">Checking engine</span>
+              <h2 id="ai-title" class="font-headline text-headline-md text-light-on-surface truncate">AI engine</h2>
+              <span id="ai-summary-label" class="font-label text-label-sm text-light-on-surface-variant [overflow-wrap:anywhere]">Checking engine</span>
             </div>
           </div>
           <div class="flex items-center gap-sm shrink-0">
-            <span id="ai-badge" class="inline-flex items-center justify-center gap-xs min-w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">
-              <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
-              <span id="ai-badge-text">Configure</span>
+            <span class="inline-flex items-center justify-center gap-xs w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">
+              <span id="ai-header-dot" class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+              <span>Configure</span>
             </span>
-            <i class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
+            <i id="ai-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
           </div>
         </button>
 
         <div id="ai-submenu" hidden class="px-lg pb-lg pt-md border-t border-light-outline-variant flex flex-col gap-md">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-            <div class="flex flex-col gap-xs relative" id="runtime-dropdown">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
               <div class="inline-flex items-center gap-xs">
-                <span id="runtime-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Runtime</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Engine</span>
                 <span class="info-tip-wrap">
-                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About this runtime">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About AI engines">
                     <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
                   </button>
-                  <span id="runtime-tip" role="tooltip" class="info-tip-panel"></span>
+                  <span role="tooltip" class="info-tip-panel">Only one engine is active at a time. Built-in rules run deterministically without any model.</span>
                 </span>
               </div>
-              <button
-                id="runtime-trigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-controls="runtime-menu"
-                aria-labelledby="runtime-label runtime-value"
-                aria-expanded="false"
-                class="seg-btn min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md flex items-center justify-between gap-sm focus:outline-none focus:ring-2 focus:ring-light-outline"
-              >
-                <span id="runtime-value" class="truncate">Rules only (AI off)</span>
-                <i class="ph ph-caret-down text-[16px] shrink-0" aria-hidden="true"></i>
+              <span id="engine-mode-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase"></span>
+            </div>
+            <div id="engine-choice" role="group" aria-label="Engine" class="seg-group grid grid-cols-1 sm:grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" data-value="rules" aria-pressed="false" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span>Built-in rules</span>
               </button>
-              <ul
-                id="runtime-menu"
-                role="listbox"
-                tabindex="-1"
-                aria-labelledby="runtime-label"
-                hidden
-                class="absolute left-0 right-0 top-[68px] z-30 bg-light-surface border border-light-outline rounded-sm divide-y divide-light-outline-variant focus:outline-none"
-              ></ul>
-              <input id="provider-select" type="hidden">
+              <button type="button" data-value="local" aria-pressed="false" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span>Local AI</span>
+              </button>
+              <button type="button" data-value="cloud" aria-pressed="false" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span>Cloud AI</span>
+              </button>
             </div>
-
-            <label id="model-group" class="flex flex-col gap-xs">
-              <span class="inline-flex items-center min-h-[20px] font-label text-label-sm text-light-on-surface-variant uppercase">Model</span>
-              <input
-                id="model-input"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
-              >
-            </label>
           </div>
-
-          <p id="provider-description" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
-
-          <div id="custom-provider-fields" hidden class="grid grid-cols-1 sm:grid-cols-3 gap-md">
-            <label class="flex flex-col gap-xs">
-              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider name</span>
-              <input id="custom-label" type="text" autocomplete="off" placeholder="My API provider" class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline">
-            </label>
-            <label class="flex flex-col gap-xs">
-              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">API format</span>
-              <select id="api-style-select" class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline">
-                <option value="openai">OpenAI-compatible (chat/completions)</option>
-                <option value="gemini">Google Gemini (generateContent)</option>
-                <option value="ollama">Ollama (local /api/chat)</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-xs">
-              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Authentication</span>
-              <select id="auth-type-select" class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline">
-                <option value="bearer">Bearer token</option>
-                <option value="header">API key header (x-api-key)</option>
-                <option value="query">Query parameter (?key=)</option>
-                <option value="none">None</option>
-              </select>
-            </label>
-          </div>
-
-          <div id="api-key-group" hidden class="flex flex-col gap-xs">
-            <label for="api-key" class="font-label text-label-sm text-light-on-surface-variant uppercase">API key</label>
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-sm">
-              <input id="api-key" type="password" autocomplete="off" aria-describedby="api-key-hint" class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline">
-              <button id="remove-key-btn" type="button" hidden data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap hover:bg-light-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed">Remove key</button>
+          <div id="rules-only-panel" hidden class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <i class="ph ph-shield-check text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+              <span class="font-title text-title-md text-light-on-surface">Built-in rules active (AI off)</span>
             </div>
-            <p id="api-key-hint" class="font-label text-label-sm text-light-on-surface-variant"></p>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Site policies and domain keyword matching guard every session locally. No model or API key is required.
+            </p>
           </div>
-
-          <div id="provider-advanced-disclosure" hidden class="flex flex-col gap-sm">
-            <button id="provider-advanced-toggle" type="button" aria-expanded="false" aria-controls="provider-model-fields" class="seg-btn self-start min-h-[44px] inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
-              <span>Advanced</span>
-              <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
-            </button>
-            <div id="provider-model-fields" hidden>
-              <div class="flex flex-col gap-xs">
-                <label for="base-url-input" class="font-label text-label-sm text-light-on-surface-variant uppercase">API endpoint</label>
-                <input id="base-url-input" type="url" autocomplete="off" spellcheck="false" aria-describedby="base-url-hint" class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline">
-                <p id="base-url-hint" class="font-label text-label-sm text-light-on-surface-variant"></p>
+          <div id="ai-config-body" class="flex flex-col gap-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs relative" id="runtime-dropdown">
+                <div class="inline-flex items-center gap-xs">
+                  <span id="runtime-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider</span>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About providers">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Choose a Cloud provider (OpenAI, Google Gemini, xAI Grok), Local runtime (Ollama, LM Studio), or Custom provider.</span>
+                  </span>
+                </div>
+                <button
+                  id="runtime-trigger"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-controls="runtime-menu"
+                  aria-labelledby="runtime-label runtime-value"
+                  aria-expanded="false"
+                  class="seg-btn min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md flex items-center justify-between gap-sm focus:outline-none focus:ring-2 focus:ring-light-outline"
+                >
+                  <span id="runtime-value" class="truncate"></span>
+                  <i class="ph ph-caret-down text-[16px] shrink-0" aria-hidden="true"></i>
+                </button>
+                <ul
+                  id="runtime-menu"
+                  role="listbox"
+                  tabindex="-1"
+                  aria-labelledby="runtime-label"
+                  hidden
+                  class="absolute left-0 right-0 top-full mt-xs z-30 bg-light-surface border border-light-outline rounded-sm divide-y divide-light-outline-variant max-h-[280px] overflow-y-auto focus:outline-none"
+                ></ul>
+                <input id="provider-select" type="hidden">
+              </div>
+              <div id="api-key-group" class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-xs">
+                  <label for="api-key" class="font-label text-label-sm text-light-on-surface-variant uppercase">API key</label>
+                  <span id="key-saved-pill" hidden class="font-label text-label-sm text-light-on-surface uppercase">Saved · Masked</span>
+                </div>
+                <div class="relative flex items-center">
+                  <input
+                    id="api-key"
+                    aria-describedby="api-key-hint"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="sk-..."
+                    class="min-h-[44px] w-full pl-md pr-xl bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                  <i id="api-key-lock-icon" class="ph ph-lock-key text-[16px] text-light-on-surface-variant absolute right-3 pointer-events-none" aria-hidden="true"></i>
+                </div>
               </div>
             </div>
-          </div>
+            <p id="api-key-hint" class="font-label text-label-sm text-light-on-surface-variant -mt-xs">
+              Kept in session memory and cleared when the browser closes.
+            </p>
+            <div id="custom-provider-fields" hidden class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-label text-label-sm text-light-on-surface uppercase">Custom provider configuration</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Custom</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                <label class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider name</span>
+                  <input
+                    id="custom-label"
+                    type="text"
+                    placeholder="My Gateway"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                </label>
 
-          <p id="privacy-note" hidden class="font-label text-label-sm text-light-on-surface-variant">When AI is enabled, your declared intent and minimized origin-only browsing context are sent directly to your chosen provider. Data is not sent through IntentLock servers.</p>
+                <label class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">API format</span>
+                  <select
+                    id="api-style-select"
+                    class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                    <option value="openai">OpenAI-compatible (chat/completions)</option>
+                    <option value="gemini">Google Gemini (generateContent)</option>
+                    <option value="ollama">Ollama (local /api/chat)</option>
+                  </select>
+                </label>
 
-          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between pt-sm border-t border-light-outline-variant gap-md">
-            <span id="provider-status" class="min-w-0 break-words font-label text-label-sm text-light-on-surface-variant">100% on-device</span>
-            <div class="flex flex-wrap items-center gap-sm sm:shrink-0">
-              <button id="test-engine-btn" type="button" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md sm:px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap hover:bg-light-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed">
-                <i class="ph ph-plugs text-[16px]" aria-hidden="true"></i>
-                <span id="test-engine-label">Test connection</span>
-              </button>
-              <button
-                id="save-provider-btn"
-                data-component-type="button"
-                data-component-variant="primary"
-                type="button"
-                class="inline-flex items-center gap-xs min-h-[44px] px-md sm:px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
-                <span id="save-provider-label">Save</span>
-              </button>
+                <label class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Authentication</span>
+                  <select
+                    id="auth-type-select"
+                    class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                    <option value="bearer">Bearer token</option>
+                    <option value="header">API key header (x-api-key)</option>
+                    <option value="query">Query parameter (?key=)</option>
+                    <option value="none">None</option>
+                  </select>
+                </label>
+              </div>
             </div>
+            <div id="provider-advanced-disclosure" class="border border-light-outline-variant rounded-sm flex flex-col">
+              <button
+                id="provider-advanced-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="provider-model-fields"
+                class="w-full px-md py-sm min-h-[44px] flex items-center justify-between gap-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
+              >
+                <span class="font-label text-label-lg text-light-on-surface">Advanced</span>
+                <div class="flex items-center gap-xs">
+                  <span id="advanced-summary" class="font-label text-label-sm text-light-on-surface-variant">Model &amp; endpoint</span>
+                  <i id="advanced-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
+                </div>
+              </button>
+
+              <div id="provider-model-fields" hidden class="px-md pb-md pt-sm border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <label class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Model</span>
+                  <input
+                    id="model-input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">API endpoint</span>
+                  <input
+                    id="base-url-input"
+                    type="url"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-describedby="base-url-hint"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                  <span id="base-url-hint" class="font-label text-label-sm text-light-on-surface-variant"></span>
+                </label>
+              </div>
+            </div>
+            <p id="privacy-note" class="font-body text-body-md text-light-on-surface-variant">
+              Your intent and the site's address (never the full page address or contents) are sent directly to your chosen provider.
+            </p>
+          </div>
+          <div id="ai-status-box" class="p-sm px-md border border-light-outline-variant bg-light-surface-container-low rounded-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-light-on-surface-variant shrink-0" aria-hidden="true"></span>
+              <span id="provider-status" class="font-label text-label-sm text-light-on-surface min-w-0 [overflow-wrap:anywhere]"></span>
+            </div>
+            <span id="ai-status-meta" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap shrink-0"></span>
+          </div>
+          <div id="ai-actions-row" class="pt-sm border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-sm">
+            <button
+              id="save-provider-btn"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+              <span>Save</span>
+            </button>
+            <button
+              id="test-engine-btn"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap hover:bg-light-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i class="ph ph-plugs-connected text-[16px]" aria-hidden="true"></i>
+              <span>Test connection</span>
+            </button>
+            <button
+              id="remove-key-btn"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-lg whitespace-nowrap hover:border-light-outline hover:bg-light-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i class="ph ph-key text-[16px]" aria-hidden="true"></i>
+              <span>Remove key</span>
+            </button>
           </div>
         </div>
       </section>
@@ -318,7 +418,7 @@
             id="workspace-theme-toggle"
             type="button"
             aria-label="Workspace theme: Light. Change theme"
-            class="shrink-0 min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change"
+            class="shrink-0 w-[136px] min-h-[44px] inline-flex items-center justify-center px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
           >
             <span id="workspace-theme-label">Theme: Light</span>
           </button>
@@ -343,7 +443,7 @@
             </div>
           </div>
           <div class="flex items-center gap-sm shrink-0">
-            <span class="px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">Edit rules</span>
+            <span class="inline-flex items-center justify-center w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">Edit rules</span>
             <i class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
           </div>
         </button>
@@ -403,19 +503,19 @@
 
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
           <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
-            <dt class="font-body text-body-sm text-light-on-surface">Start / submit intent</dt>
+            <dt class="font-label text-label-sm text-light-on-surface">Start / submit intent</dt>
             <dd class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Enter</dd>
           </div>
           <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
-            <dt class="font-body text-body-sm text-light-on-surface">Pause / resume session</dt>
+            <dt class="font-label text-label-sm text-light-on-surface">Pause / resume session</dt>
             <dd class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Space</dd>
           </div>
           <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
-            <dt class="font-body text-body-sm text-light-on-surface">Check-in HUD quick actions</dt>
+            <dt class="font-label text-label-sm text-light-on-surface">Check-in HUD quick actions</dt>
             <dd class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">1 / 2 / 3</dd>
           </div>
           <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
-            <dt class="font-body text-body-sm text-light-on-surface">Close dialog / cancel</dt>
+            <dt class="font-label text-label-sm text-light-on-surface">Close dialog / cancel</dt>
             <dd class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Esc</dd>
           </div>
         </dl>
