@@ -20,10 +20,10 @@ export function installLockWarning(s) {
       if (s.stateForTab(s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]), tabId, session.id)) return false;
 
       const tab = await s.getTab(tabId);
-      const host = s.extractDomain(tab?.url);
-      if (!host) return false;
+      const host = s.tabHost(tab);
       // The tab moved on while the check ran; its new page gets its own check.
       if (check?.host && check.host !== host) return true;
+      if (!host) return false;
 
       const now = Date.now();
       const warnings = { ...session.lockWarnings };

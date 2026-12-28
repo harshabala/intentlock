@@ -100,6 +100,8 @@ export function installDomain(s) {
   s.siteCategoryLabel = siteCategoryLabel;
   s.cleanHost = cleanHost;
   s.extractDomain = extractDomain;
+  // While a tab changes page, `url` is still the page it is leaving. Judge it by where it is going.
+  s.tabHost = (tab) => extractDomain(tab?.pendingUrl || tab?.url) || null;
   s.isTrackableUrl = isTrackableUrl;
   s.isDomainOnCooldown = isDomainOnCooldown;
   s.pruneExpiredCooldowns = pruneExpiredCooldowns;

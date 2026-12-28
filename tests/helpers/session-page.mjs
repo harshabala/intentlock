@@ -1,3 +1,4 @@
+import { webcrypto as crypto } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createPageDocument } from './page-dom.mjs';

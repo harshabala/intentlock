@@ -15,6 +15,7 @@
 - "Default work mode" in Settings applies when an intent is unclear.
 - Balanced warns for 30 seconds before a drift lock. Answering, or leaving the site, cancels it; reloading does not restart it. Sites you block still lock at once, and so does Strict.
 - The time budget waits while a lock is on the tab in front of you.
+- Leaving a page, or choosing "Return to session" on a lock, no longer brings the lock back when the page change is slow.
 - "Built-in rules" turns AI off without deleting the provider settings.
 - Sites you block no longer offer an override on the lock: return to the session or edit the policy.
 - Diagnostics shows each decision with its real score and time. Only site names are stored, never page addresses or titles.
