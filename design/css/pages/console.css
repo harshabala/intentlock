@@ -194,7 +194,6 @@ html.workspace-dark .console-page .bg-light-surface\/95 { background-color: rgba
 html.workspace-dark .console-page .bg-light-surface-container-low\/80 { background-color: rgba(18, 18, 18, 0.8) !important; }
 html.workspace-dark .console-page .text-light-outline-variant { color: #333333 !important; }
 html.workspace-dark .console-page #fui-cmd-input { border-color: #FFFFFF !important; --tw-ring-color: #FFFFFF; }
-html.workspace-dark .console-page #fui-cmd-input::placeholder { color: #A3A3A3; }
 html.workspace-dark .console-page #fui-heatmap .border-signal { border-color: #FF2A00 !important; }
 /* On black, Signal Vermilion passes contrast as text, so the light theme's stand-in dots go. */
 html.workspace-dark .console-page .fui-light-dot { display: none; }

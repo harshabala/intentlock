@@ -1,7 +1,7 @@
 # Brand — IntentLock
 
 > **Product:** IntentLock — Private intentional browsing enforcer for Chrome.  
-> **Core System:** Described in `DESIGN.md` and built from `tokens.css` and `design/icons/`.
+> **Core System:** IntentLock 2.0, described in `DESIGN.md` and `design/stitch/DESIGN.md`.
 
 ---
 
@@ -15,15 +15,14 @@
 
 ## 2. Visual DNA
 
-- **Aesthetic:** Swiss Modernism / Visualized Value Monochrome.
-- **Canvas:** Light or near-black, following the system. Absolute black is the lock only.
-- **Typography:**
-  - **Structure & Telemetry:** IBM Plex Mono.
-  - **Intent & Humanity:** Source Serif 4; the statement itself in its Display italic.
-- **Geometry:** 1px hairlines, 2px corner radius.
-- **Line:** One hairline under the statement. Solid is on intent, hatch is drift, dashed is paused.
+- **Aesthetic:** Swiss-brutalist instrument panel: monochrome, hairlines and ordered dithering.
+- **Canvas:** White paper by default, black as an option. The lock and the check-in are always black.
+- **Colour:** Black, white and greys, plus one accent, Signal Vermilion `#FF2A00`, for live, drift and over-budget states only.
+- **Typography:** IBM Plex Mono for everything, in 400, 500 and 600.
+- **Geometry:** 1px hairlines, 2px corner radius, keycap buttons with a heavier bottom edge.
+- **Orbital core:** The timer. Its arc is the budget used; its rings show the state of the session.
 - **Icons:** Phosphor regular.
-- **Motion:** The statement and line travel between screens; the lock closes like a shutter. Reduced motion turns it all off.
+- **Motion:** Mechanical and short. Reduced motion and photosensitive safe mode turn it off.
 
 ---
 

@@ -15,6 +15,3 @@
   .policy-seg .seg-btn { min-height: 44px; }
 }
 
-/* Workspace dark mode recolours every field, which loses the error border and dims placeholders below AA. */
-html.workspace-dark #settings-view .border-signal { border-color: #FF2A00 !important; }
-html.workspace-dark #settings-view ::placeholder { color: #A3A3A3 !important; }

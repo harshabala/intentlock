@@ -48,7 +48,8 @@ function describeBudget(session, duration) {
 
 function describeSession(session) {
   const timed = Number.isFinite(session.startTime) && Number.isFinite(session.endTime);
-  const duration = timed ? Math.max(0, minutes(session.endTime - session.startTime)) : null;
+  // Entries saved before pauses were recorded have no pausedMs; their duration includes any pause.
+  const duration = timed ? Math.max(0, minutes(session.endTime - session.startTime - (session.pausedMs || 0))) : null;
   const ratio = Number.isFinite(session.onIntentRatio) ? Math.min(1, Math.max(0, session.onIntentRatio)) : null;
   const score = ratio === null ? null : Math.round(ratio * 100);
   let sub = '';
@@ -60,7 +61,8 @@ function describeSession(session) {
     scoreText: score === null ? '—' : `${score}%`,
     sub,
     duration: duration === null ? '—' : `${duration} min`,
-    interventions: session.interventionCount ?? session.driftCount ?? 0,
+    // Running over budget locks too, but it is not a drift.
+    interventions: Math.max(0, (session.interventionCount ?? session.driftCount ?? 0) - (session.budgetLockCount || 0)),
     overrides: session.overrideCount ?? session.overrides?.length ?? 0,
     budget: describeBudget(session, duration),
   };

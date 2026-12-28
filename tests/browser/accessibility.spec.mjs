@@ -81,7 +81,7 @@ function audit(root = document) {
   return problems;
 }
 
-const pages = ['newtab.html', 'options.html', 'popup.html', 'history.html', 'analytics.html', 'diagnostics.html'];
+const pages = ['newtab.html', 'options.html', 'popup.html', 'history.html', 'console.html', 'diagnostics.html'];
 
 for (const colorScheme of ['light', 'dark']) {
   test(`extension pages pass the accessibility audit (${colorScheme})`, async ({ journey }) => {

@@ -1,69 +1,31 @@
 # IntentLock Design System
 
-**Version:** 2.0 · One line (2026-12-25)
-**Source of truth:** `tokens.css` (colour, type, size, motion) and `design/icons/` (Phosphor). `newtab.css` styles the extension pages. `intervention-overlay.js` and `checkin-prompt.js` style the two shadow-root surfaces from the same tokens.
+**Version:** 2.0
+**Source of truth:** [`design/stitch/DESIGN.md`](design/stitch/DESIGN.md), exported from the owner's Stitch project with its screens, `motion.css`, `dither-field.js` and `tailwind.config.js`. Do not edit those files here: change the design in Stitch and export it again.
 
-## 1. The idea
+This file covers how the design becomes the extension.
 
-Your statement is the interface. One hairline runs under it on every screen, and the line says how the session is going.
+## From design to code
 
-| Line | Meaning |
+| Design | In the extension |
 |---|---|
-| Solid | Time on intent, or time remaining |
-| Hatch | Drift, or time over budget |
-| Dashed | Paused |
+| `tailwind.config.js` (colour, type, spacing, motion tokens) | Loaded as it is by `tailwind.config.cjs` |
+| `motion.css` | Compiled as it is into `styles.css` and `overlay-design.js` |
+| `dither-field.js` | `dither-engine.js` (the field) and `ui.js` (tooltips, dialogs, announcer) |
+| Screen markup and classes | `views/*.html`, the page `.html` files, and the two overlay scripts |
+| A screen's own `<style>` | `design/css/pages/*.css`; shared rules in `design/css/shared.css` |
+| Phosphor web font | SVGs in `design/icons/`, turned into CSS masks |
 
-No cards, boxes or badges. Space and hairlines separate things.
+Run `npm run design:build` after changing any of these. `styles.css`, `overlay-design.js` and the templates in `newtab.html` are generated, and a test fails if they are stale.
 
-## 2. Colour
+## Rules
 
-Strictly monochrome. Drift is never a colour; it is the hatch. Absolute black belongs to the lock only, so the lock reads as a different place.
+- IBM Plex Mono only, in 400, 500 and 600. Phosphor regular icons only.
+- Signal Vermilion `#FF2A00` marks live, drift and over-budget states. Nothing else is coloured.
+- Show real values or none. The design's sample numbers never ship.
+- Copy describes what the extension does today.
+- Every animation has a still version for reduced motion and photosensitive safe mode.
 
-Pages follow the system theme unless Settings says otherwise. Tokens are in `tokens.css` under `.page` and `.lock-surface`.
+## Checking against the design
 
-## 3. Type
-
-| Role | Face |
-|---|---|
-| The user's statement | Source Serif 4 Display, italic |
-| Headings and quotes | Source Serif 4 |
-| Controls, numbers, everything else | IBM Plex Mono |
-
-- Two weights only: 400 and 500. `tests/design-system.test.mjs` enforces this.
-- Nothing below 12px. Body is 14px.
-- The statement steps down in size as it gets longer (`statementSize` in `ui.js`).
-- Numbers that change use tabular figures.
-
-## 4. Shape and icons
-
-- 2px corners. 44px minimum touch height.
-- Phosphor regular only. Add the SVG to `design/icons/`, then run `npm run design:build`. Never draw an icon by hand.
-- `icons.css` and `overlay-design.js` are generated. A test fails if they are stale.
-
-## 5. Motion
-
-| Token | Time | Use |
-|---|---|---|
-| `--press` | 120ms | Press, fast exits |
-| `--hover` | 160ms | Hover, fades |
-| `--move` | 220ms | Thumbs, dialogs |
-| `--enter` | 280ms | Arrivals |
-| `--morph` | 420ms | Screen changes and the line |
-
-- Screens change with view transitions. The statement and the line travel; the rest hands over.
-- The lock closes as two shutters that meet at the line.
-- The check-in leaves faster than it arrives.
-- `prefers-reduced-motion` removes all of it.
-
-## 6. Screens
-
-| Screen | What it does |
-|---|---|
-| New tab | Type the intent, drag the line to set minutes, press Enter |
-| Locked in | Statement, line, timer, pause, end |
-| Report | The same statement, its line split into on intent and drift |
-| Lock | Why you are locked, your words, a reason field, three ways out |
-| Check-in | A small non-blocking card with four answers |
-| Popup, History, This week, Settings, Diagnostics | The same line and type, no new patterns |
-
-Earlier explorations are in `docs/design/`.
+`node design/preview/shot.mjs '/newtab.html?fx=active' --ref ActiveSession --out active` renders a page with sample data and writes the design, the app and their differences side by side. The design's own renders are in `design/stitch/ref/`.

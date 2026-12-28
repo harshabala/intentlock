@@ -38,8 +38,9 @@ export async function configure(journey) {
 
 export async function start(page, journey) {
   await page.locator('#intent-input').fill(intent);
+  await page.getByRole('button', { name: 'No limit' }).click();
   await expect(page.locator('#time-budget')).toHaveValue('');
-  await page.getByRole('button', { name: 'Lock in', exact: true }).click();
+  await page.locator('#start-btn').click();
   await expect(page.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
   const state = await journey.storage();
   expect(state.activeSession.timeBudget).toBeNull();

@@ -204,6 +204,8 @@ function installTooltips() {
   const wrapOf = (target) => target?.closest?.('.info-tip-wrap');
   document.addEventListener('mouseover', (e) => { const wrap = wrapOf(e.target); if (wrap) showTip(wrap); });
   document.addEventListener('mouseout', (e) => { const wrap = wrapOf(e.target); if (wrap && !wrap.contains(e.relatedTarget)) hideTip(); });
+  // A re-render can remove the button under the pointer, and then no mouseout ever comes.
+  document.addEventListener('mousemove', () => { if (tipButton && !tipButton.isConnected) hideTip(); });
   document.addEventListener('focusin', (e) => { const wrap = wrapOf(e.target); if (wrap) showTip(wrap); });
   document.addEventListener('focusout', (e) => { const wrap = wrapOf(e.target); if (wrap && !wrap.contains(e.relatedTarget)) hideTip(); });
   addEventListener('scroll', hideTip, true);

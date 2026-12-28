@@ -194,7 +194,7 @@ export function checkedBy(check, engine) {
 
 export function footerLines({ session, state, engine, trackingEnabled }) {
   if (trackingEnabled === false) return { guard: 'LOCAL GUARD: OFF', cloud: 'TRACKING IS OFF · PAGES ARE NOT CHECKED' };
-  const guard = `LOCAL GUARD: ${!session?.isActive ? 'READY' : state === 'hold' ? 'ON HOLD' : 'ACTIVE'}`;
+  const guard = `LOCAL GUARD: ${!session?.isActive ? 'READY' : state === 'hold' ? 'BLOCKED SITES ONLY' : 'ACTIVE'}`;
   if (!engine) return { guard, cloud: 'ENGINE STATUS UNKNOWN' };
   const name = providerName(engine).toUpperCase();
   if (engine.engine === 'cloud' && engine.state !== 'unconfigured') {

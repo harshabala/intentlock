@@ -99,7 +99,7 @@ export function installInterventionPresent(s) {
     });
   }
 
-  s.triggerIntervention = function triggerIntervention(reason, tabId = null, { decision = null, check = null } = {}) {
+  s.triggerIntervention = function triggerIntervention(reason, tabId = null, { decision = null, check = null, test = false } = {}) {
     return s.enqueueSessionMutation(async () => {
       const result = await s.storageGet(['activeSession', INTERVENTION_STATE_KEY, 'trackingEnabled']);
       if (result.trackingEnabled === false) return null;
@@ -116,6 +116,10 @@ export function installInterventionPresent(s) {
         )) || null;
       }
 
+      // The tab can move on while a check is running. Never lock a page for what the previous one did.
+      const host = s.extractDomain(targetTab?.url);
+      if (check?.host && targetTab && host !== check.host) return null;
+
       const targetTabId = Number.isInteger(targetTab?.id) ? targetTab.id : null;
       const states = s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]);
       const existing = s.stateForTab(states, targetTabId, session.id);
@@ -128,7 +132,8 @@ export function installInterventionPresent(s) {
       }
 
       ensureMetrics(session);
-      session.metrics.interventionCount = (session.metrics.interventionCount || 0) + 1;
+      // Trying the lock is not drifting.
+      if (!test) session.metrics.interventionCount = (session.metrics.interventionCount || 0) + 1;
 
       // Part of interventionCount. A session started before this count existed stays without it: unknown, not zero.
       if (reason === BUDGET_REASON && Number.isFinite(session.metrics.budgetLockCount)) session.metrics.budgetLockCount++;
@@ -140,7 +145,6 @@ export function installInterventionPresent(s) {
         fallbackTabId = Number.isInteger(fallbackTab?.id) ? fallbackTab.id : null;
       }
 
-      const host = s.extractDomain(targetTab?.url);
       const state = {
         ...describeLock(session, reason, host, decision),
         sessionId: session.id,

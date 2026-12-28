@@ -3,11 +3,19 @@
 ## [Unreleased] — production hardening
 
 ### Design
-- Redesigned every screen around one idea: your statement is the interface, and one line under it shows the session (solid on intent, hatch drift, dashed paused).
-- New local design system: `tokens.css`, Phosphor icons in `design/icons/` with generated `icons.css` and `overlay-design.js` (`npm run design:build`), two font weights.
-- Drag the line on the new tab to set minutes. Screens morph into each other; the lock closes as two shutters. Reduced motion turns movement off.
-- History is grouped by day; Settings has a section list and sliding segmented controls.
-- Chrome 123 or newer is now required (`light-dark()` colours).
+- IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.
+- New: Agent Console, completion screen for sessions without drift, token-limit screen, site-block screen, empty and error screens, workspace theme (light, dark, auto) and photosensitive safe mode.
+- The "This week" page is retired; the session report shows the 7-day average.
+- Chrome 127 or newer is now required (the header's Popup button opens the toolbar popup).
+- Styles are compiled with Tailwind from the design's own configuration (`npm run design:build`). Nothing is loaded from the network.
+
+### Changed
+- A session can be extended by 5 or 10 minutes, its intent refined, and a site allowed for 5 minutes from the console. A finished session can keep a short outcome note.
+- "Default work mode" in Settings applies when an intent is unclear.
+- "Rules only" turns AI off without deleting the provider settings.
+- Sites you block no longer offer an override on the lock: return to the session or edit the policy.
+- Diagnostics shows each decision with its real score and time. Only site names are stored, never page addresses or titles.
+- Pauses no longer count towards a session's duration in history, and trying the lock no longer counts as a drift.
 
 ### Security
 - API keys live only in `chrome.storage.session`; no local-storage fallback is written or read. Without session storage a key cannot be saved and AI stays off.
