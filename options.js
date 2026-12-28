@@ -1,7 +1,6 @@
 import {
   DEFAULT_PROVIDER_ID,
   PROVIDER_LIST,
-  getDefaultProviderConfig,
   getProvider,
   providerRequiresApiKey,
   validateApiKey,
@@ -106,14 +105,9 @@ function runtimeName(choice) {
   return provider.isLocal ? `${providerName(provider)} (${hostOf(provider.defaultBaseUrl)})` : provider.label;
 }
 
-// Storage has no "AI off" value: a keyed provider saved without a model and without a key can never make a request.
-function rulesOnlyConfig() {
-  return { ...getDefaultProviderConfig(), model: '' };
-}
-
 function storedChoice(stored) {
   const provider = getProvider(stored?.providerId);
-  if (!provider || (!provider.isLocal && !stored.model)) return RULES;
+  if (stored?.aiDisabled || !provider || (!provider.isLocal && !stored.model)) return RULES;
   return provider.id;
 }
 
@@ -197,16 +191,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     policy = next;
     renderPolicy();
     const { categoryPolicies, customBlockDomains, customAllowDomains } = next;
-    // Lock strength has no command of its own: this one rebuilds the policy, so the site rules go right behind it.
-    const writes = lock
-      ? [mutateStorage('onboarding', { category: next.intentCategoryId || '', strictness: next.strictness }, epoch)]
-      : [];
-    writes.push(mutateStorage('saveSites', { categoryPolicies, customBlockDomains, customAllowDomains }, epoch));
+    const write = lock
+      ? mutateStorage('lockStrength', { intentCategoryId: next.intentCategoryId || null, strictness: next.strictness }, epoch)
+      : mutateStorage('saveSites', { categoryPolicies, customBlockDomains, customAllowDomains }, epoch);
     const saved = guardStorageContinuation(() => {
       say(status, message);
       configUpdated();
     });
-    await Promise.all(writes).then(saved, (error) => {
+    await write.then(saved, (error) => {
       if (policy === next) {
         policy = previous;
         renderPolicy();
@@ -417,6 +409,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function hasUnsavedChanges() {
     if (apiKeyInput.value.trim()) return true;
+    if (savedConfig?.aiDisabled) return providerSelect.value !== RULES;
     const config = getFormConfig();
     return ['providerId', 'model', 'baseUrl', 'customLabel', 'authType', 'apiStyle']
       .some((key) => (config[key] || '') !== (savedConfig?.[key] || ''));
@@ -660,14 +653,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function saveRulesOnly() {
     const epoch = captureStorageEpoch();
-    const config = rulesOnlyConfig();
     let saved = false;
-    await Promise.all([
-      mutateStorage('saveProvider', { config }, epoch),
-      mutateStorage('clearKey', {}, epoch),
-    ]).then(guardStorageContinuation(() => {
+    await mutateStorage('rulesOnly', {}, epoch).then(guardStorageContinuation(() => {
       hasSavedApiKey = false;
-      applyStoredConfig(config);
+      applyStoredConfig({ ...savedConfig, aiDisabled: true });
       configUpdated();
       saved = true;
     }));
@@ -1017,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.llmBackoffUntil || changes.llmProviderConfig)) refreshEngine();
+    if (area === 'local' && (changes.llmBackoffUntil || changes.llmProviderConfig || changes.aiDisabled)) refreshEngine();
   });
 
   const settingsRevision = privacyRevision;
@@ -1026,14 +1015,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     else chrome.storage[area].get(keys, (result) => resolve(result || {}));
   });
   const [stored, session] = await Promise.all([
-    read('local', ['llmProviderConfig', 'trackingEnabled', 'customDistractionSites', 'theme', 'reduceDither', 'heuristicPolicy']),
+    read('local', ['llmProviderConfig', 'aiDisabled', 'trackingEnabled', 'customDistractionSites', 'theme', 'reduceDither', 'heuristicPolicy']),
     read('session', ['llmApiKey']),
   ]);
   if (deletionInProgress || settingsRevision !== privacyRevision) return;
 
   // Only report presence of the canonical session key; never display it.
   hasSavedApiKey = Boolean(session.llmApiKey);
-  applyStoredConfig(stored.llmProviderConfig);
+  applyStoredConfig(stored.llmProviderConfig ? { ...stored.llmProviderConfig, aiDisabled: stored.aiDisabled === true } : null);
   trackingEnabled = stored.trackingEnabled !== false;
   safeMode = stored.reduceDither === true;
   theme = THEMES[stored.theme] ? stored.theme : 'light';

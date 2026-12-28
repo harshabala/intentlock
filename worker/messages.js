@@ -236,7 +236,7 @@ export function installMessages(s) {
             sendResponse(restricted);
             return;
           }
-          const lock = s.triggerIntervention('Test intervention — drift detection is working.', tab.id);
+          const lock = s.triggerIntervention('Test intervention — drift detection is working.', tab.id, { test: true });
           if (tab.bringForward) {
             if (!(await lock)?.displayed) {
               sendResponse(restricted);

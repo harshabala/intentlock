@@ -214,3 +214,11 @@ Focus ONLY on behavior correction
 - Habit tracking
 - Multi-session analytics
 - Cross-device sync
+
+---
+
+## 16. Git and GitHub
+
+- Never credit an AI agent or tool as an author, co-author or contributor. No `Co-Authored-By`, "Generated with" or session-link lines in commits, pull requests, issues, release notes or docs.
+- Commits use the owner's own git identity. Check `git log -1 --format='%an <%ae> | %cn <%ce>%n%B'` before every push.
+- Do not name branches after an agent.

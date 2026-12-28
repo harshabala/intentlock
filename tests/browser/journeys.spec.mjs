@@ -131,6 +131,37 @@ test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ j
   await second.reload();
   await expect(second.locator('#document')).toBeEditable();
   await home.reload();
-  await expect(home.getByRole('heading', { name: 'Declare your intent.' })).toBeVisible();
+  await expect(home.getByRole('heading', { name: 'How IntentLock works' })).toBeVisible();
   expect((await journey.storage()).activeSession).toBeUndefined();
+});
+
+test('trying the lock from the session page locks the last website and does not count as drift', async ({ journey }) => {
+  const home = await onboard(journey);
+  await configure(journey);
+  await home.reload();
+  await start(home, journey);
+  const work = await visit(journey, 'work.localhost', '/quarterly/report');
+  await expect(work.locator(lockHost)).not.toBeVisible();
+  await home.bringToFront();
+  await home.getByRole('button', { name: 'Test lock' }).click();
+  await locked(work, journey);
+  await expect.poll(() => work.evaluate(() => document.visibilityState)).toBe('visible');
+  const { activeSession } = await journey.storage();
+  expect(activeSession.metrics?.interventionCount || 0).toBe(0);
+});
+
+test('Rules only turns AI off and a changed lock strength keeps the rules set by hand', async ({ journey }) => {
+  await onboard(journey);
+  await visit(journey, 'work.localhost', '/quarterly/report');
+  const options = await configure(journey);
+  await options.locator('#strictness [data-value="strict"]').click();
+  await expect.poll(async () => (await journey.storage()).heuristicPolicy.strictness).toBe('strict');
+  expect((await journey.storage()).heuristicPolicy.customBlockDomains).toEqual(['distraction.localhost', 'other.localhost']);
+  await options.goto(journey.extensionUrl('options.html#ai'));
+  await options.locator('#runtime-trigger').click();
+  await options.getByRole('option', { name: /Rules only/ }).click();
+  await options.locator('#save-provider-btn').click();
+  await expect.poll(async () => (await journey.storage()).aiDisabled).toBe(true);
+  await options.reload();
+  await expect(options.locator('#runtime-value')).toHaveText(/Rules only/);
 });

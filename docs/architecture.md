@@ -21,7 +21,7 @@ Chrome MV3 has three separate JavaScript environments that cannot share memory:
   │  onboarding.js      │          │  page-tracker.js  │
   │  options.js         │          │  intervention-    │
   │  popup.js           │          │  overlay.js       │
-  │  analytics.js       │          │                   │
+  │  console.js         │          │                   │
   │  intervention.js    │          │                   │
   │  diagnostics.js     │          │                   │
   │  history.js         │          │                   │

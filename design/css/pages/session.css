@@ -28,6 +28,3 @@
 .pause-hold-blink { animation: pause-hold-blink 1.4s steps(2, end) infinite; }
 .pause-ring-freeze { transform-origin: center; animation: pause-ring-freeze 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
-/* The design's placeholder grey is too dark to read on black. */
-html.workspace-dark input::placeholder,
-html.workspace-dark textarea::placeholder { color: #A3A3A3 !important; }

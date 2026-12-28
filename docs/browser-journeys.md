@@ -71,7 +71,7 @@ in a new window back into the first window. Shared UI steps live in
 `tests/browser/steps.mjs`.
 
 `tests/browser/accessibility.spec.mjs` audits every extension page (new tab in
-onboarding and session state, Settings, popup, history, analytics, diagnostics and the
+onboarding and session state, Settings, popup, console, history, diagnostics and the
 fallback lock page) in light and dark schemes: `lang`, a title, accessible names for
 visible controls, image `alt`, and WCAG AA text contrast computed from live styles. A
 self-test proves the audit flags low contrast and unlabelled controls.

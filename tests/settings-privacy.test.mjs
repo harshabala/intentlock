@@ -193,7 +193,7 @@ test('lock strength keeps a different stored category, hand-made site rules and 
   await h.send({ type: 'DELETE_ALL_DATA' });
 });
 
-test('a failed connection offers built-in rules, which removes the model and the key', async () => {
+test('a failed connection offers built-in rules, which turns AI off and removes the key', async () => {
   h.local.llmProviderConfig = structuredClone(ollama);
   h.session.llmApiKey = 'synthetic-key';
   const document = await loadSettings(client, {
@@ -209,7 +209,9 @@ test('a failed connection offers built-in rules, which removes the model and the
   document.getElementById('use-rules-btn').click();
   await until(() => document.getElementById('ai-error').hidden);
   assert.equal(h.session.llmApiKey, undefined);
-  assert.equal(providers.isLlmConfigured({ ...h.local.llmProviderConfig, apiKey: null }), false);
+  assert.equal(h.local.aiDisabled, true);
+  assert.equal(providers.isLlmConfigured(await providers.getLlmConfig()), false);
+  assert.deepEqual(h.local.llmProviderConfig, ollama, 'the settings stay for turning AI back on');
   assert.equal(document.getElementById('provider-select').value, 'rules');
   await h.send({ type: 'DELETE_ALL_DATA' });
 });

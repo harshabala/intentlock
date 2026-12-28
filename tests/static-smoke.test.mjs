@@ -425,22 +425,24 @@ test('store-assets-plan blurb matches LISTING short description', async () => {
   assert.equal(plan.includes('real-time local and LLM drift interventions'), false);
 });
 
-test('TASKS.md marks IL-2 vow-only declare and IL-4 week glance on analytics', async () => {
+test('TASKS.md marks IL-2 vow-only declare and IL-4 week glance as done', async () => {
   const tasks = await text('docs/TASKS.md');
   assert.match(tasks, /IL-2.*Done/s);
   assert.match(tasks, /IL-2.*vow-only|vow-only declare|no presets/i);
   assert.match(tasks, /IL-4.*Done/s);
-  assert.match(tasks, /IL-4.*analytics/i);
+  assert.match(tasks, /IL-4.*retired in 2\.0/i);
   assert.doesNotMatch(tasks, /\| IL-2 \|[^|]*\| Pending \|/);
   assert.doesNotMatch(tasks, /\| IL-4 \|[^|]*\| Pending \|/);
 });
 
-test('architecture and development inventories list analytics.js and onboarding.js', async () => {
+test('architecture and development inventories list the shipped pages', async () => {
   const arch = await text('docs/architecture.md');
   const dev = await text('docs/development.md');
-  assert.match(arch, /analytics\.js/);
+  assert.match(arch, /console\.js/);
+  assert.doesNotMatch(arch, /analytics\.js/);
   assert.match(arch, /onboarding\.js/);
-  assert.match(dev, /analytics\.js/);
+  assert.match(dev, /console\.js/);
+  assert.doesNotMatch(dev, /analytics\.js/);
   assert.match(dev, /onboarding\.js/);
 });
 

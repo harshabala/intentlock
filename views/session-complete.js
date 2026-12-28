@@ -29,7 +29,7 @@ function overBudgetMs(session) {
 // Locks, overrides and stretches of drift minutes describe the same drifts, so take the largest, not the sum.
 export function driftsOf(session) {
   // The budget lock is counted as an intervention too, and running late is not drifting.
-  const locks = Math.max(0, count(session.interventionCount) - (overBudgetMs(session) > 0 ? 1 : 0));
+  const locks = Math.max(0, count(session.interventionCount) - (session.budgetLockCount ?? (overBudgetMs(session) > 0 ? 1 : 0)));
   const stretches = (minutesOf(session).match(/d+/g) || []).length;
   return Math.max(locks, count(session.driftCount), count(session.overrideCount), stretches);
 }
