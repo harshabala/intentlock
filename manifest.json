@@ -5,6 +5,7 @@
   },
   "name": "IntentLock",
   "version": "1.6.0",
+  "minimum_chrome_version": "123",
   "description": "Enforces user-declared intent during browsing sessions.",
   "icons": {
     "16": "icon16.png",
@@ -32,15 +33,17 @@
   "content_scripts": [
     {
       "matches": ["https://*/*", "http://*/*"],
-      "js": ["page-tracker.js", "intervention-overlay.js", "checkin-prompt.js", "content.js"],
+      "js": ["overlay-design.js", "page-tracker.js", "intervention-overlay.js", "checkin-prompt.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [{
     "resources": [
       "fonts/IBMPlexMono-Regular.woff2",
+      "fonts/IBMPlexMono-Medium.woff2",
       "fonts/SourceSerif4-Regular.woff2",
-      "fonts/SourceSerif4-Italic.woff2"
+      "fonts/SourceSerif4-Italic.woff2",
+      "fonts/SourceSerif4Display-Italic.woff2"
     ],
     "matches": ["http://*/*", "https://*/*"]
   }],

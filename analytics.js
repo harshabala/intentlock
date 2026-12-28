@@ -1,6 +1,7 @@
 import './theme.js';
 import { summarizeWeek, PRIVACY_COPY } from './session-metrics.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
+import { createLine, sessionLine } from './ui.js';
 
 let privacyRevision = 0;
 chrome.runtime.onMessage.addListener(message => {
@@ -11,16 +12,20 @@ chrome.runtime.onMessage.addListener(message => {
   }
 });
 
-function createGlanceRow(label, value) {
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function createSessionRow(session) {
   const row = document.createElement('div');
-  row.className = 'glance-row';
-  const labelSpan = document.createElement('span');
-  labelSpan.className = 'glance-label';
-  labelSpan.textContent = label;
-  const valueSpan = document.createElement('span');
-  valueSpan.className = 'glance-value';
-  valueSpan.textContent = value;
-  row.append(labelSpan, valueSpan);
+  row.className = 'site-row';
+  const name = document.createElement('span');
+  name.className = 'history-intent';
+  name.textContent = session.intent;
+  const value = document.createElement('span');
+  value.className = 'site-time';
+  value.textContent = typeof session.onIntentRatio === 'number'
+    ? `${Math.round(session.onIntentRatio * 100)}%`
+    : 'Not scored';
+  row.append(name, value, sessionLine(session));
   return row;
 }
 
@@ -54,13 +59,29 @@ document.addEventListener('DOMContentLoaded', () => {
       emptyP.textContent = 'No sessions this week yet.';
       weekGlance.appendChild(emptyP);
     } else {
-      weekGlance.appendChild(createGlanceRow('Sessions', `${summary.sessionCount}`));
-      weekGlance.appendChild(
-        createGlanceRow(
-          'Avg on-intent',
-          summary.avgOnIntentRatio != null ? `${Math.round(summary.avgOnIntentRatio * 100)}%` : '—'
-        )
-      );
+      const average = summary.avgOnIntentRatio;
+      const score = document.createElement('div');
+      score.className = 'report-score';
+      const value = document.createElement('span');
+      value.className = 'timer-value';
+      value.textContent = average == null ? '—' : `${Math.round(average * 100)}%`;
+      const label = document.createElement('span');
+      label.className = 'timer-label';
+      label.textContent = `on intent, across ${summary.sessionCount} session${summary.sessionCount === 1 ? '' : 's'}`;
+      score.append(value, label);
+      weekGlance.append(score, average == null ? createLine() : createLine({ fill: average, hatch: 1 - average }));
+
+      const list = document.createElement('section');
+      list.className = 'week-sessions';
+      const heading = document.createElement('h2');
+      heading.className = 'visually-hidden';
+      heading.textContent = 'Sessions this week';
+      list.appendChild(heading);
+      sanitizedHistory
+        .filter((session) => (session.endTime || session.startTime || 0) >= Date.now() - WEEK_MS)
+        .reverse()
+        .forEach((session) => list.appendChild(createSessionRow(session)));
+      weekGlance.appendChild(list);
     }
 
     const caveatP = document.createElement('p');

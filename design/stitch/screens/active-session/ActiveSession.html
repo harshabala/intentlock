@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Active Session</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    #session-core[data-state="paused"] .vv-orbit-spin {
+      animation-play-state: paused;
+      opacity: 0.35;
+    }
+    #session-arc {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Focused Center Panel -->
+    <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+      <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+      >
+        <!-- Vow Strip -->
+        <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+          <div class="flex items-center justify-center gap-xs">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="status-badge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+          </div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+            Draft the Q3 planning doc
+          </h1>
+        </div>
+
+        <!-- Countdown Telemetry + Visualize Value Geometric Orbit -->
+        <div id="session-core" data-state="active" class="px-xl py-xl flex flex-col items-center text-center gap-md">
+          <div class="relative w-[172px] h-[172px] flex items-center justify-center">
+            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+              <defs>
+                <pattern id="ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                  <rect width="1.5" height="1.5" fill="#000000" opacity="0.22"/>
+                  <rect x="2" y="2" width="1.5" height="1.5" fill="#000000" opacity="0.22"/>
+                </pattern>
+              </defs>
+              <circle cx="80" cy="80" r="74" stroke="url(#ring-dither)" stroke-width="6"/>
+              <circle id="session-arc" cx="80" cy="80" r="74" stroke="#000000" stroke-width="2" stroke-dasharray="465" stroke-dashoffset="416"/>
+              <circle class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
+            </svg>
+            <div class="flex flex-col items-center gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Remaining</span>
+              <p id="countdown-readout" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums">
+                26:51
+              </p>
+            </div>
+          </div>
+
+          <!-- Dithered Horizon Meter + 30-Cell Focus Density Strip -->
+          <div class="w-full flex flex-col gap-xs">
+            <div class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+              <div id="elapsed-bar" class="h-full bg-light-primary dither-bar-live" style="width: 11%;"></div>
+              <div id="remaining-bar" class="h-full dither-50 dither-drift opacity-35" style="width: 89%;"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span id="elapsed-readout" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">03:09 elapsed</span>
+              <span class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">30:00 budget</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density strip">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel tip-right">Each cell represents 1 minute of your budget—solid is focused, red is current, dithered is remaining.</span>
+                </span>
+              </span>
+            </div>
+            <div id="session-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          </div>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+            Use the address bar to navigate to your work. Drift locks the page automatically.
+          </p>
+        </div>
+
+        <!-- 3-Tier Action Hierarchy -->
+        <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+          <a
+            href="../lock-intervention/LockIntervention.html"
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change hover:opacity-85"
+          >
+            <i class="ph ph-lock-simple text-[18px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Test lock</span>
+          </a>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button
+              id="pause-btn"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low"
+            >
+              <i id="pause-icon" class="ph ph-pause text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Pause timer</span>
+            </button>
+
+            <button
+              id="end-btn"
+              data-component-id="button-tertiary"
+              data-component-type="button"
+              data-component-variant="tertiary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface-variant border border-light-outline-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change hover:border-light-outline hover:text-light-on-surface"
+            >
+              <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">End session</span>
+            </button>
+          </div>
+        </footer>
+      </article>
+    </main>
+  </div>
+
+  <!-- End Session Dialog -->
+  <div id="end-modal" hidden class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex flex-col gap-xs">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">End session?</h2>
+        <p id="end-summary" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">3 minutes elapsed · 0 overrides.</p>
+      </header>
+      <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+        <button id="cancel-end" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+          <span data-design-text-token="label-lg">Cancel</span>
+        </button>
+        <a href="../session-report/SessionReport.html" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">End session</span>
+        </a>
+      </footer>
+    </article>
+  </div>
+
+  <!-- Pause Session Confirmation Dialog -->
+  <div id="pause-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pause-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex flex-col gap-xs">
+        <h2 id="pause-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Pause focus session?</h2>
+        <p id="pause-summary" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">Your remaining budget will freeze and drift checks will stop until you resume.</p>
+      </header>
+      <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+        <button id="cancel-pause" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+          <span data-design-text-token="label-lg">Cancel</span>
+        </button>
+        <a href="../session-paused/SessionPaused.html" id="confirm-pause" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">Confirm pause</span>
+        </a>
+      </footer>
+    </article>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" hidden class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-light-outline-variant pb-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+        <button id="close-shortcuts" type="button" data-component-variant="icon" aria-label="Close" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+        </button>
+      </header>
+      <dl class="flex flex-col gap-sm text-body-md">
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Pause or resume timer</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Space</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Open shortcuts</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">?</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Close dialog</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Esc</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      const totalSec = 1800;
+      let remainingSec = 1611;
+      let paused = false;
+
+      const core = document.getElementById('session-core');
+      const readout = document.getElementById('countdown-readout');
+      const elapsedReadout = document.getElementById('elapsed-readout');
+      const elapsedBar = document.getElementById('elapsed-bar');
+      const remainingBar = document.getElementById('remaining-bar');
+      const arc = document.getElementById('session-arc');
+      const densityEl = document.getElementById('session-density');
+      const statusBadge = document.getElementById('status-badge');
+      const statusDot = document.getElementById('status-dot');
+      const pauseBtn = document.getElementById('pause-btn');
+      const endSummary = document.getElementById('end-summary');
+
+      function fmt(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function render() {
+        const elapsed = totalSec - remainingSec;
+        const pct = Math.min(100, Math.max(0, (elapsed / totalSec) * 100));
+        readout.textContent = fmt(remainingSec);
+        elapsedReadout.textContent = fmt(elapsed) + ' elapsed';
+        elapsedBar.style.width = pct.toFixed(1) + '%';
+        remainingBar.style.width = (100 - pct).toFixed(1) + '%';
+        arc.setAttribute('stroke-dashoffset', (465 * (1 - pct / 100)).toFixed(1));
+        endSummary.textContent = Math.floor(elapsed / 60) + ' minutes elapsed · 0 overrides.';
+
+        const filledCells = Math.floor(elapsed / 60);
+        const cells = [];
+        for (let i = 0; i < 30; i++) {
+          const cls = i < filledCells ? 'bg-light-primary' : i === filledCells ? 'bg-signal' : 'bg-light-surface-container border border-light-outline-variant';
+          cells.push('<span class="h-[6px] ' + cls + '"></span>');
+        }
+        densityEl.innerHTML = cells.join('');
+      }
+      render();
+
+      setInterval(() => {
+        if (!paused && remainingSec > 0) {
+          remainingSec--;
+          render();
+        }
+      }, 1000);
+
+      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function setModalOpen(modal, open) {
+        if (!modal) return;
+        if (open) {
+          modal.classList.remove('surface-exit');
+          modal.hidden = false;
+          if (!reducedMotion()) modal.classList.add('modal-enter');
+        } else {
+          modal.classList.remove('modal-enter');
+          if (reducedMotion()) {
+            modal.hidden = true;
+          } else {
+            modal.classList.add('surface-exit');
+            window.setTimeout(() => {
+              if (modal.classList.contains('surface-exit')) {
+                modal.hidden = true;
+                modal.classList.remove('surface-exit');
+              }
+            }, 150);
+          }
+        }
+      }
+
+      const pauseModal = document.getElementById('pause-modal');
+      const cancelPause = document.getElementById('cancel-pause');
+      const pauseSummary = document.getElementById('pause-summary');
+
+      function openPauseConfirm() {
+        if (pauseSummary) {
+          pauseSummary.textContent = fmt(remainingSec) + ' remaining will freeze and drift checks will stop until you resume.';
+        }
+        setModalOpen(pauseModal, true);
+      }
+
+      pauseBtn.addEventListener('click', openPauseConfirm);
+      if (cancelPause && pauseModal) {
+        cancelPause.addEventListener('click', () => setModalOpen(pauseModal, false));
+        pauseModal.addEventListener('click', (e) => { if (e.target === pauseModal) setModalOpen(pauseModal, false); });
+      }
+
+      const endBtn = document.getElementById('end-btn');
+      const endModal = document.getElementById('end-modal');
+      const cancelEnd = document.getElementById('cancel-end');
+      endBtn.addEventListener('click', () => setModalOpen(endModal, true));
+      cancelEnd.addEventListener('click', () => setModalOpen(endModal, false));
+      endModal.addEventListener('click', (e) => { if (e.target === endModal) setModalOpen(endModal, false); });
+
+      const sModal = document.getElementById('shortcuts-modal');
+      const sOpenBtn = document.getElementById('shortcuts-btn');
+      const sCloseBtn = document.getElementById('close-shortcuts');
+      if (sOpenBtn && sModal) {
+        sOpenBtn.addEventListener('click', () => setModalOpen(sModal, true));
+        sCloseBtn.addEventListener('click', () => setModalOpen(sModal, false));
+        sModal.addEventListener('click', (e) => { if (e.target === sModal) setModalOpen(sModal, false); });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (pauseModal && !pauseModal.hidden) setModalOpen(pauseModal, false);
+          if (!endModal.hidden) setModalOpen(endModal, false);
+          if (sModal && !sModal.hidden) setModalOpen(sModal, false);
+        }
+        if (e.key === '?' && sModal) { setModalOpen(sModal, sModal.hidden); }
+        if (e.code === 'Space' && (!pauseModal || pauseModal.hidden) && endModal.hidden && (!sModal || sModal.hidden)) {
+          e.preventDefault();
+          openPauseConfirm();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

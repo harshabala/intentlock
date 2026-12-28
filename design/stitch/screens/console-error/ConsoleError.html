@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Console Offline &amp; Error</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .keycap-primary {
+      box-shadow: 0 2px 0 0 #525252;
+      transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease;
+    }
+    .keycap-primary:active { transform: translateY(2px); box-shadow: none; }
+    .keycap-secondary {
+      box-shadow: 0 2px 0 0 #000000;
+      transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease;
+    }
+    .keycap-secondary:active { transform: translateY(2px); box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto min-w-0 flex items-center justify-between sm:justify-end gap-sm sm:gap-md h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../new-tab/NewTab.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl mx-auto w-full px-lg py-xl flex flex-col justify-center gap-lg">
+      <!-- State Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-md">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Console state preview</span>
+        <div class="inline-flex border border-light-outline rounded-sm overflow-hidden" role="group" aria-label="Console state">
+          <button id="tab-offline" type="button" class="px-sm py-xs bg-light-primary text-light-on-primary font-label text-label-sm">Engine unreachable</button>
+          <button id="tab-idle" type="button" class="px-sm py-xs bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low">No live telemetry</button>
+        </div>
+      </div>
+
+      <!-- STATE 1: Local AI Engine Unreachable -->
+      <article id="panel-offline" class="spring-enter bg-light-surface border border-signal rounded-sm overflow-hidden flex flex-col">
+        <div class="p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+              <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+              <span>Local engine unreachable</span>
+            </span>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">127.0.0.1:11434</span>
+          </div>
+
+          <div class="flex items-start gap-md">
+            <div class="w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center shrink-0">
+              <i class="ph ph-plugs text-[22px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+                Local AI runtime did not respond
+              </h1>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                IntentLock could not reach Ollama on localhost:11434. Your focus lock is still active using built-in site rules until the local model reconnects.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-lg flex flex-col gap-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button
+              id="retry-engine-btn"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="button"
+              class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+            >
+              <i class="ph ph-arrows-clockwise text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Reconnect engine</span>
+            </button>
+            <a
+              href="../settings/Settings.html"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+            >
+              <i class="ph ph-sliders text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Check AI settings</span>
+            </a>
+          </div>
+          <p id="reconnect-status" hidden class="font-label text-label-sm text-light-on-surface-variant">
+            Pinging localhost:11434...
+          </p>
+        </div>
+      </article>
+
+      <!-- STATE 2: Console Idle / No Active Session Telemetry -->
+      <article id="panel-idle" hidden class="spring-enter bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+        <div class="relative p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col items-center text-center gap-md">
+          <div class="dither-12 absolute inset-0 opacity-20 pointer-events-none" aria-hidden="true"></div>
+          <div class="relative z-10 w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center">
+            <i class="ph ph-pulse text-[22px] text-light-on-surface" aria-hidden="true"></i>
+          </div>
+          <div class="relative z-10 flex flex-col gap-xs max-w-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Telemetry standby</span>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+              Waiting for an active session
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              The console streams live alignment scores, tab checks, and decision traces while a focus session is running. Start a session to activate telemetry.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-lg grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <a
+            href="../new-tab/NewTab.html"
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+          >
+            <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Start a session</span>
+          </a>
+          <a
+            href="../agent-console-fui-light/AgentConsoleFUILight.html"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <i class="ph ph-eye text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Preview live console</span>
+          </a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabOffline = document.getElementById('tab-offline');
+      const tabIdle = document.getElementById('tab-idle');
+      const panelOffline = document.getElementById('panel-offline');
+      const panelIdle = document.getElementById('panel-idle');
+      const retryBtn = document.getElementById('retry-engine-btn');
+      const reconnectStatus = document.getElementById('reconnect-status');
+
+      function showState(mode) {
+        const isOffline = mode === 'offline';
+        panelOffline.hidden = !isOffline;
+        panelIdle.hidden = isOffline;
+        tabOffline.className = isOffline
+          ? 'px-sm py-xs bg-light-primary text-light-on-primary font-label text-label-sm'
+          : 'px-sm py-xs bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low';
+        tabIdle.className = !isOffline
+          ? 'px-sm py-xs bg-light-primary text-light-on-primary font-label text-label-sm'
+          : 'px-sm py-xs bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low';
+      }
+
+      tabOffline.addEventListener('click', () => showState('offline'));
+      tabIdle.addEventListener('click', () => showState('idle'));
+      retryBtn.addEventListener('click', () => {
+        reconnectStatus.hidden = false;
+        reconnectStatus.textContent = 'No response from localhost:11434. Make sure Ollama is running locally.';
+      });
+    })();
+  </script>
+</body>
+</html>

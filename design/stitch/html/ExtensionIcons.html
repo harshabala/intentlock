@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Chrome Extension Icons (Light &amp; Dark)</title>
+  <link rel="icon" type="image/svg+xml" href="../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../motion.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased p-lg">
+  <div class="w-full max-w-[760px] mx-auto flex flex-col gap-lg">
+    <header class="flex items-center justify-between border-b border-light-outline-variant pb-md">
+      <div class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Chrome MV3 Asset Spec</span>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Extension Icon — Light &amp; Dark Theme</h1>
+      </div>
+      <div class="flex items-center gap-xs">
+        <button id="preview-light-btn" type="button" class="min-h-[32px] px-sm border-2 border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">Light</button>
+        <button id="preview-dark-btn" type="button" class="min-h-[32px] px-sm border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline">Dark</button>
+      </div>
+    </header>
+
+    <!-- Side-by-side Icon Variants -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+      <!-- Light Mode Card -->
+      <div class="border border-light-outline rounded-sm bg-light-surface p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Light Mode</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">#FFFFFF / #000000</span>
+        </div>
+        <div class="flex items-end gap-lg py-sm">
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="IntentLock light icon 128px" width="64" height="64" class="w-[64px] h-[64px]">
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">128px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="IntentLock light icon 48px" width="48" height="48" class="w-[48px] h-[48px]">
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">48px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="IntentLock light icon 32px" width="32" height="32" class="w-[32px] h-[32px]">
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">32px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="IntentLock light icon 16px" width="16" height="16" class="w-[16px] h-[16px]">
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">16px</span>
+          </div>
+        </div>
+        <!-- Simulated Light Chrome Tab & Toolbar -->
+        <div class="border border-light-outline-variant rounded-sm bg-light-surface-container p-xs flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs bg-light-surface border border-light-outline-variant rounded-sm px-sm py-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="" width="16" height="16" class="w-[16px] h-[16px]">
+            <span class="font-label text-label-sm text-light-on-surface">IntentLock — Session</span>
+          </div>
+          <div class="flex items-center gap-xs px-xs">
+            <img src="../images/intentlock-icon-light.svg" alt="" width="20" height="20" class="w-[20px] h-[20px]">
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark Mode Card -->
+      <div class="border border-dark-outline rounded-sm bg-dark-surface p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Dark Mode</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">#000000 / #FFFFFF</span>
+        </div>
+        <div class="flex items-end gap-lg py-sm">
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="IntentLock dark icon 128px" width="64" height="64" class="w-[64px] h-[64px]">
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">128px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="IntentLock dark icon 48px" width="48" height="48" class="w-[48px] h-[48px]">
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">48px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="IntentLock dark icon 32px" width="32" height="32" class="w-[32px] h-[32px]">
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">32px</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="IntentLock dark icon 16px" width="16" height="16" class="w-[16px] h-[16px]">
+            <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">16px</span>
+          </div>
+        </div>
+        <!-- Simulated Dark Chrome Tab & Toolbar -->
+        <div class="border border-dark-outline-variant rounded-sm bg-dark-surface-container p-xs flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs bg-dark-surface border border-dark-outline-variant rounded-sm px-sm py-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="" width="16" height="16" class="w-[16px] h-[16px]">
+            <span class="font-label text-label-sm text-dark-on-surface">IntentLock — Session</span>
+          </div>
+          <div class="flex items-center gap-xs px-xs">
+            <img src="../images/intentlock-icon-dark.svg" alt="" width="20" height="20" class="w-[20px] h-[20px]">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Theme Behavior Strip -->
+    <div id="live-chrome-strip" class="border border-light-outline rounded-sm bg-light-surface-container-low p-md flex flex-col gap-sm transition-colors">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-sm">
+          <img id="live-strip-icon" src="../images/intentlock-icon-light.svg" alt="Active theme icon" width="24" height="24" class="w-[24px] h-[24px]">
+          <span id="live-strip-title" class="font-title text-title-md text-light-on-surface">Chrome Theme-Aware Switching</span>
+        </div>
+        <span id="live-strip-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">MV3 · Active</span>
+      </div>
+      <p id="live-strip-copy" class="font-label text-label-sm text-light-on-surface-variant">
+        Extension tabs (New Tab, Console, Settings) switch favicons automatically via &lt;link rel="icon" media="(prefers-color-scheme: dark)"&gt;. The Chrome toolbar icon switches via chrome.action.setIcon() when matchMedia detects a theme change.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightBtn = document.getElementById('preview-light-btn');
+      const darkBtn = document.getElementById('preview-dark-btn');
+      const strip = document.getElementById('live-chrome-strip');
+      const icon = document.getElementById('live-strip-icon');
+      const title = document.getElementById('live-strip-title');
+      const badge = document.getElementById('live-strip-badge');
+      const copy = document.getElementById('live-strip-copy');
+
+      function setMode(dark) {
+        icon.src = dark ? '../images/intentlock-icon-dark.svg' : '../images/intentlock-icon-light.svg';
+        strip.className = dark
+          ? 'border border-dark-outline rounded-sm bg-dark-surface p-md flex flex-col gap-sm transition-colors'
+          : 'border border-light-outline rounded-sm bg-light-surface-container-low p-md flex flex-col gap-sm transition-colors';
+        title.className = dark ? 'font-title text-title-md text-dark-on-surface' : 'font-title text-title-md text-light-on-surface';
+        badge.className = dark ? 'font-label text-label-sm text-dark-on-surface-variant uppercase' : 'font-label text-label-sm text-light-on-surface-variant uppercase';
+        copy.className = dark ? 'font-label text-label-sm text-dark-on-surface-variant' : 'font-label text-label-sm text-light-on-surface-variant';
+
+        lightBtn.classList.toggle('border-2', !dark);
+        lightBtn.classList.toggle('border-light-outline', !dark);
+        lightBtn.classList.toggle('bg-light-surface-container-low', !dark);
+        lightBtn.classList.toggle('text-light-on-surface', !dark);
+        lightBtn.classList.toggle('border', dark);
+        lightBtn.classList.toggle('border-light-outline-variant', dark);
+        lightBtn.classList.toggle('text-light-on-surface-variant', dark);
+
+        darkBtn.classList.toggle('border-2', dark);
+        darkBtn.classList.toggle('border-light-outline', dark);
+        darkBtn.classList.toggle('bg-light-surface-container-low', dark);
+        darkBtn.classList.toggle('text-light-on-surface', dark);
+        darkBtn.classList.toggle('border', !dark);
+        darkBtn.classList.toggle('border-light-outline-variant', !dark);
+        darkBtn.classList.toggle('text-light-on-surface-variant', !dark);
+      }
+
+      lightBtn.addEventListener('click', () => setMode(false));
+      darkBtn.addEventListener('click', () => setMode(true));
+    })();
+  </script>
+</body>
+</html>

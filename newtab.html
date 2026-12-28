@@ -4,31 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IntentLock</title>
-  <link rel="stylesheet" href="newtab.css">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="lock-container">
-    <div class="header">
-      <h1>What are you trying to achieve?</h1>
-    </div>
-
-    <form id="intent-form" novalidate>
-      <div class="input-group">
-        <label for="intent-input">Intent</label>
-        <textarea id="intent-input" placeholder="Enter your task (e.g., 'Write Q3 report')" required autofocus maxlength="250"></textarea>
-      </div>
-
-      <div class="input-group">
-        <label for="time-budget">Minutes (optional)</label>
-        <input type="text" id="time-budget" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="30">
-      </div>
-
-      <button type="submit" id="start-btn">Lock in</button>
-    </form>
-
-    <div id="status-message" class="hidden"></div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <!-- newtab.js clones the template for the current state into #view. -->
+  <div class="min-h-screen flex flex-col">
+    <div id="app-header"></div>
+    <div id="view" class="flex-1 flex flex-col"></div>
   </div>
 
+  <!-- views:start (generated from views/*.html) -->
+
+<!-- views:end -->
   <script type="module" src="newtab.js"></script>
 </body>
 </html>

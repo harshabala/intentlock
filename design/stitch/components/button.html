@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Button — IntentLock 2.0 — Terminal Discipline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-xl max-w-5xl mx-auto">
+
+  <header class="mb-xl border-b border-light-outline-variant pb-lg">
+    <h1 class="font-headline text-headline-lg mb-sm">Button</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Strict 3-tier monochrome action hierarchy: Primary (solid inverted), Secondary (1px hairline), Tertiary (underlined link), plus Icon and Destructive.
+    </p>
+  </header>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">primary</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Use once per surface for the single highest-commitment action (e.g. Lock in, Close this tab).
+    </p>
+    <div class="flex flex-wrap items-center gap-md">
+      <!-- COMPONENT: button-primary -->
+      <button
+        data-component-id="button-primary"
+        data-component-type="button"
+        data-component-variant="primary"
+        type="button"
+        class="inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        <span data-design-text-token="label-lg">Lock in</span>
+      </button>
+
+      <!-- COMPONENT: button-secondary -->
+      <button
+        data-component-id="button-secondary"
+        data-component-type="button"
+        data-component-variant="secondary"
+        type="button"
+        class="inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        <span data-design-text-token="label-lg">Pause timer</span>
+      </button>
+
+      <!-- COMPONENT: button-tertiary -->
+      <button
+        data-component-id="button-tertiary"
+        data-component-type="button"
+        data-component-variant="tertiary"
+        type="button"
+        class="inline-flex items-center justify-center min-h-[44px] px-md py-sm bg-transparent text-light-on-surface-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+      >
+        <span data-design-text-token="label-lg">End session</span>
+      </button>
+
+      <!-- COMPONENT: button-destructive -->
+      <button
+        data-component-id="button-destructive"
+        data-component-type="button"
+        data-component-variant="destructive"
+        type="button"
+        class="inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border-2 border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary hover:text-light-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+      >
+        <span data-design-text-token="label-lg">Delete local data</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">icon</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Square 44px hairline utility button for compact header or modal actions.
+    </p>
+    <div class="flex flex-wrap items-center gap-md">
+      <!-- COMPONENT: button-icon -->
+      <button
+        data-component-id="button-icon"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Keyboard shortcuts"
+        class="inline-flex items-center justify-center w-[44px] h-[44px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm transition-colors duration-state-change ease-state-change hover:border-light-outline hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mb-xl">
+    <h2 class="font-headline text-headline-md mb-xs">with-icon</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-md">
+      Action button with a leading Material Symbol for clear intent cues.
+    </p>
+    <div class="flex flex-wrap items-center gap-md">
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        data-component-id="button-with-icon"
+        data-component-type="button"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+        <span data-design-text-token="label-lg">Test lock</span>
+      </button>
+    </div>
+  </section>
+
+</body>
+</html>

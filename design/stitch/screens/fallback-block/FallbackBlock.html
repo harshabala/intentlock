@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — User &amp; Screen Block</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-dark-25 {
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <main class="min-h-screen relative flex items-center justify-center p-lg">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+    <article
+      data-component-id="card-action-dark"
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-xl flex flex-col gap-lg"
+    >
+      <header class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span
+            data-component-id="badge-block-dark"
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">Screen block · User policy</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums min-w-0 truncate">
+            26:51 left
+          </span>
+        </div>
+
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface text-balance">
+          x.com is blocked during this session.
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">
+          Your Social Media policy is set to block during active focus sessions.
+        </p>
+      </header>
+
+      <!-- Visualize Value: Hard Boundary Diagram + IntentLock Barrier -->
+      <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">
+        <svg class="w-full h-[56px]" viewBox="0 0 400 56" fill="none" aria-hidden="true">
+          <circle class="vv-pulse-node" cx="16" cy="28" r="3" fill="#FFFFFF"/>
+          <line x1="19" y1="28" x2="210" y2="28" stroke="#FFFFFF" stroke-width="1"/>
+          <line x1="216" y1="8" x2="216" y2="48" stroke="#FF2A00" stroke-width="2"/>
+          <line class="vv-flow-dash" x1="224" y1="28" x2="380" y2="28" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="16" y="14" fill="#A3A3A3" font-family="IBM Plex Mono, monospace" font-size="10">INTENT</text>
+          <text x="228" y="14" fill="#FF2A00" font-family="IBM Plex Mono, monospace" font-size="10">BLOCKED</text>
+        </svg>
+
+        <div class="flex items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Active intent</span>
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">
+              Draft the Q3 planning doc
+            </p>
+          </div>
+          <button
+            id="policy-toggle-btn"
+            type="button"
+            aria-expanded="false"
+            class="shrink-0 inline-flex items-center gap-xs font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-on-surface"
+          >
+            <span id="policy-toggle-label">Inspect rule</span>
+            <i id="policy-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="policy-details" class="hidden disclosure-enter border border-dark-outline-variant bg-dark-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Matched policy</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">RULE // SOCIAL-STRICT</span>
+          </div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
+            Pattern: *.x.com · Action: Block
+          </p>
+        </div>
+      </div>
+
+      <footer class="flex flex-col gap-sm">
+        <a
+          href="../active-session/ActiveSession.html"
+          data-component-id="button-primary-dark"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Return to session</span>
+        </a>
+        <a
+          href="../settings/Settings.html"
+          data-component-id="button-secondary-dark"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low"
+        >
+          <i class="ph ph-sliders text-[16px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Edit site policies</span>
+        </a>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('policy-toggle-btn');
+      const toggleLabel = document.getElementById('policy-toggle-label');
+      const caret = document.getElementById('policy-caret');
+      const details = document.getElementById('policy-details');
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = details.classList.contains('hidden');
+        if (isHidden) {
+          details.classList.remove('hidden', 'surface-exit');
+          details.classList.add('disclosure-enter');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+          if (toggleLabel) toggleLabel.textContent = 'Hide rule';
+          if (caret) caret.style.transform = 'rotate(180deg)';
+        } else {
+          details.classList.remove('disclosure-enter');
+          details.classList.add('surface-exit');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          if (toggleLabel) toggleLabel.textContent = 'Inspect rule';
+          if (caret) caret.style.transform = '';
+          setTimeout(() => {
+            if (toggleBtn.getAttribute('aria-expanded') === 'false') {
+              details.classList.add('hidden');
+              details.classList.remove('surface-exit');
+            }
+          }, 150);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

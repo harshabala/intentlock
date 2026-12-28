@@ -19,6 +19,7 @@
     const attach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) { const s = attach.call(this, init); globalThis.__previewShadow = s; return s; };
   </script>
+  <script src="/overlay-design.js"></script>
   <script src="/intervention-overlay.js"></script>
   <script src="/checkin-prompt.js"></script>
 </head>

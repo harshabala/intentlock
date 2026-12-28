@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { privacyChrome, until } from './helpers/privacy-chrome.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
+import { loadUi } from './helpers/load-ui.mjs';
 import * as client from '../storage-client.js';
 import * as policy from '../heuristic-policy.js';
 import * as logs from '../error-log.js';
@@ -52,6 +53,7 @@ async function loadPage(file = 'newtab.js') {
     setInterval: () => 1, clearInterval() {}, setTimeout: () => 1,
     requestAnimationFrame: callback => callback(),
   });
+  await loadUi(context);
   const onboarding = await readFile(new URL('../onboarding.js', import.meta.url), 'utf8');
   vm.runInContext(onboarding.replace(/^import[\s\S]*?;\n/gm, '').replace('export function', 'function'), context);
   const source = await readFile(new URL('../' + file, import.meta.url), 'utf8');

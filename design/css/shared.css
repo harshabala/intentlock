@@ -1,0 +1,23 @@
+[hidden] { display: none !important; }
+
+/* Ordered dither densities (from the design's screens) */
+.dither-12 { background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px); background-size: 6px 6px; }
+.dither-25 { background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px); background-size: 4px 4px; }
+.dither-50 {
+  background-image:
+    linear-gradient(45deg, #000000 25%, transparent 25%),
+    linear-gradient(-45deg, #000000 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #000000 75%),
+    linear-gradient(-45deg, transparent 75%, #000000 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+.dither-dark-12 { background-image: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0.75px, transparent 0.75px); background-size: 6px 6px; }
+.dither-dark-25 { background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px); background-size: 4px 4px; }
+
+html[data-reduce-dither="true"] .dither-dark-12,
+html[data-reduce-dither="true"] .dither-dark-25 { background-image: none !important; }
+
+/* The orbital timer mark, in step with the page's theme. */
+.il-mark { display: inline-block; background: url("images/intentlock-icon-light.svg") center / contain no-repeat; }
+html.dark .il-mark, html.workspace-dark .il-mark { background-image: url("images/intentlock-icon-dark.svg"); }

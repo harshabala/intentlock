@@ -1,41 +1,42 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lock-surface theme-ready">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IntentLock — Drift</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="newtab.css">
   <link rel="stylesheet" href="intervention.css">
 </head>
 <body class="intervention">
   <main class="lock-container" role="dialog" aria-modal="true" aria-labelledby="intervention-title" aria-describedby="reason-text" tabindex="-1">
-    <div class="header">
+    <header class="above-line">
       <h1 id="intervention-title">You are drifting from your intent.</h1>
-      <p id="reason-text"></p>
-    </div>
-
-    <p class="intent-quote" id="current-intent">Loading...</p>
+      <p class="intent-quote intent-statement" id="current-intent" data-size="l">Loading…</p>
+    </header>
+    <div class="line lock-line" aria-hidden="true"></div>
 
     <form id="reflection-form">
-      <div class="input-group stagger-1">
+      <p id="reason-text" class="reason"></p>
+      <div class="stagger-1">
         <label for="reflection-input">Why?</label>
         <textarea id="reflection-input" placeholder="Enter why this page, given your intent." autofocus maxlength="2000"></textarea>
       </div>
+      <p id="transition-error" class="transition-error" role="alert" aria-live="polite"></p>
 
       <label class="related-toggle" for="intentlock-mark-related">
         <input type="checkbox" id="intentlock-mark-related">
         <span>This site is related to my intent</span>
       </label>
-
-      <p id="transition-error" class="transition-error" role="alert" aria-live="polite"></p>
-      <p id="continue-hint" class="field-hint">Write why to continue.</p>
-      <p id="lock-explanation" class="field-hint">Continue anyway allows this site for 5 minutes. Tick "related" to allow it for the rest of this session. Your time budget runs separately.</p>
+      <p id="continue-hint" hidden>Write why to continue.</p>
 
       <div class="intervention-actions">
-        <button type="button" id="return-btn" class="primary-btn btn--primary stagger-2">Close this tab</button>
-        <button type="submit" id="override-btn" class="override-btn btn--ghost stagger-3" aria-describedby="continue-hint">Continue anyway</button>
+        <button type="button" id="return-btn" class="primary-btn btn--primary"><i class="ph ph-x" aria-hidden="true"></i><span>Close this tab</span></button>
+        <button type="submit" id="override-btn" class="override-btn btn--ghost" aria-describedby="continue-hint"><i class="ph ph-arrow-right" aria-hidden="true"></i><span>Continue anyway</span></button>
         <button type="button" id="end-session-btn" class="end-session-btn">End session</button>
       </div>
+      <p id="lock-explanation" class="field-hint">Continue anyway allows this site for 5 minutes. Tick "related" to allow it for the rest of this session. Your time budget runs separately.</p>
     </form>
   </main>
 

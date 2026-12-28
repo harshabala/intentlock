@@ -70,9 +70,11 @@
     'ended': { local: { activeSession: session() }, state: drift, msg: { INTERVENTION_TRANSITION: { ok: true, closeTab: false } } },
     'override-ok': { local: { activeSession: session() }, state: { ...drift, originalUrl: '' } },
   };
+  // Areas add their own: design/preview/fixtures/*.js push (helpers) => ({ name: fixture }).
+  for (const add of globalThis.__fixtures || []) Object.assign(F, add({ now, MIN, INTENT, history, session, errors, drift }));
   const fx = F[fxName] || F.idle;
   const local = { theme, hasSeenOnboarding: true, trackingEnabled: true, privacyMutationState: { epoch: 1 }, ...fx.local };
-  const sessionStore = {};
+  const sessionStore = { ...fx.session };
   const listeners = { message: [], changed: [] };
   let lastError;
 
@@ -101,7 +103,7 @@
 
   function reply(message) {
     const override = fx.msg?.[message.type];
-    if (override) return override;
+    if (override) return typeof override === 'function' ? override(message, local) : override;
     switch (message.type) {
       case 'GET_SESSION': return { session: local.activeSession || null };
       case 'GET_INTERVENTION_STATE':
@@ -135,7 +137,8 @@
       sendMessage(message, cb) {
         const response = reply(message || {});
         if (delay < 0) return; // latency=-1 never answers: busy states stay on screen
-        setTimeout(() => cb?.(response), delay);
+        if (!cb) return new Promise((r) => { setTimeout(() => r(response), delay); });
+        setTimeout(() => cb(response), delay);
       },
       onMessage: { addListener: (l) => listeners.message.push(l), removeListener() {} },
       openOptionsPage() { location.href = '/options.html'; },
@@ -145,8 +148,10 @@
       session: area(sessionStore),
       onChanged: { addListener: (l) => listeners.changed.push(l), removeListener() {} },
     },
+    action: { openPopup: async () => {}, setIcon: async () => {} },
     tabs: {
       create() {},
+      query: (_q, cb) => { const tabs = [{ id: 7, url: 'https://docs.google.com/document', active: true }]; if (cb) later(() => cb(tabs)); return Promise.resolve(tabs); },
       getCurrent: (cb) => later(() => cb({ id: 7 })),
       remove: (_id, cb) => later(() => withError(fx.removeFails, () => cb?.())),
     },

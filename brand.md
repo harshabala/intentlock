@@ -1,7 +1,7 @@
 # Brand — IntentLock
 
 > **Product:** IntentLock — Private intentional browsing enforcer for Chrome.  
-> **Core System:** Described in `DESIGN.md` and implemented across `newtab.css`, `intervention.css`, and `checkin-prompt.js`.
+> **Core System:** Described in `DESIGN.md` and built from `tokens.css` and `design/icons/`.
 
 ---
 
@@ -16,13 +16,14 @@
 ## 2. Visual DNA
 
 - **Aesthetic:** Swiss Modernism / Visualized Value Monochrome.
-- **Canvas:** Cinema Black (`#000000`) or Stark White (`#ffffff`).
+- **Canvas:** Light or near-black, following the system. Absolute black is the lock only.
 - **Typography:**
   - **Structure & Telemetry:** IBM Plex Mono.
-  - **Intent & Humanity:** Source Serif 4.
+  - **Intent & Humanity:** Source Serif 4; the statement itself in its Display italic.
 - **Geometry:** 1px hairlines, 2px corner radius.
-- **Texture:** Diagonal hatch line work (`.vv-hatch`).
-- **Motion:** 160ms shutter-fast transitions with strict reduced-motion overrides.
+- **Line:** One hairline under the statement. Solid is on intent, hatch is drift, dashed is paused.
+- **Icons:** Phosphor regular.
+- **Motion:** The statement and line travel between screens; the lock closes like a shutter. Reduced motion turns it all off.
 
 ---
 

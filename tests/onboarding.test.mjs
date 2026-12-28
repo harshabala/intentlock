@@ -10,6 +10,7 @@ import {
 } from '../heuristic-policy.js';
 import { createClassicContext } from './helpers/load-classic-script.mjs';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
+import { loadUi } from './helpers/load-ui.mjs';
 
 function buttonByText(root, text) {
   return root.querySelectorAll('button').find((el) => el.textContent === text) || null;
@@ -19,6 +20,7 @@ async function loadOnboardingWizard(globals) {
   let code = await readFile(new URL('../onboarding.js', import.meta.url), 'utf8');
   code = code.replace(/import\s*\{[^}]*\}\s*from\s*['"]\.\/storage-client\.js['"]\s*;\s*/, '');
   code = code.replace(/import\s*\{[\s\S]*?\}\s*from\s*['"]\.\/heuristic-policy\.js['"]\s*;\s*/, '');
+  code = code.replace(/import\s*\{[^}]*\}\s*from\s*['"]\.\/ui\.js['"]\s*;\s*/, '');
   code = code.replace(/export\s+function\s+showOnboardingWizard/, 'function showOnboardingWizard');
   const context = createClassicContext({
     INTENT_CATEGORIES,
@@ -28,6 +30,7 @@ async function loadOnboardingWizard(globals) {
     guardStorageContinuation,
     ...globals,
   });
+  await loadUi(context);
   vm.runInContext(code, context, { filename: 'onboarding.js' });
   return context;
 }
