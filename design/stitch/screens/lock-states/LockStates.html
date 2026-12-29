@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Lock States</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+  <!-- Preview State Switcher (Dark Overlay Surface) -->
+  <div class="relative z-20 border-b border-dark-outline-variant bg-dark-surface-container-low px-md py-sm">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-sm">
+      <div class="flex flex-wrap items-center gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase mr-xs">Preview state</span>
+        <button type="button" data-state-btn="budget" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline bg-dark-primary text-dark-on-primary font-label text-label-sm">Budget exceeded</button>
+        <button type="button" data-state-btn="custom" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Blocked site</button>
+        <button type="button" data-state-btn="expired" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Lock expired</button>
+        <button type="button" data-state-btn="load-error" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Load error</button>
+        <button type="button" data-state-btn="tab-closed" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Tab closed</button>
+        <button type="button" data-state-btn="session-ended" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Session ended</button>
+        <button type="button" data-state-btn="override" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Override accepted</button>
+        <button type="button" data-state-btn="turned-off" class="state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline">Lock turned off</button>
+      </div>
+      <button type="button" id="toggle-action-error" aria-pressed="false" class="min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm inline-flex items-center gap-xs hover:border-dark-outline">
+        <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+        <span>Action error: Off</span>
+      </button>
+    </div>
+  </div>
+
+  <main class="flex-1 relative flex items-center justify-center p-md sm:p-lg">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-id="card-action-dark"
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-lg sm:p-xl flex flex-col gap-lg"
+    >
+      <!-- Header -->
+      <header class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span
+            id="lock-status-badge"
+            data-component-id="badge-inverted-dark"
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase"
+          >
+            <span id="lock-status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="lock-status-text" data-design-text-token="label-sm">Budget exceeded</span>
+          </span>
+          <span id="lock-meta-right" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+            07:19 over
+          </span>
+        </div>
+
+        <h1 id="lock-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface text-balance break-words [overflow-wrap:anywhere]">
+          Time budget exceeded.
+        </h1>
+        <p id="lock-subcopy" data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant break-words">
+          Your time budget has run out. End the session when you are done.
+        </p>
+      </header>
+
+      <!-- Budget / Blocked Vector Strip (Shown for Budget exceeded & Blocked site) -->
+      <div id="lock-vector-block" class="border-y border-dark-outline-variant py-md flex flex-col gap-md">
+        <!-- Budget Overrun SVG -->
+        <svg id="svg-budget" class="w-full h-[48px]" viewBox="0 0 400 48" fill="none" aria-hidden="true">
+          <text x="0" y="12" fill="#A3A3A3" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">BUDGET</text>
+          <text x="316" y="12" fill="#FF2A00" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">OVERRUN</text>
+          <circle cx="6" cy="30" r="3" fill="#FFFFFF"/>
+          <line x1="9" y1="30" x2="296" y2="30" stroke="#FFFFFF" stroke-width="1.25"/>
+          <line x1="300" y1="18" x2="300" y2="42" stroke="#FF2A00" stroke-width="1.5"/>
+          <line class="vv-flow-dash" x1="304" y1="30" x2="394" y2="30" stroke="#FF2A00" stroke-width="1.5" stroke-dasharray="4 4"/>
+        </svg>
+
+        <!-- Blocked Policy SVG (hidden by default) -->
+        <svg id="svg-blocked" class="hidden w-full h-[48px]" viewBox="0 0 400 48" fill="none" aria-hidden="true">
+          <text x="0" y="12" fill="#A3A3A3" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">INTENT</text>
+          <text x="316" y="12" fill="#FF2A00" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">BLOCKED</text>
+          <circle cx="6" cy="30" r="3" fill="#FFFFFF"/>
+          <line x1="9" y1="30" x2="280" y2="30" stroke="#FFFFFF" stroke-width="1.25"/>
+          <line x1="286" y1="18" x2="286" y2="42" stroke="#FF2A00" stroke-width="1.5"/>
+          <line x1="292" y1="30" x2="394" y2="30" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"/>
+        </svg>
+
+        <div class="flex flex-col gap-xs">
+          <span id="intent-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Your intent</span>
+          <p id="intent-value" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">
+            Draft the Q3 planning doc
+          </p>
+        </div>
+      </div>
+
+      <!-- Budget Exceeded Reflection Form -->
+      <form id="budget-form" class="flex flex-col gap-md" onsubmit="event.preventDefault();">
+        <div data-component-id="input-field-text-dark" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+          <div class="inline-flex items-center gap-xs">
+            <label for="why-input" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+            <span class="info-tip-wrap">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About budget override">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span role="tooltip" class="info-tip-panel">Continuing does not add time to your budget. It records your reason and keeps this tab open.</span>
+            </span>
+          </div>
+          <textarea
+            id="why-input"
+            rows="3"
+            placeholder="Write why this page supports your intent..."
+            class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"
+          ></textarea>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
+            Continuing does not add time to your budget.
+          </span>
+        </div>
+
+        <label class="inline-flex items-center gap-sm cursor-pointer select-none">
+          <input id="allow-session-check" type="checkbox" class="w-md h-md rounded-sm border-dark-outline bg-dark-surface text-dark-primary focus:ring-dark-outline">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">This site is related to my intent</span>
+        </label>
+
+        <footer class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button
+              id="budget-close-btn"
+              data-component-id="button-primary-dark"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85"
+            >
+              <i class="ph ph-x-circle text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Close this tab</span>
+            </button>
+            <button
+              id="budget-continue-btn"
+              data-component-id="button-secondary-dark"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="submit"
+              disabled
+              class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i class="ph ph-arrow-clockwise text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Continue anyway</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-center">
+            <button
+              id="budget-end-btn"
+              data-component-id="button-tertiary-dark"
+              data-component-type="button"
+              data-component-variant="tertiary"
+              type="button"
+              class="min-h-[36px] px-md rounded-sm text-dark-on-surface-variant underline underline-offset-4 font-label text-label-sm hover:text-dark-on-surface"
+            >
+              <span data-design-text-token="label-sm">End session</span>
+            </button>
+          </div>
+        </footer>
+      </form>
+
+      <!-- Blocked Site Actions (No override on lock screen per Gap 8 rule) -->
+      <div id="custom-actions" class="hidden flex flex-col gap-sm">
+        <a
+          href="../active-session/ActiveSession.html"
+          data-component-id="button-primary-dark"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Return to session</span>
+        </a>
+        <a
+          href="../settings/Settings.html"
+          data-component-id="button-secondary-dark"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low"
+        >
+          <i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Edit site policies</span>
+        </a>
+      </div>
+
+      <!-- After-Lock Terminal Actions -->
+      <div id="after-actions" class="hidden border-t border-dark-outline-variant pt-md flex flex-col gap-sm">
+        <button
+          id="after-primary-btn"
+          data-component-id="button-primary-dark"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <span id="after-primary-label" data-design-text-token="label-lg">Close this tab</span>
+        </button>
+        <a
+          id="after-secondary-link"
+          href="../new-tab/NewTab.html"
+          data-component-id="button-secondary-dark"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low"
+        >
+          <span id="after-secondary-label" data-design-text-token="label-lg">Start a new session</span>
+        </a>
+      </div>
+
+      <!-- One Error Line for an Action That Failed (Available on Every Lock) -->
+      <div id="lock-action-error" role="alert" class="hidden px-md py-sm bg-dark-surface-container-low border border-signal rounded-sm flex items-center gap-sm">
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p id="lock-action-error-text" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">
+          Could not save your action. Try again or close this tab.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var states = {
+        budget: {
+          badge: 'Budget exceeded',
+          dotSignal: true,
+          metaRight: '07:19 over',
+          heading: 'Time budget exceeded.',
+          subcopy: 'Your time budget has run out. End the session when you are done.',
+          showVector: true,
+          svgType: 'budget',
+          intentLabel: 'Your intent',
+          mode: 'budget',
+          errorText: 'Could not record your reason. Try again or close this tab.'
+        },
+        custom: {
+          badge: 'Site blocked · Your list',
+          dotSignal: true,
+          metaRight: 'Locked at once',
+          heading: 'a-very-long-subdomain.of-some-distracting-site.example.com is blocked during this session.',
+          subcopy: 'This site is on your block list for active focus sessions.',
+          showVector: true,
+          svgType: 'blocked',
+          intentLabel: 'Active intent',
+          mode: 'custom',
+          errorText: 'Could not open site policies. Return to session to edit them.'
+        },
+        expired: {
+          badge: 'Lock expired',
+          dotSignal: false,
+          metaRight: '',
+          heading: 'This lock is no longer active.',
+          subcopy: 'The session ended or this lock was already resolved.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Close this tab',
+          secondaryLabel: 'Start a new session',
+          secondaryHref: '../new-tab/NewTab.html',
+          errorText: 'Could not close this tab. Close it manually.'
+        },
+        'load-error': {
+          badge: 'Load failed',
+          dotSignal: true,
+          metaRight: '',
+          heading: 'Lock details could not load.',
+          subcopy: 'The page state is unavailable right now. Reload this tab or return to your session.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Reload this tab',
+          secondaryLabel: 'Return to session',
+          secondaryHref: '../active-session/ActiveSession.html',
+          errorText: 'Reload failed. Check the extension and try again.'
+        },
+        'tab-closed': {
+          badge: 'Tab closed',
+          dotSignal: false,
+          metaRight: '',
+          heading: 'This tab was already closed.',
+          subcopy: 'It is no longer open in your browser. You can close this window safely.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Return to session',
+          secondaryLabel: 'Start a new session',
+          secondaryHref: '../new-tab/NewTab.html',
+          errorText: 'Could not switch tabs. Return to your browser window.'
+        },
+        'session-ended': {
+          badge: 'Session ended',
+          dotSignal: false,
+          metaRight: '',
+          heading: 'Your focus session has ended.',
+          subcopy: 'This lock is cleared. Start a new session when you are ready.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Close this tab',
+          secondaryLabel: 'Start a new session',
+          secondaryHref: '../new-tab/NewTab.html',
+          errorText: 'Could not close this tab. Close it manually.'
+        },
+        override: {
+          badge: 'Override accepted',
+          dotSignal: false,
+          metaRight: '5 min grace',
+          heading: 'Override accepted.',
+          subcopy: 'Returning you to the page. Your 5-minute grace window is now active.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Open page now',
+          secondaryLabel: 'Return to session',
+          secondaryHref: '../active-session/ActiveSession.html',
+          errorText: 'Could not navigate back to the page. Reload the tab.'
+        },
+        'turned-off': {
+          badge: 'Lock turned off',
+          dotSignal: false,
+          metaRight: '',
+          heading: 'Locking is turned off.',
+          subcopy: 'This site is no longer locked for your active session.',
+          showVector: false,
+          mode: 'after',
+          primaryLabel: 'Open page now',
+          secondaryLabel: 'Return to session',
+          secondaryHref: '../active-session/ActiveSession.html',
+          errorText: 'Could not open the page. Reload this tab.'
+        }
+      };
+
+      var currentState = 'budget';
+      var showError = false;
+
+      var badgeText = document.getElementById('lock-status-text');
+      var badgeDot = document.getElementById('lock-status-dot');
+      var metaRight = document.getElementById('lock-meta-right');
+      var heading = document.getElementById('lock-heading');
+      var subcopy = document.getElementById('lock-subcopy');
+      var vectorBlock = document.getElementById('lock-vector-block');
+      var svgBudget = document.getElementById('svg-budget');
+      var svgBlocked = document.getElementById('svg-blocked');
+      var intentLabel = document.getElementById('intent-label');
+      var budgetForm = document.getElementById('budget-form');
+      var customActions = document.getElementById('custom-actions');
+      var afterActions = document.getElementById('after-actions');
+      var afterPrimaryLabel = document.getElementById('after-primary-label');
+      var afterSecondaryLabel = document.getElementById('after-secondary-label');
+      var afterSecondaryLink = document.getElementById('after-secondary-link');
+      var errorBanner = document.getElementById('lock-action-error');
+      var errorTextEl = document.getElementById('lock-action-error-text');
+      var errorToggleBtn = document.getElementById('toggle-action-error');
+      var whyInput = document.getElementById('why-input');
+      var continueBtn = document.getElementById('budget-continue-btn');
+
+      function applyState(key) {
+        currentState = key;
+        var s = states[key];
+        badgeText.textContent = s.badge;
+        badgeDot.className = s.dotSignal
+          ? 'w-2 h-2 rounded-full bg-signal signal-pulse'
+          : 'w-2 h-2 rounded-full bg-dark-on-surface';
+        metaRight.textContent = s.metaRight;
+        metaRight.classList.toggle('hidden', !s.metaRight);
+        heading.textContent = s.heading;
+        subcopy.textContent = s.subcopy;
+
+        vectorBlock.classList.toggle('hidden', !s.showVector);
+        if (s.showVector) {
+          svgBudget.classList.toggle('hidden', s.svgType !== 'budget');
+          svgBlocked.classList.toggle('hidden', s.svgType !== 'blocked');
+          intentLabel.textContent = s.intentLabel;
+        }
+
+        budgetForm.classList.toggle('hidden', s.mode !== 'budget');
+        customActions.classList.toggle('hidden', s.mode !== 'custom');
+        afterActions.classList.toggle('hidden', s.mode !== 'after');
+
+        if (s.mode === 'after') {
+          afterPrimaryLabel.textContent = s.primaryLabel;
+          afterSecondaryLabel.textContent = s.secondaryLabel;
+          afterSecondaryLink.setAttribute('href', s.secondaryHref);
+        }
+
+        errorTextEl.textContent = s.errorText;
+        errorBanner.classList.toggle('hidden', !showError);
+
+        document.querySelectorAll('.state-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-state-btn') === key;
+          btn.className = active
+            ? 'state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline bg-dark-primary text-dark-on-primary font-label text-label-sm'
+            : 'state-btn min-h-[32px] px-sm rounded-sm border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-dark-outline';
+        });
+      }
+
+      document.querySelectorAll('.state-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyState(btn.getAttribute('data-state-btn'));
+        });
+      });
+
+      errorToggleBtn.addEventListener('click', function () {
+        showError = !showError;
+        errorToggleBtn.setAttribute('aria-pressed', String(showError));
+        errorToggleBtn.querySelector('span:last-child').textContent = showError ? 'Action error: On' : 'Action error: Off';
+        errorToggleBtn.classList.toggle('border-signal', showError);
+        errorBanner.classList.toggle('hidden', !showError);
+      });
+
+      if (whyInput && continueBtn) {
+        whyInput.addEventListener('input', function () {
+          continueBtn.disabled = whyInput.value.trim().length < 4;
+        });
+      }
+
+      applyState('budget');
+    })();
+  </script>
+</body>
+</html>
