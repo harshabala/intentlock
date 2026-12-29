@@ -177,9 +177,11 @@ test('the clock shows the real budget, or nothing when there is none', async () 
   assert.equal(api.budgetLeftMs({ ...session, timeBudget: null }, now), null);
   assert.equal(api.formatClock(3_723_000), '1:02:03');
   overlay.show({ intent: 'Write the tests', session: { startTime: Date.now(), timeBudget: null } });
+  assert.equal(find('[data-role="timer"]').textContent, '00:00 elapsed', 'no budget: no time left to claim');
+  overlay.show({ intent: 'Write the tests', session: { startTime: Date.now() - 120_000, timeBudget: 1 } });
+  assert.match(find('[data-role="timer"]').textContent, /over$/);
+  overlay.show({ intent: 'Write the tests' });
   assert.equal(find('[data-role="timer"]').hidden, true);
-  overlay.show({ intent: 'Write the tests', session: { startTime: Date.now() - 60_000, timeBudget: 1 } });
-  assert.match(find('[data-role="timer"]').textContent, /left$|over$/);
 });
 
 test('showing the same lock again keeps what the user typed; hiding removes it from the page', async () => {
@@ -240,4 +242,33 @@ test('the lock goes back on top when the page opens a dialog or popover over it'
   assert.equal(opened, 2);
   overlay.hide();
   assert.equal(windowListeners.has('toggle'), false, 'nothing is left on the page');
+});
+
+test('the budget waits on every lock but its own, and a session without one counts up', async () => {
+  const { overlay, find } = await mount();
+  const running = { startTime: Date.now() - 18 * 60_000, timeBudget: 45 };
+  overlay.show({ session: running, state: { nonce: 'a' } });
+  assert.match(find('[data-role="waiting-text"]').textContent, /^Budget waiting · 2[67]:\d\d left$/);
+  assert.equal(find('[data-role="timer"]').hidden, true);
+
+  overlay.show({ session: { ...running, timeBudget: 1 }, state: { nonce: 'b', kind: 'budget' }, reason: 'Time budget exceeded.' });
+  assert.equal(find('[data-role="waiting"]').hidden, true);
+  assert.match(find('[data-role="timer"]').textContent, /over$/);
+
+  overlay.show({ session: { ...running, pausedAt: Date.now() }, state: { nonce: 'c', kind: 'policy', originalUrl: 'https://x.example/' } });
+  assert.equal(find('[data-role="waiting"]').hidden, true, 'a pause the person chose is not the lock waiting');
+  assert.equal(find('[data-role="badge"]').textContent, 'Site blocked · Your list');
+
+  overlay.show({ session: { startTime: Date.now() - 4_360_000, timeBudget: null }, state: { nonce: 'd' } });
+  assert.equal(find('[data-role="badge"]').textContent, 'Drift detected · No budget');
+  assert.equal(find('[data-role="timer"]').textContent, '1:12:40 elapsed');
+  assert.match(find('[data-role="reason"]').textContent, /^Open session with no time limit\./);
+});
+
+test('the budget lock never promises a session-long allow', async () => {
+  const { overlay, find } = await mount();
+  overlay.show({ state: { nonce: 'n', kind: 'budget' } });
+  find('#intentlock-mark-related').checked = true;
+  find('#intentlock-mark-related').dispatchEvent({ type: 'change' });
+  assert.equal(find('[data-role="continue-label"]').textContent, 'Continue anyway');
 });

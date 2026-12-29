@@ -1,5 +1,5 @@
 import { test, expect, closedOverlay } from './fixtures.mjs';
-import { lockHost, onboard, configure, start, visit, locked } from './steps.mjs';
+import { endToReport, lockHost, onboard, configure, start, visit, locked } from './steps.mjs';
 
 test('first run, blank budget, related work, real lock, reflection, reload and session-scoped exception', async ({ journey }) => {
   const home = await onboard(journey);
@@ -78,9 +78,7 @@ test('first run, blank budget, related work, real lock, reflection, reload and s
   }
 
   await home.bringToFront();
-  await home.getByRole('button', { name: 'End session', exact: true }).click();
-  await home.getByRole('dialog').getByRole('button', { name: 'End session', exact: true }).click();
-  await expect(home.getByRole('heading', { name: 'Session report', exact: true })).toBeVisible();
+  await endToReport(home);
   await home.goto(journey.extensionUrl('newtab.html'));
   expect(await start(home, journey)).not.toBe(firstId);
   expect((await journey.storage()).relatedDomainMarks || {}).toEqual({});
@@ -115,7 +113,6 @@ test('independent tab locks, opt-out, deletion and fresh onboarding', async ({ j
   expect(states[0].originalUrl).toBe(second.url());
 
   await options.bringToFront();
-  await options.locator('#more-data-btn').click();
   await options.locator('#tracking-toggle').click();
   await expect(options.locator('#data-status')).toHaveText('Tracking disabled.');
   await expect(second.locator(lockHost)).not.toBeVisible();

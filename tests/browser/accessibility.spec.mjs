@@ -136,14 +136,29 @@ for (const colorScheme of ['light', 'dark']) {
       prompt.show({ id: 'a11y', intent: 'Draft quarterly report', why: "You're watching a video that doesn't look related to your task." });
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const shadow = document.getElementById('intentlock-checkin-host').shadowRoot;
-      const buttons = [...shadow.querySelectorAll('button')].map(b => b.querySelector('span span, i + span').textContent.trim());
+      const buttons = [...shadow.querySelectorAll('button[data-answer]')].map(b => b.querySelector('span span, i + span').textContent.trim());
       const focusable = [...shadow.querySelectorAll('button, input')].every(el => el.tabIndex >= 0);
       const role = shadow.querySelector('[role=dialog]').getAttribute('aria-modal');
       const drifted = history.length > 1 ? 'I drifted, go back' : 'I drifted, close this tab';
       const yesFocused = shadow.activeElement === shadow.getElementById('intentlock-checkin-yes');
-      return { problems: run(shadow), buttons, focusable, role, drifted, yesFocused };
+      const problems = run(shadow);
+
+      // The same card as a 30 second warning, after an answer that could not be saved.
+      const warning = globalThis.IntentLock.checkinPrompt.createCheckinPrompt({ shadowMode: 'open', onAnswer: () => Promise.reject(new Error('no')) });
+      prompt.hide();
+      document.getElementById('intentlock-checkin-host')?.remove();
+      warning.show({ id: 'a11y-2', intent: 'Draft quarterly report', why: 'This page does not match.', lockAt: Date.now() + 25_000,
+        session: { isActive: true, startTime: Date.now(), timeBudget: 30 } });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const card = document.getElementById('intentlock-checkin-host').shadowRoot;
+      card.getElementById('intentlock-checkin-yes').click();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const retry = card.getElementById('intentlock-checkin-retry').checkVisibility();
+      return { problems, warningProblems: run(card), retry, buttons, focusable, role, drifted, yesFocused };
     }, audit.toString());
     expect(result.problems).toEqual([]);
+    expect(result.warningProblems).toEqual([]);
+    expect(result.retry).toBe(true);
     expect(result.buttons).toEqual([
       'Yes, this is for my task',
       'Just a quick check (5 min)',

@@ -1,7 +1,7 @@
 import { isSessionPaused } from '../session-metrics.js';
 import { announce, cloneTemplate, formatClock } from '../ui.js';
 import {
-  CELL, RING_LENGTH, bindEndDialog, densityCells, onPlainClick, onSpace, plural, renderCells, screenFor,
+  CELL, RING_LENGTH, bindEndDialog, densityCells, densityScale, onPlainClick, onSpace, plural, renderCells, scaleCaption, screenFor,
   sessionNumbers, setIntent, setRingClock, showProblem,
 } from './session-parts.js';
 
@@ -41,19 +41,29 @@ export function render(ctx, data) {
     const { elapsed, budget, remaining } = sessionNumbers(session);
     const hasBudget = budget !== null;
     const percent = hasBudget ? Math.min(100, (elapsed / budget) * 100) : 0;
-    drawState(isSessionPaused(session));
-    if (hasBudget) setRingClock(find('paused-readout'), Math.abs(remaining), remaining < 0 ? '+' : '');
-    else setRingClock(find('paused-readout'), elapsed);
+    const paused = isSessionPaused(session);
+    const over = hasBudget && remaining < 0;
+    drawState(paused);
+    if (paused) {
+      let badge = 'Session paused // Hold';
+      if (over) badge = 'Paused · Over budget';
+      else if (!hasBudget) badge = 'Paused · No budget';
+      find('paused-badge').textContent = badge;
+    }
+    find('paused-state-label').textContent = over ? 'Over by' : paused ? 'Hold' : 'Active';
+    setRingClock(find('paused-readout'), hasBudget ? Math.abs(remaining) : elapsed);
     find('paused-meter').hidden = !hasBudget;
     find('paused-elapsed-bar').style.width = `${percent.toFixed(1)}%`;
     find('paused-remaining-bar').style.width = `${(100 - percent).toFixed(1)}%`;
     find('paused-arc').setAttribute('stroke-dashoffset', (RING_LENGTH * (1 - percent / 100)).toFixed(1));
-    find('paused-elapsed-readout').textContent = hasBudget ? `${formatClock(elapsed)} elapsed` : 'Open session';
-    find('paused-budget-readout').textContent = hasBudget ? `${formatClock(budget)} budget` : 'No budget';
+    find('paused-elapsed-readout').textContent = over ? `${formatClock(budget)} budget` : hasBudget ? `${formatClock(elapsed)} elapsed` : 'Open session';
+    find('paused-budget-readout').textContent = over ? `Over by ${formatClock(-remaining)}` : hasBudget ? `${formatClock(budget)} budget` : 'No budget';
     renderCells(find('paused-density'), densityCells(session, {
       current: shownPaused ? CELL.held : CELL.current,
       remaining: CELL.open,
     }));
+    const scale = densityScale(session);
+    find('paused-scale').textContent = scaleCaption(scale.cells, scale.minutesPerCell);
     // Only a budget can be extended.
     find('extend-btn').hidden = !hasBudget;
     find('end-btn').classList.toggle('sm:col-span-2', !hasBudget);
@@ -75,7 +85,7 @@ export function render(ctx, data) {
       if (response.session?.isActive) ctx.route(response.session);
     }, (error) => {
       button.disabled = false;
-      showProblem(root, error.message);
+      showProblem(root, `${message.type === 'EXTEND_SESSION' ? 'Could not extend the budget.' : 'Could not resume the timer.'} ${error.message}`);
     });
   }
 

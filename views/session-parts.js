@@ -7,10 +7,11 @@ export const RING_LENGTH = 465;
 
 export const CELL = {
   focused: 'bg-light-primary',
-  unsure: 'dither-25 border border-light-outline',
-  drift: 'dither-50 border border-light-outline',
-  current: 'bg-signal',
-  held: 'bg-signal pause-hold-blink',
+  unsure: 'cell-unsure border border-light-outline-variant',
+  drift: 'bg-signal',
+  current: 'bg-light-surface-container border border-light-outline signal-pulse',
+  held: 'bg-light-surface-container border border-light-outline pause-hold-blink',
+  waiting: 'bg-light-surface-container border border-light-outline',
   remaining: 'bg-light-surface-container border border-light-outline-variant',
   open: 'bg-light-surface border border-light-outline-variant',
 };
@@ -20,6 +21,37 @@ export function sessionNumbers(session) {
   const elapsed = Math.floor(activeElapsedMs(session) / 1000) * 1000;
   const budget = Number.isFinite(session.timeBudget) && session.timeBudget > 0 ? session.timeBudget * 60000 : null;
   return { elapsed, budget, remaining: budget === null ? null : budget - elapsed };
+}
+
+// A lock on the tab in front stops the clock. A pause the person chose is not waiting.
+export function isWaiting(session) {
+  return Number.isFinite(session?.lockedAt) && !isSessionPaused(session);
+}
+
+export function lockedHost(states, sessionId) {
+  const [lock] = Object.values(states || {})
+    .filter((state) => state && state.sessionId === sessionId && state.kind !== 'budget')
+    .sort((a, b) => Number(b.displayed === true) - Number(a.displayed === true) || (b.timestamp || 0) - (a.timestamp || 0));
+  try {
+    const { protocol, hostname } = new URL(lock.originalUrl);
+    return /^https?:$/.test(protocol) ? hostname.replace(/^www\./, '').toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+// The most common kind among the recorded minutes a cell covers; a tie goes to drift, then unsure.
+export function focusLetter(minutes, from, to) {
+  const start = Math.floor(from);
+  const slice = String(minutes || '').slice(start, Math.max(start + 1, Math.floor(to)));
+  const count = (letter) => slice.split(letter).length - 1;
+  const best = ['d', 'l', 'a'].reduce((a, b) => (count(b) > count(a) ? b : a));
+  return count(best) > 0 ? best : null;
+}
+
+export function scaleCaption(cells, perCell) {
+  const size = Number.isInteger(perCell) ? perCell : perCell.toFixed(1);
+  return `${cells} cells · 1 cell = ${size}m${perCell > 1 ? ' (scaled)' : ''}`;
 }
 
 export function screenFor(session) {
@@ -63,7 +95,7 @@ export function renderCells(host, classes) {
   while (host.children.length > classes.length) host.children[host.children.length - 1].remove();
   while (host.children.length < classes.length) host.appendChild(document.createElement('span'));
   classes.forEach((name, i) => {
-    const className = `h-[6px] ${name}`;
+    const className = `h-2.5 rounded-[1px] ${name}`;
     if (host.children[i].className !== className) host.children[i].className = className;
   });
 }
@@ -72,19 +104,11 @@ export function renderCells(host, classes) {
 export function densityScale(session) {
   const { elapsed, budget } = sessionNumbers(session);
   if (budget === null) return { cells: CELL_COUNT, minutesPerCell: Math.ceil((Math.floor(elapsed / 60000) + 1) / CELL_COUNT) };
-  const minutes = budget / 60000;
+  const minutes = Math.max(budget, elapsed) / 60000;
   return minutes <= CELL_COUNT ? { cells: Math.ceil(minutes), minutesPerCell: 1 } : { cells: CELL_COUNT, minutesPerCell: minutes / CELL_COUNT };
 }
 
-function pastCell(minutes, from, to) {
-  const start = Math.floor(from);
-  const slice = minutes.slice(start, Math.max(start + 1, Math.floor(to)));
-  if (!slice) return CELL.focused;
-  const count = (letter) => slice.split(letter).length - 1;
-  if (count('d') * 2 >= slice.length) return CELL.drift;
-  if (count('a') * 2 >= slice.length) return CELL.focused;
-  return CELL.unsure;
-}
+const LETTER_CELLS = { a: CELL.focused, l: CELL.unsure, d: CELL.drift };
 
 export function densityCells(session, { current = CELL.current, remaining = CELL.remaining } = {}) {
   const { cells, minutesPerCell } = densityScale(session);
@@ -92,18 +116,16 @@ export function densityCells(session, { current = CELL.current, remaining = CELL
   const minutes = typeof session.metrics?.minutes === 'string' ? session.metrics.minutes : '';
   return Array.from({ length: cells }, (_, i) => {
     if (i === now) return current;
-    return i < now ? pastCell(minutes, i * minutesPerCell, (i + 1) * minutesPerCell) : remaining;
+    if (i > now) return remaining;
+    // A minute with nothing recorded is left empty rather than called aligned.
+    return LETTER_CELLS[focusLetter(minutes, i * minutesPerCell, (i + 1) * minutesPerCell)] || remaining;
   });
 }
 
 export function densityTip(session) {
   const { minutesPerCell } = densityScale(session);
   const size = Number.isInteger(minutesPerCell) ? plural(minutesPerCell, 'minute') : `about ${minutesPerCell.toFixed(1)} minutes`;
-  const minutes = session.metrics?.minutes;
-  const legend = typeof minutes === 'string' && /[dl]/.test(minutes)
-    ? 'solid is focused, dithered is unsure or off intent, red is current, grey is remaining.'
-    : 'solid is focused, red is current, dithered is remaining.';
-  return `Each cell represents ${size} of your ${session.timeBudget > 0 ? 'budget' : 'session'}—${legend}`;
+  return `Each cell represents ${size} of your ${session.timeBudget > 0 ? 'budget' : 'session'}: solid is aligned, dotted is unsure, red is drift, outlined is now.`;
 }
 
 export function showProblem(root, message) {
@@ -143,7 +165,7 @@ export function endSession(root, ctx, session, button) {
     button.disabled = false;
     const modal = root.querySelector('#end-modal');
     if (modal) closeDialog(modal);
-    showProblem(root, error.message);
+    showProblem(root, `Could not end the session. ${error.message}`);
   });
 }
 

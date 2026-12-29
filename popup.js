@@ -4,10 +4,11 @@ import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardS
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
 import { announce, formatClock, installPage, isStill, setDisclosure } from './ui.js';
+import { isWaiting, lockedHost } from './views/session-parts.js';
 
 const CIRCUMFERENCE = 427.26;
 const VERDICTS = { aligned: 'Aligned', uncertain: 'Uncertain', drift: 'Drift', blocked: 'Blocked' };
-const KEYS = ['activeSession', 'sessionHistory', 'llmBackoffUntil', 'trackingEnabled', 'privacyMutationState'];
+const KEYS = ['activeSession', 'sessionHistory', 'llmBackoffUntil', 'llmBackoffKind', 'trackingEnabled', 'privacyMutationState', 'interventionStates'];
 
 const el = (id) => document.getElementById(id);
 
@@ -15,6 +16,7 @@ let dataDeletionInProgress = false;
 let privacyRevision = 0;
 let current = null; // the running session, or null
 let trackingOff = false;
+let waiting = false;
 let justEnded = false;
 let busy = false;
 
@@ -37,9 +39,24 @@ function setReadout(id, text) {
   el(id).hidden = !text;
 }
 
-function setStatus(text, dot) {
+function setStatus(text, dot, border = 'border-light-outline-variant') {
   setText('popup-status-text', text);
   el('popup-status-dot').className = `${dot} inline-block w-2 h-2 rounded-none`;
+  for (const name of ['border-light-outline-variant', 'border-light-outline', 'border-signal']) el('popup-status-badge').classList.toggle(name, name === border);
+}
+
+// A strip with a dot keeps its mark, so only its sentence is replaced.
+function setStrip(id, text) {
+  el(id).querySelector('p').textContent = text || '';
+  el(id).hidden = !text;
+}
+
+function setExplain(explain) {
+  el('popup-explain').hidden = !explain;
+  if (!explain) return;
+  el('popup-explain-icon').className = `ph ${explain.icon} text-[16px] text-light-on-surface shrink-0`;
+  setText('popup-explain-title', explain.title);
+  setText('popup-explain-copy', explain.copy);
 }
 
 function setIntent(label, text) {
@@ -54,7 +71,7 @@ function setTelemetry(host, vec) {
   el('popup-telemetry').hidden = !host && !vec;
 }
 
-function setTimer(label, clock, note, ratio, over = false) {
+function setTimer(label, clock, note, ratio, over = false, locked = false) {
   setText('popup-timer-label', label);
   setText('popup-timer', clock);
   // An hour or more needs seven characters inside the same 104px disc.
@@ -63,6 +80,7 @@ function setTimer(label, clock, note, ratio, over = false) {
   setReadout('popup-elapsed-pct', note);
   el('popup-progress-arc').setAttribute('stroke-dashoffset', (CIRCUMFERENCE * (1 - ratio)).toFixed(2));
   el('popup-progress-arc').setAttribute('data-over', String(over));
+  el('popup-progress-arc').setAttribute('data-waiting', String(locked));
 }
 
 function showPopup() {
@@ -73,7 +91,8 @@ function showPopup() {
 }
 
 function showError(message) {
-  setReadout('popup-error', message);
+  setStrip('popup-error', message);
+  if (message) setStrip('popup-notice', null);
 }
 
 function hostOf(url) {
@@ -100,13 +119,14 @@ function renderTimer() {
   if (!current) return;
   const elapsed = activeElapsedMs(current);
   const budget = current.timeBudget * 60000;
+  const held = waiting ? 'Waiting' : isSessionPaused(current) ? 'On hold' : null;
   if (!(budget > 0)) {
-    setTimer('Elapsed', formatClock(elapsed), 'NO BUDGET', 0);
+    setTimer(held || 'Elapsed', formatClock(elapsed), 'NO BUDGET', 0);
     return;
   }
   const note = `${Math.round((elapsed / budget) * 100)}% ELAPSED`;
   if (elapsed >= budget) setTimer('Over by', formatClock(elapsed - budget), note, 1, true);
-  else setTimer('Remaining', formatClock(budget - elapsed), note, elapsed / budget);
+  else setTimer(held || 'Remaining', formatClock(budget - elapsed), note, elapsed / budget, waiting);
 }
 
 // The last check describes one site, so it is shown only while that site is the active tab.
@@ -116,20 +136,42 @@ function checkFor(session, host) {
   return check;
 }
 
-function renderActive(session, host) {
+function renderActive(session, host, locks) {
   current = session;
   const paused = isSessionPaused(session);
-  const check = checkFor(session, host);
-  el('popup-fui-core').setAttribute('data-fui-state', paused ? 'paused' : 'active');
-  setStatus(paused ? 'Paused' : 'Active', paused ? 'bg-light-on-surface-variant' : 'signal-pulse bg-signal');
+  waiting = isWaiting(session);
+  const locked = waiting ? lockedHost(locks, session.id) || 'a page' : null;
+  const check = waiting ? null : checkFor(session, host);
+  el('popup-fui-core').setAttribute('data-fui-state', paused || waiting ? 'paused' : 'active');
+  if (waiting) setStatus('Waiting', 'signal-pulse bg-signal', 'border-signal');
+  else if (paused) setStatus('Paused', 'bg-light-primary', 'border-light-outline');
+  else setStatus('Active', 'signal-pulse bg-signal');
   setIntent('01 // Intent', session.intent || '');
-  setReadout('popup-align-readout', paused ? 'PAUSED · HOLD'
-    : check && `${VERDICTS[check.verdict]} · ${Math.round(check.score * 100)}%`);
-  setTelemetry(host, check && `VEC +${check.score.toFixed(2)}`);
+  let readout = check && `${VERDICTS[check.verdict]} · ${Math.round(check.score * 100)}%`;
+  if (paused) readout = 'PAUSED · HOLD';
+  setReadout('popup-align-readout', readout);
+  setTelemetry(waiting ? locked : host, check && `VEC +${check.score.toFixed(2)}`);
   renderTimer();
 
-  el('popup-pause-icon').className = `ph ${paused ? 'ph-play' : 'ph-pause'} text-[16px]`;
-  setText('popup-pause-label', paused ? 'Resume' : 'Pause');
+  let explain = null;
+  if (waiting) {
+    explain = {
+      icon: 'ph-lock-simple',
+      title: `${session.timeBudget > 0 ? 'Budget' : 'Timer'} waiting · Page locked`,
+      copy: `Timer stopped while ${locked} is locked in front. Resumes when you leave.`,
+    };
+  } else if (paused) {
+    explain = { icon: 'ph-pause', title: 'Session paused · User hold', copy: 'Timer on hold. Sites you block stay locked while paused.' };
+  }
+  setExplain(explain);
+
+  const filled = paused || waiting;
+  const button = el('popup-pause-btn');
+  for (const name of ['bg-light-primary', 'text-light-on-primary']) button.classList.toggle(name, filled);
+  for (const name of ['bg-light-surface', 'text-light-on-surface', 'hover:bg-light-surface-container-low']) button.classList.toggle(name, !filled);
+  el('popup-pause-icon').className = `ph ${waiting ? 'ph-arrow-u-up-left' : paused ? 'ph-play' : 'ph-pause'} text-[16px]`;
+  setText('popup-pause-label', waiting ? 'Return' : paused ? 'Resume' : 'Pause');
+  if (waiting && isOpen(button)) setDisclosure(button, false);
   el('popup-fullpage-btn').setAttribute('aria-label', paused ? 'Open paused session view' : 'Open full extension view');
   el('popup-actions').hidden = false;
   el('popup-ended-panel').hidden = true;
@@ -138,6 +180,12 @@ function renderActive(session, host) {
 
 // ── No session ────────────────────────────────────────────────────────
 
+function endedAt(time) {
+  if (!Number.isFinite(time)) return null;
+  const date = new Date(time);
+  return `ENDED ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 function sessionMinutes(session) {
   const range = Math.round(((session.endTime || 0) - (session.startTime || 0)) / 60000);
   return range > 0 ? range : Math.max(0, Math.round((session.activeMs || 0) / 60000));
@@ -145,35 +193,42 @@ function sessionMinutes(session) {
 
 function renderIdle(history) {
   current = null;
+  waiting = false;
   closeRows();
+  setExplain(null);
   const last = history[history.length - 1];
   el('popup-fui-core').setAttribute('data-fui-state', 'idle');
-  setStatus('Idle', 'bg-light-outline-variant');
+  setStatus('Idle', 'bg-light-on-surface-variant');
   if (last) {
     const ratio = last.onIntentRatio;
     setIntent('01 // Last session', last.intent || '');
     setReadout('popup-align-readout', justEnded ? 'ENDED · SAVED'
       : typeof ratio === 'number' && `${Math.round(ratio * 100)}% on intent`);
-    setTelemetry(`${sessionMinutes(last)} min`, null);
+    setTelemetry(`${sessionMinutes(last)} min`, endedAt(last.endTime));
   } else {
     setIntent('01 // Intent', 'No active session.');
     setReadout('popup-align-readout', null);
     setTelemetry(null, null);
   }
-  setTimer('Idle', '--:--', null, 0);
+  setTimer('Idle', '--:--', 'READY', 0);
   setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Declare an intent to start a session.');
   el('popup-fullpage-btn').setAttribute('aria-label', 'Open full extension view');
   el('popup-actions').hidden = true;
   el('popup-ended-panel').hidden = false;
-  setReadout('popup-notice', null);
+  setStrip('popup-notice', null);
   showPopup();
 }
 
-function renderNotice(backoffUntil) {
+// One notice at a time; a failed action has the strip above it to itself.
+function renderNotice(backoffUntil, kind) {
   const minutesLeft = Math.ceil((backoffUntil - Date.now()) / 60000);
-  setReadout('popup-notice', trackingOff
-    ? 'Tracking is off, so pages are not checked. Turn it on in Settings.'
-    : minutesLeft > 0 && `AI check paused (~${minutesLeft} min). Local lock still active.`);
+  let text = null;
+  if (trackingOff) text = 'Tracking is turned off in Settings. Turn it on to monitor tabs.';
+  else if (minutesLeft > 0) {
+    const what = kind === 'unreachable' ? 'AI provider unreachable' : 'AI rate limit reached';
+    text = `${what}. Built-in rules check pages for ~${minutesLeft} min. Local lock still active.`;
+  }
+  setStrip('popup-notice', el('popup-error').hidden ? text : null);
 }
 
 function refresh() {
@@ -186,14 +241,14 @@ function refresh() {
     if (!session?.isActive) {
       const rawHistory = Array.isArray(result.sessionHistory) ? result.sessionHistory : [];
       renderIdle(sanitizeSessionHistory(rawHistory));
-      renderNotice(0);
+      renderNotice(Number(result.llmBackoffUntil) || 0, result.llmBackoffKind);
       return;
     }
     justEnded = false;
     const host = await activeTabHost();
     if (stale()) return;
-    renderActive(session, host);
-    renderNotice(Number(result.llmBackoffUntil) || 0);
+    renderActive(session, host, result.interventionStates);
+    renderNotice(Number(result.llmBackoffUntil) || 0, result.llmBackoffKind);
   });
 }
 
@@ -232,6 +287,8 @@ function onEscape(event) {
   el(row[0]).focus();
 }
 
+const FAILED = { PAUSE_SESSION: 'Could not change the timer.', END_ACTIVE_SESSION: 'Could not end the session.' };
+
 function run(message, onDone) {
   if (dataDeletionInProgress || busy || !current) return;
   const epoch = captureStorageEpoch();
@@ -243,7 +300,7 @@ function run(message, onDone) {
   })).catch((error) => {
     busy = false;
     closeRows();
-    showError(error.message);
+    showError(`${FAILED[message.type]} ${error.message}`);
   });
 }
 
@@ -268,7 +325,11 @@ function endSession() {
 
 function bind() {
   el('popup-pause-btn').addEventListener('click', () => {
-    if (current && isSessionPaused(current)) setPaused(false);
+    if (current && isWaiting(current)) {
+      // Leaving the locked tab is what starts the clock again.
+      chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
+      window.close();
+    } else if (current && isSessionPaused(current)) setPaused(false);
     else toggleRow('popup-pause-btn', 'popup-cancel-pause');
   });
   el('popup-end-btn').addEventListener('click', () => toggleRow('popup-end-btn', 'popup-cancel-end'));

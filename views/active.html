@@ -9,9 +9,11 @@
     >
       <!-- Vow Strip -->
       <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
-        <div class="flex items-center justify-center gap-xs">
-          <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
-          <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+        <div class="flex items-center justify-center">
+          <span id="status-pill" role="status" class="inline-flex items-center gap-xs">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+          </span>
         </div>
         <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
       </div>
@@ -28,7 +30,7 @@
             </defs>
             <circle cx="80" cy="80" r="74" stroke="url(#ring-dither)" stroke-width="6"/>
             <circle id="session-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="2" stroke-dasharray="465" stroke-dashoffset="465"/>
-            <circle class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
+            <circle id="session-orbit" class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
           </svg>
           <div class="flex flex-col items-center gap-xs">
             <span id="countdown-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Remaining</span>
@@ -55,15 +57,44 @@
             </span>
           </div>
           <div id="session-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="density-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
         </div>
 
         <p id="next-step" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
           Use the address bar to navigate to your work. Drift locks the page automatically.
         </p>
+
+        <div id="wait-note" hidden class="w-full p-md bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm text-left">
+          <i class="ph ph-lock-simple text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <p class="min-w-0 font-body text-body-md text-light-on-surface break-words">
+            <span id="wait-what">Time budget</span> is waiting because <span id="wait-host" class="font-title">a page</span> is locked in front. It resumes automatically when you leave that tab.
+          </p>
+        </div>
       </div>
 
       <!-- 3-Tier Action Hierarchy -->
       <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+        <p id="view-result" hidden role="status" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
         <button
           id="test-lock-btn"
           type="button"
@@ -98,10 +129,6 @@
             <span>End session</span>
           </button>
         </div>
-        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
-          <span></span>
-        </p>
       </footer>
     </article>
     <div id="end-modal" hidden aria-labelledby="end-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">

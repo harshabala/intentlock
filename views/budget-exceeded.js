@@ -26,7 +26,7 @@ export function render(ctx, data) {
     const split = over ? Math.min(CELL_COUNT - 1, Math.round(share * CELL_COUNT)) : Math.floor(share * CELL_COUNT);
     renderCells(find('overrun-density'), Array.from({ length: CELL_COUNT }, (_, i) => {
       if (i < split) return CELL.focused;
-      return over ? CELL.current : CELL.remaining;
+      return over ? CELL.drift : CELL.remaining;
     }));
     find('overrun-msg').textContent = over
       ? `Your ${session.timeBudget}-minute budget has elapsed. Extend intentionally or wrap up and review your report.`
@@ -52,7 +52,7 @@ export function render(ctx, data) {
     }, (error) => {
       graceBtn.disabled = false;
       grace = 'none';
-      showProblem(root, error.message);
+      showProblem(root, `Could not extend the budget. ${error.message}`);
     });
   });
   onPlainClick(find('grace-return-link'), () => ctx.openSession());

@@ -41,6 +41,9 @@
   return {
     'console-active': make(running()),
     'console-standby': make(null),
+    'console-waiting': make(running({ lockedAt: now - 60_000, lastCheck: drifting }), { local: { interventionStates: { 7: { sessionId: '4f2a9c10-6d1e-4f7b-9a55-0c2f7be01a11', originalUrl: 'https://youtube.com/watch', displayed: true, timestamp: now } } } }),
+    'console-fallback': make(running(), { local: { llmProviderConfig: { providerId: 'openai' } }, msg: { GET_ENGINE_STATUS: engine({ engine: 'rules', providerId: 'openai', providerLabel: 'OpenAI', state: 'unconfigured' }) } }),
+    'console-hour': make(running({ timeBudget: null, startTime: now - 4360_000 })),
     'console-first': make(running({ startTime: now - 9000, lastCheck: undefined, metrics: undefined }), { msg: { GET_TRACE: { status: 'ok', entries: [] } } }),
     'console-intercept': make(running({ lastCheck: drifting })),
     'console-expired': make(running({ startTime: now - 32 * MIN - 14_000, metrics: { domains, minutes: 'aalaaadlaaaalaaalaadaaalaaaaaalaa' } })),

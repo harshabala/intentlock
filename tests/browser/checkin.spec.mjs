@@ -1,5 +1,5 @@
 import { test, expect, closedOverlay } from './fixtures.mjs';
-import { intent, lockHost, onboard, configure, start, visit } from './steps.mjs';
+import { endToReport, intent, lockHost, onboard, configure, start, visit } from './steps.mjs';
 
 const cardHost = '#intentlock-checkin-host';
 
@@ -50,9 +50,7 @@ test('a video unrelated to the intent gets a non-blocking check-in; "yes" lasts 
 
   // The answer ends with the session: a new session asks again.
   await home.bringToFront();
-  await home.getByRole('button', { name: 'End session', exact: true }).click();
-  await home.getByRole('dialog').getByRole('button', { name: 'End session', exact: true }).click();
-  await expect(home.getByRole('heading', { name: 'Session report', exact: true })).toBeVisible();
+  await endToReport(home);
   await home.goto(journey.extensionUrl('newtab.html'));
   await start(home, journey);
   expect((await journey.storage()).activeSession.checkins?.aligned || []).toEqual([]);
@@ -168,7 +166,7 @@ test('Balanced counts down 30 seconds before a drift lock, and the lock stops th
   await expect.poll(async () => Boolean(await warning())).toBe(true);
   const { lockAt } = await warning();
   card = await closedOverlay(page);
-  expect(await card.read('.card', 'this.textContent')).toMatch(/Locks in 00:[0-3]\d/);
+  expect(await card.read('.card', 'this.textContent')).toMatch(/Page locks in\s*00:[0-3]\d/);
   await expect(page.locator(lockHost)).not.toBeVisible();
   await card.close();
 

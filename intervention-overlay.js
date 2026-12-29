@@ -10,6 +10,7 @@
       heading: 'You are drifting from your intent.',
       hint: 'Grants 5 min on this site. Check below to allow for the full session.',
       tip: 'A brief reason unlocks a 5-minute grace window. Checking the box below allows this domain for the rest of the session.',
+      tipLabel: 'About grace override',
       action: 'Continue 5 min',
     },
     budget: {
@@ -17,7 +18,8 @@
       heading: TIME_BUDGET_COPY,
       reason: 'Your time budget has run out. End the session when you are done.',
       hint: 'Continuing does not add time to your budget.',
-      tip: 'A brief reason lets you carry on past your budget. Continuing does not add time. Checking the box below allows this domain for the rest of the session.',
+      tip: 'Continuing does not add time to your budget. It records your reason and lets you use this page. This lock can come back.',
+      tipLabel: 'About budget override',
       action: 'Continue anyway',
     },
   };
@@ -119,19 +121,23 @@
 
   const HEADER = `
       <header class="flex flex-col gap-sm">
-        <div class="flex items-center justify-between gap-sm">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
           <span data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0">
             <span data-role="dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
             <span data-role="badge"></span>
           </span>
-          <span data-role="timer" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums min-w-0 truncate"></span>
+          <span data-role="timer" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums min-w-0 truncate" hidden></span>
+          <span data-role="waiting" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container-low border border-signal rounded-sm font-label text-label-sm text-dark-on-surface tabular-nums" hidden>
+            <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+            <span data-role="waiting-text"></span>
+          </span>
         </div>
-        <h1 id="intentlock-intervention-title" class="font-headline text-headline-lg text-dark-on-surface text-balance break-words"></h1>
+        <h1 id="intentlock-intervention-title" class="font-headline text-headline-lg text-dark-on-surface text-balance break-words [overflow-wrap:anywhere]"></h1>
         <p id="intentlock-intervention-reason" data-role="reason" class="reason font-body text-body-md text-dark-on-surface-variant break-words"></p>
       </header>`;
 
-  const svg = (shapes) => `
-        <svg class="w-full h-[56px] overflow-visible" viewBox="0 0 400 56" fill="none" aria-hidden="true">${shapes}</svg>`;
+  const svg = (shapes, height = 'h-[56px]', box = '0 0 400 56') => `
+        <svg class="w-full ${height} overflow-visible" viewBox="${box}" fill="none" aria-hidden="true">${shapes}</svg>`;
   const DIAGRAM = {
     drift: svg(`
           <circle cx="12" cy="18" r="3" fill="#FFFFFF"></circle>
@@ -141,22 +147,26 @@
           <circle class="vv-pulse-node" cx="290" cy="44" r="3.5" fill="#000000" stroke="#FF2A00" stroke-width="1.5"></circle>
           <text x="300" y="47" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">DRIFT</text>`),
     policy: svg(`
-          <circle class="vv-pulse-node" cx="16" cy="28" r="3" fill="#FFFFFF"></circle>
-          <line x1="19" y1="28" x2="210" y2="28" stroke="#FFFFFF" stroke-width="1"></line>
-          <line x1="216" y1="8" x2="216" y2="48" stroke="#FF2A00" stroke-width="2"></line>
-          <line class="vv-flow-dash" x1="224" y1="28" x2="380" y2="28" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"></line>
-          <text x="16" y="14" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10">INTENT</text>
-          <text x="228" y="14" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10">BLOCKED</text>`),
+          <text x="0" y="12" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">INTENT</text>
+          <text x="316" y="12" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">BLOCKED</text>
+          <circle cx="6" cy="30" r="3" fill="#FFFFFF"></circle>
+          <line x1="9" y1="30" x2="280" y2="30" stroke="#FFFFFF" stroke-width="1.25"></line>
+          <line x1="286" y1="18" x2="286" y2="42" stroke="#FF2A00" stroke-width="1.5"></line>
+          <line x1="292" y1="30" x2="394" y2="30" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"></line>`, 'h-[48px]', '0 0 400 48'),
     budget: svg(`
-          <circle cx="16" cy="28" r="3" fill="#FFFFFF"></circle>
-          <line x1="19" y1="28" x2="282" y2="28" stroke="#FFFFFF" stroke-width="1"></line>
-          <line x1="288" y1="8" x2="288" y2="48" stroke="#FF2A00" stroke-width="2"></line>
-          <line class="vv-flow-dash" x1="294" y1="28" x2="380" y2="28" stroke="#FF2A00" stroke-width="1.25" stroke-dasharray="3 3"></line>
-          <text x="16" y="14" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10">BUDGET</text>
-          <text x="300" y="14" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10">OVERRUN</text>`),
+          <text x="0" y="12" fill="#A3A3A3" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">BUDGET</text>
+          <text x="316" y="12" fill="#FF2A00" font-family="IntentLock Plex Mono, monospace" font-size="10" letter-spacing="0.06em">OVERRUN</text>
+          <circle cx="6" cy="30" r="3" fill="#FFFFFF"></circle>
+          <line x1="9" y1="30" x2="296" y2="30" stroke="#FFFFFF" stroke-width="1.25"></line>
+          <line x1="300" y1="18" x2="300" y2="42" stroke="#FF2A00" stroke-width="1.5"></line>
+          <line class="vv-flow-dash" x1="304" y1="30" x2="394" y2="30" stroke="#FF2A00" stroke-width="1.5" stroke-dasharray="4 4"></line>`, 'h-[48px]', '0 0 400 48'),
   };
 
-  const ERROR = '<p id="transition-error" role="alert" class="font-body text-body-md text-signal break-words empty:hidden"></p>';
+  const ERROR = `
+      <div data-role="error-row" role="alert" class="px-md py-sm bg-dark-surface-container-low border border-signal rounded-sm flex items-center gap-sm" hidden>
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p id="transition-error" class="font-label text-label-sm text-dark-on-surface break-words min-w-0"></p>
+      </div>`;
 
   const reflectionCard = (kind) => `${HEADER}
       <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">${DIAGRAM[kind]}
@@ -170,7 +180,7 @@
           <div class="inline-flex items-center gap-xs">
             <label for="intentlock-reflection" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
             <span class="info-tip-wrap">
-              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About grace override" aria-describedby="intentlock-tip"><i class="ph ph-info text-[14px]" aria-hidden="true"></i></button>
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="${TEXT[kind].tipLabel}" aria-describedby="intentlock-tip"><i class="ph ph-info text-[14px]" aria-hidden="true"></i></button>
               <span id="intentlock-tip" role="tooltip" class="info-tip-panel tip-center" data-role="tip">${TEXT[kind].tip}</span>
             </span>
           </div>
@@ -181,18 +191,18 @@
           <input id="intentlock-mark-related" type="checkbox" class="w-md h-md rounded-sm border-dark-outline bg-dark-surface text-dark-primary focus:ring-dark-outline">
           <span class="font-body text-body-md text-dark-on-surface">This site is related to my intent</span>
         </label>
-        ${ERROR}
         <footer class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
             <button type="button" data-component-type="button" data-component-variant="primary" class="close-tab-btn ${PRIMARY}"><i class="ph ph-x-circle text-[16px]" aria-hidden="true"></i><span>Close this tab</span></button>
-            <button type="submit" data-component-type="button" data-component-variant="secondary" aria-describedby="intentlock-continue-hint" disabled class="override-btn ${SECONDARY}"><i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i><span data-role="continue-label">${TEXT[kind].action}</span></button>
+            <button type="submit" data-component-type="button" data-component-variant="secondary" aria-describedby="intentlock-continue-hint" disabled class="override-btn ${SECONDARY}"><i class="ph ${kind === 'budget' ? 'ph-arrow-clockwise' : 'ph-clock-clockwise'} text-[16px]" aria-hidden="true"></i><span data-role="continue-label">${TEXT[kind].action}</span></button>
           </div>
           <div class="flex items-center justify-center gap-sm" data-role="end-row">
             <button type="button" data-component-type="button" data-component-variant="tertiary" class="end-session-btn min-h-[36px] px-md rounded-sm text-dark-on-surface-variant underline underline-offset-4 font-label text-label-sm hover:text-dark-on-surface transition-colors duration-state-change"><span data-role="end-label">End session</span></button>
             <button type="button" hidden class="cancel-end-btn min-h-[36px] px-sm rounded-sm text-dark-on-surface-variant font-label text-label-sm hover:text-dark-on-surface">Cancel</button>
           </div>
         </footer>
-      </form>`;
+      </form>
+      ${ERROR}`;
 
   const POLICY_CARD = `${HEADER}
       <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">${DIAGRAM.policy}
@@ -211,17 +221,17 @@
           <p data-role="rule-detail" class="font-label text-label-sm text-dark-on-surface-variant break-words"></p>
         </div>
       </div>
-      ${ERROR}
       <footer class="flex flex-col gap-sm">
         <button type="button" data-component-type="button" data-component-variant="primary" class="return-btn w-full ${PRIMARY}"><i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i><span>Return to session</span></button>
-        <button type="button" data-component-type="button" data-component-variant="secondary" class="edit-policies-btn w-full ${SECONDARY}"><i class="ph ph-sliders text-[16px]" aria-hidden="true"></i><span>Edit site policies</span></button>
-      </footer>`;
+        <button type="button" data-component-type="button" data-component-variant="secondary" class="edit-policies-btn w-full ${SECONDARY}"><i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i><span>Edit site policies</span></button>
+      </footer>
+      ${ERROR}`;
 
   const MESSAGE_CARD = `${HEADER}
-      ${ERROR}
-      <footer data-role="actions" class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm"></footer>`;
+      <footer data-role="actions" class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm"></footer>
+      ${ERROR}`;
 
-  const ARTICLE_CLASS = 'spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-xl flex flex-col gap-lg';
+  const ARTICLE_CLASS = 'spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-lg sm:p-xl flex flex-col gap-lg';
 
   function lockKind(state, reason) {
     if (state?.kind === 'policy') return 'policy';
@@ -241,7 +251,7 @@
     const rule = state?.rule && typeof state.rule === 'object' ? state.rule : {};
     const category = state?.category || '';
     return {
-      badge: 'Screen block · User policy',
+      badge: category ? 'Screen block · User policy' : 'Site blocked · Your list',
       heading: `${host} is blocked during this session.`,
       reason: category
         ? `Your ${category} policy is set to block during active focus sessions.`
@@ -258,7 +268,7 @@
     const el = document.createElement('div');
     el.className = 'il-root dark bg-dark-surface text-dark-on-surface font-body antialiased';
     const stage = document.createElement('div');
-    stage.className = 'min-h-screen relative flex items-center justify-center p-lg';
+    stage.className = 'min-h-screen relative flex items-center justify-center p-md sm:p-lg';
     const field = document.createElement('div');
     field.className = 'dither-gravity absolute inset-0 pointer-events-none';
     field.setAttribute('aria-hidden', 'true');
@@ -271,7 +281,6 @@
     let busy = false;
     let endArmed = false;
     let current = {};
-    let shownAt = 0;
 
     const find = (selector) => article?.querySelector(selector) || null;
     const role = (name) => find(`[data-role="${name}"]`);
@@ -311,15 +320,29 @@
       dither = field.isConnected ? root.IntentLock?.dither?.initGravityField(field, { isDark: () => true }) : null;
     }
 
+    // The budget stops while this lock is on screen (worker/lock-clock.js), unless it is the budget lock itself.
     function tick() {
       const timer = role('timer');
       if (!timer) return;
-      let left = budgetLeftMs(current.session);
-      if (left === null && !current.session && Number.isFinite(current.state?.timeLeftMs)) {
-        left = current.state.timeLeftMs - (Date.now() - shownAt);
+      const { session, state, reason } = current;
+      const kind = lockKind(state, reason);
+      let left = budgetLeftMs(session);
+      if (left === null && !session && Number.isFinite(state?.timeLeftMs)) left = state.timeLeftMs;
+
+      const open = Number.isFinite(session?.startTime) && !(session.timeBudget > 0);
+      const waiting = kind !== 'budget' && left > 0 && !Number.isFinite(session?.pausedAt);
+      let text = '';
+      if (left !== null) text = `${formatClock(left)} ${left < 0 ? 'over' : 'left'}`;
+      else if (kind === 'policy') text = 'Locked at once';
+      else if (open) {
+        const stops = [session.pausedAt, session.lockedAt].filter(Number.isFinite);
+        const end = stops.length ? Math.min(...stops) : Date.now();
+        text = `${formatClock(Math.max(0, end - session.startTime - (session.pausedMs > 0 ? session.pausedMs : 0)))} elapsed`;
       }
-      timer.hidden = left === null;
-      timer.textContent = left === null ? '' : `${formatClock(left)} ${left < 0 ? 'over' : 'left'}`;
+      timer.hidden = waiting || !text;
+      timer.textContent = waiting ? '' : text;
+      role('waiting').hidden = !waiting;
+      setText('waiting-text', waiting ? `Budget waiting · ${text}` : '');
     }
 
     function stopClock() {
@@ -339,7 +362,8 @@
       if (!button) return;
       button.disabled = busy || !reflection().value.trim();
       const text = TEXT[lockKind(current.state, current.reason)];
-      setText('continue-label', find('#intentlock-mark-related').checked ? 'Allow for session' : text.action);
+      const allow = find('#intentlock-mark-related').checked && lockKind(current.state, current.reason) !== 'budget';
+      setText('continue-label', allow ? 'Allow for session' : text.action);
     }
 
     function setBusy(value) {
@@ -353,15 +377,18 @@
       syncContinueEnabled();
     }
 
-    function setError(message) {
+    function showError(text) {
       const error = find('#transition-error');
-      if (error) error.textContent = message || 'Unable to update the lock.';
+      if (!error) return;
+      role('error-row').hidden = !text;
+      error.textContent = text;
     }
+
+    const setError = (message) => showError(message || 'Unable to update the lock.');
 
     function run(handler, fallback, arg) {
       if (busy || typeof handler !== 'function') return;
-      const error = find('#transition-error');
-      if (error) error.textContent = '';
+      showError('');
       const card = article;
       const active = el.getRootNode?.().activeElement;
       setBusy(true);
@@ -400,7 +427,7 @@
 
     function bindReflection() {
       reflection().addEventListener('input', () => {
-        find('#transition-error').textContent = '';
+        showError('');
         syncContinueEnabled();
       });
       on('#intentlock-mark-related', 'change', syncContinueEnabled);
@@ -444,7 +471,6 @@
     function show({ reason = TEXT.drift.heading, intent = '', state = null, session = null } = {}) {
       stopClock();
       current = { reason, state, session };
-      shownAt = Date.now();
       const kind = lockKind(state, reason);
       if (kind === 'policy') {
         const text = policyText(state);
@@ -456,7 +482,13 @@
       } else {
         const text = TEXT[kind];
         render(reflectionCard(kind), '16');
-        setHeader({ ...text, reason: text.reason || (reason === text.heading ? '' : reason) });
+        const why = text.reason || (reason === text.heading ? '' : reason);
+        const open = kind === 'drift' && Number.isFinite(session?.startTime) && !(session.timeBudget > 0);
+        setHeader({
+          ...text,
+          badge: open ? `${text.badge} · No budget` : text.badge,
+          reason: open ? `Open session with no time limit. ${why || 'This page looks off-track from your stated goal.'}` : why,
+        });
         bindReflection();
         syncContinueEnabled();
       }
@@ -467,12 +499,13 @@
     }
 
     // End-of-lock states: a badge, a sentence and what can be done next. The first action is the primary one.
-    function showMessage({ badge, heading, body, alert = false, actions = [] }) {
+    function showMessage({ badge, heading, body, meta = '', alert = false, actions = [] }) {
       stopClock();
       current = {};
       render(MESSAGE_CARD, '16');
       setHeader({ badge, heading, reason: body });
-      role('timer').hidden = true;
+      role('timer').hidden = !meta;
+      setText('timer', meta);
       if (!alert) {
         role('dot').classList.remove('bg-signal', 'signal-pulse');
         role('dot').classList.add('bg-dark-primary');

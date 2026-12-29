@@ -1,5 +1,5 @@
 import { sanitizeSessionHistory } from './privacy-utils.js';
-import { summarizeWeek } from './session-metrics.js';
+import { MAX_HISTORY_DOMAINS, summarizeWeek } from './session-metrics.js';
 import { installShell } from './shell.js';
 import { initializeStorageClient, mutateStorage } from './storage-client.js';
 import { isPageDark } from './theme.js';
@@ -10,7 +10,7 @@ const DENSITY_CELLS = 30;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const WEEK_ALL_LIMIT = 10; // more sessions than this start folded
 const WEEK_FOLDED = 5;
-const MAX_STORED_DOMAINS = 5; // worker/history.js keeps only the top five
+const DOMAINS_FOLDED = 5;
 const CELLS = {
   a: 'h-[8px] bg-light-primary',
   l: 'h-[8px] dither-25 safe-fill border border-light-outline',
@@ -57,13 +57,16 @@ function describeSession(session) {
   const ratio = Number.isFinite(session.onIntentRatio) ? Math.min(1, Math.max(0, session.onIntentRatio)) : null;
   const score = ratio === null ? null : Math.round(ratio * 100);
   let sub = '';
-  if (score === null) sub = 'No browsing recorded';
+  if (score === null) sub = 'No score recorded';
   else if (session.activeMs > 0) sub = `${minutes(session.alignedActiveMs || 0)} of ${minutes(session.activeMs)} min on-intent`;
   return {
     intent: session.intent || 'No intent recorded',
     score,
     scoreText: score === null ? '—' : `${score}%`,
     sub,
+    unscored: score !== null ? '' : session.activeMs > 0
+      ? 'An alignment score was not calculated for this session.'
+      : 'No pages were evaluated during this session, so an alignment score was not calculated.',
     duration: duration === null ? '—' : `${duration} min`,
     // Running over budget locks too, but it is not a drift.
     interventions: Math.max(0, (session.interventionCount ?? session.driftCount ?? 0) - (session.budgetLockCount || 0)),
@@ -72,10 +75,22 @@ function describeSession(session) {
   };
 }
 
+function dayLabel(time) {
+  return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// "Dec 28, 2026 · 14:20 – 15:22"; a session that ran past midnight names both days.
+function sessionSpan({ startTime, endTime }) {
+  if (!Number.isFinite(startTime)) return Number.isFinite(endTime) ? dayLabel(endTime) : '';
+  const clock = (time) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const from = `${dayLabel(startTime)} · ${clock(startTime)}`;
+  if (!Number.isFinite(endTime)) return from;
+  return `${from} – ${dayLabel(endTime) === dayLabel(startTime) ? '' : `${dayLabel(endTime)} · `}${clock(endTime)}`;
+}
+
 function cardMeta(session) {
   const facts = describeSession(session);
-  const date = new Date(finishedAt(session)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const parts = [date, facts.duration, plural(facts.interventions, 'drift')];
+  const parts = [dayLabel(finishedAt(session)), facts.duration, plural(facts.interventions, 'drift')];
   if (session.timeBudget > 0) parts.push(facts.budget.text);
   return parts.join(' · ');
 }
@@ -139,6 +154,7 @@ function start() {
   let cards = new Map();
   let announceTimer = null;
   let showAllWeek = false;
+  let showAllDomains = false;
 
   installShell('history');
   // Reading history works without it; only the theme button needs it, and it reports the failure itself.
@@ -150,6 +166,7 @@ function start() {
     $('empty-view').hidden = name === 'report';
     $('panel-empty').hidden = name !== 'empty';
     $('panel-error').hidden = name !== 'error';
+    $('panel-expired').hidden = name !== 'expired';
   }
 
   function requestedKey() {
@@ -172,10 +189,14 @@ function start() {
     const domains = (session.topDomains || []).filter((d) => d.hostname && d.activeMs > 0);
     $('report-domains-row').hidden = domains.length === 0;
     const count = plural(domains.length, 'site');
-    $('domains-title').textContent = `Domain breakdown · ${domains.length >= MAX_STORED_DOMAINS ? `top ${count}` : count}`;
+    $('domains-title').textContent = `Domain breakdown · ${domains.length === MAX_HISTORY_DOMAINS ? `top ${count}` : count}`;
+    const folds = domains.length > DOMAINS_FOLDED;
+    $('domains-all-btn').hidden = !folds;
+    $('domains-all-btn').setAttribute('aria-expanded', String(folds && showAllDomains));
+    $('domains-all-btn').textContent = showAllDomains ? `Show top ${DOMAINS_FOLDED}` : `Show all (${domains.length})`;
     const total = Math.max(session.activeMs || 0, domains.reduce((sum, d) => sum + d.activeMs, 0));
     let solidUsed = false;
-    $('domains-breakdown').replaceChildren(...domains.map((domain) => {
+    $('domains-list').replaceChildren(...domains.slice(0, showAllDomains ? domains.length : DOMAINS_FOLDED).map((domain) => {
       const row = markup(`
         <li class="flex flex-col gap-xs">
           <div class="flex items-center justify-between gap-md">
@@ -280,7 +301,12 @@ function start() {
 
   function renderReport(session) {
     const facts = describeSession(session);
+    if (openKey !== sessionKey(session)) showAllDomains = false;
     openKey = sessionKey(session);
+    $('report-date').textContent = sessionSpan(session);
+    $('report-unscored').hidden = !facts.unscored;
+    $('report-unscored').textContent = facts.unscored;
+    $('report-ring').classList.toggle('hidden', facts.score === null);
     $('report-intent').textContent = facts.intent;
     $('report-score').textContent = facts.scoreText;
     $('report-sub').textContent = facts.sub;
@@ -319,7 +345,10 @@ function start() {
     card.style.setProperty('--stagger', Math.min(index, 8));
     setText(card, 'h3', facts.intent);
     setText(card, 'p', cardMeta(session));
-    setText(card, '[data-score]', facts.scoreText);
+    setText(card, '[data-score]', facts.scoreText).className = facts.score === null
+      ? 'font-label text-label-sm text-light-on-surface-variant'
+      : 'font-title text-title-md text-light-on-surface tabular-nums';
+    if (facts.score === null) card.querySelector('[data-aligned]').parentNode.className = 'w-[48px] h-sm border border-light-outline-variant flex';
     card.querySelector('[data-aligned]').style.width = `${facts.score ?? 0}%`;
     card.querySelector('[data-rest]').style.width = facts.score === null ? '0%' : `${100 - facts.score}%`;
     card.addEventListener('click', () => openSession(session));
@@ -371,7 +400,6 @@ function start() {
     const url = new URL(location.href);
     url.searchParams.set('session', sessionKey(session));
     if (sessionKey(session) !== openKey) history.pushState(null, '', url);
-    $('report-notice').hidden = true;
     renderReport(session);
     applyFilters();
     renderWeek();
@@ -383,13 +411,19 @@ function start() {
   function showRequested() {
     const wanted = requestedKey();
     const found = sessions.find((s) => sessionKey(s) === wanted);
-    $('report-notice').hidden = !wanted || Boolean(found);
+    // A link that leads nowhere says so instead of standing in another session's report.
+    if (wanted && !found) {
+      openKey = null;
+      showView('expired');
+      return;
+    }
     renderReport(found || sessions[0]);
     renderWeek();
     applyFilters();
+    showView('report');
   }
 
-  function render(next) {
+  function render(next, { deleted = false } = {}) {
     // Marking a report as viewed writes the history back; that alone must not redraw the page.
     const nextFingerprint = JSON.stringify(next, (key, value) => (key === 'reportViewed' ? undefined : value));
     if (nextFingerprint === fingerprint) return;
@@ -400,7 +434,7 @@ function start() {
       cards = new Map();
       list.replaceChildren();
       openKey = null;
-      showView('empty');
+      showView(!deleted && requestedKey() ? 'expired' : 'empty');
       return;
     }
     cards = new Map(sessions.map((session, i) => {
@@ -410,9 +444,8 @@ function start() {
     }));
     list.replaceChildren(...cards.values());
     showRequested();
-    showView('report');
     // A link to one session leads to its report, which now sits below the week.
-    if (first && requestedKey()) revealReport();
+    if (first && requestedKey() && openKey !== null) revealReport();
   }
 
   async function refresh() {
@@ -428,7 +461,7 @@ function start() {
   }
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (message?.type === 'DATA_DELETION_STARTED' || message?.type === 'DATA_DELETED') render([]);
+    if (message?.type === 'DATA_DELETION_STARTED' || message?.type === 'DATA_DELETED') render([], { deleted: true });
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.sessionHistory) refresh();
@@ -444,6 +477,10 @@ function start() {
     setFilter('all');
     filterAndAnnounce();
     search.focus();
+  });
+  $('domains-all-btn').addEventListener('click', () => {
+    showAllDomains = !showAllDomains;
+    renderDomains(sessions.find((s) => sessionKey(s) === openKey));
   });
   $('week-more-btn').addEventListener('click', () => { showAllWeek = !showAllWeek; renderWeek(); });
   $('workspace-theme-toggle').addEventListener('click', () => {

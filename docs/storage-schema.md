@@ -124,7 +124,7 @@ Array<{
   onIntentRatio?: number | null,    // 0.0 to 1.0, or null if tracking off / no activity
   interventionCount?: number,
   overrideCount?: number,
-  topDomains?: Array<{ hostname: string, activeMs: number, aligned: boolean, alignedMs: number }>,
+  topDomains?: Array<{ hostname: string, activeMs: number, aligned: boolean, alignedMs: number }>, // the 20 longest, longest first
   reportViewed?: boolean,
   overrides?: Array<{ timestamp: number, hostname: string | null }>,
   pausedMs?: number,     // total paused time, a pause still open at the end included; absent on older entries: unknown, not zero

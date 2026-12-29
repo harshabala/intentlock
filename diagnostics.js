@@ -5,7 +5,7 @@ import { redactSecrets } from './privacy-utils.js';
 import { installShell } from './shell.js';
 import { announce, bindDisclosure, markup, setText } from './ui.js';
 
-const HOLD_MS = 1200;
+const HOLD_MS = 1500;
 const CONFIRM_MS = 6000;
 const SAME_FAILURE_MS = 2000;
 const CATEGORIES = { ai_trace: 'ai', screen_block: 'screen', user_block: 'user', api: 'api' };
@@ -15,7 +15,9 @@ const BADGE_STYLES = {
   strong: `${BADGE} bg-light-surface-container-low border border-light-outline`,
   quiet: `${BADGE} bg-light-surface-container-low border border-light-outline-variant`,
   blocked: `${BADGE} bg-light-surface border-2 border-light-outline`,
+  error: `${BADGE} bg-light-surface border border-signal`,
 };
+const HOLD_HINT = 'Press and hold Space or Enter for 1.5s to clear. Press Esc to cancel.';
 let privacyRevision = 0;
 
 chrome.runtime.onMessage.addListener((message) => {
@@ -95,7 +97,7 @@ function pipelineTitle(entries) {
 }
 
 function describeBadge(entry) {
-  if (entry.failed) return { text: 'ERROR', style: 'quiet', signal: true };
+  if (entry.failed) return { text: 'ERROR', style: 'error', signal: true };
   if (entry.type === 'screen_block') return { text: 'BLOCKED', style: 'blocked', signal: false };
   if (entry.grace !== null) return { text: `+${entry.grace}M GRACE`, style: 'quiet', signal: false };
   const drifted = entry.verdict === 'drift' || entry.verdict === 'blocked';
@@ -156,7 +158,7 @@ function readEngine() {
 // Pointer, Space and Enter all need the full hold. A click that no press led to comes from assistive
 // technology, which cannot hold: it has to be given twice.
 
-function bindHold(button, { onProgress, onConfirmNeeded, onDone }) {
+function bindHold(button, { onProgress, onCancel = () => {}, onConfirmNeeded, onDone }) {
   let frame = null;
   let input = null;
   let startedAt = null;
@@ -169,11 +171,17 @@ function bindHold(button, { onProgress, onConfirmNeeded, onDone }) {
     onConfirmNeeded(false);
   }
 
-  function cancel() {
-    if (input === null) return;
+  function stop() {
     cancelAnimationFrame(frame);
     input = null;
     onProgress(0);
+  }
+
+  // Let go, Escape or a lost focus before the hold was full.
+  function cancel() {
+    if (input === null) return;
+    stop();
+    onCancel();
   }
 
   function step(time) {
@@ -181,7 +189,7 @@ function bindHold(button, { onProgress, onConfirmNeeded, onDone }) {
     startedAt ??= time;
     const progress = Math.min(1, (time - startedAt) / HOLD_MS);
     if (progress >= 1) {
-      cancel();
+      stop();
       onDone();
       return;
     }
@@ -260,8 +268,15 @@ async function start() {
     $('panel-error').hidden = name !== 'error';
   }
 
-  function showStatus(text) {
-    $('log-status').textContent = text;
+  // The line under the buttons: how to clear, or what just happened.
+  function showStatus(text, { say = true } = {}) {
+    $('log-status').textContent = text || HOLD_HINT;
+    if (text && say) announce(text);
+  }
+
+  function showHold(label, width) {
+    $('clear-log-label').textContent = label;
+    $('clear-progress').style.width = width;
   }
 
   function visibleEntries() {
@@ -347,7 +362,11 @@ async function start() {
   }
 
   function render() {
-    if (entries.length > 0) cleared = false;
+    if (entries.length > 0 && cleared) {
+      cleared = false;
+      showHold('Hold to clear', '0%');
+      showStatus('');
+    }
     if (entries.length === 0 && !cleared) {
       syncCards();
       showView('empty');
@@ -356,12 +375,18 @@ async function start() {
     const runtime = filterButtons.find((button) => button.dataset.filter === 'runtime');
     runtime.hidden = !entries.some((entry) => entry.category === 'runtime');
     if (runtime.hidden && activeFilter === 'runtime') selectFilter('all');
+    $('runtime-badge').hidden = !entries.some((entry) => entry.category === 'runtime' && entry.failed);
     syncCards();
     const shown = visibleEntries();
     entries.forEach((entry) => { cards.get(entry.key).hidden = !shown.includes(entry); });
     list.hidden = shown.length === 0;
     $('trace-empty').hidden = !cleared;
     $('trace-nomatch').hidden = cleared || shown.length > 0;
+    if (!cleared && shown.length === 0) {
+      const name = filterButtons.find((button) => button.dataset.filter === activeFilter).querySelector('span').textContent;
+      $('nomatch-title').textContent = `No events match “${name}”.`;
+      $('nomatch-text').textContent = `Try another filter or clear the active filter to view all ${entries.length} local event${entries.length === 1 ? '' : 's'}.`;
+    }
     $('event-count').textContent = `${shown.length} local event${shown.length === 1 ? '' : 's'}`;
     $('pipeline-title').textContent = pipelineTitle(entries);
     copyBtn.disabled = shown.length === 0;
@@ -393,6 +418,7 @@ async function start() {
   }
 
   async function clearLog() {
+    const count = entries.length;
     clearBtn.disabled = true;
     showStatus('');
     try {
@@ -401,11 +427,13 @@ async function start() {
       entries = [];
       cleared = true;
       render();
+      showHold('Cleared', '100%');
+      showStatus(count === 1 ? '1 local diagnostic event cleared.' : `All ${count} local diagnostic events cleared.`);
       $('trace-empty').focus();
     } catch (error) {
       await refresh();
       clearBtn.disabled = false;
-      showStatus(`Could not clear the log. ${error.message}`);
+      showStatus(`Could not clear logs. ${error.message}`);
     }
   }
 
@@ -439,7 +467,7 @@ async function start() {
       await navigator.clipboard.writeText(text);
       $('copy-log-label').textContent = 'Copied to clipboard';
       announce('Copied to clipboard');
-      showStatus(limited.trim());
+      showStatus(limited.trim(), { say: false });
       clearTimeout(copiedTimer);
       copiedTimer = setTimeout(() => { $('copy-log-label').textContent = 'Copy log'; }, 1500);
     } catch {
@@ -453,13 +481,31 @@ async function start() {
     }
   });
 
+  let holding = false;
   bindHold(clearBtn, {
-    onProgress: (progress) => { $('clear-progress').style.width = `${progress * 100}%`; },
+    onProgress: (progress) => {
+      if (progress === 0) {
+        holding = false;
+        showHold('Hold to clear', '0%');
+        return;
+      }
+      const percent = Math.round(progress * 100);
+      showHold(`Holding… (${percent}%)`, `${percent}%`);
+      const left = ((HOLD_MS * (1 - progress)) / 1000).toFixed(1);
+      showStatus(`Clearing logs in ${left}s. Release or press Esc to cancel.`, { say: !holding });
+      holding = true;
+    },
+    onCancel: () => showStatus('Clear cancelled. Local events were kept.'),
     onConfirmNeeded: (needed) => {
-      $('clear-log-label').textContent = needed ? 'Activate again to clear' : 'Hold to clear';
+      showHold(needed ? 'Activate again to clear' : 'Hold to clear', '0%');
       showStatus(needed ? 'Activate again to clear the log.' : '');
     },
     onDone: clearLog,
+  });
+  $('show-all-events-btn').addEventListener('click', () => {
+    selectFilter('all');
+    render();
+    filterButtons[0].focus();
   });
 
   try {

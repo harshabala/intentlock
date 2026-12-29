@@ -323,16 +323,16 @@ test('onboarding wizard does not collect an API key', async () => {
   assert.equal(wizard.includes('provider-select'), false);
   assert.doesNotMatch(wizard, /type="password"/);
   assert.doesNotMatch(wizard, /saveProvider|llmApiKey/);
-  for (const step of ['1. Overview', '2. Intent', '3. Lock', '4. Ready']) assert.ok(wizard.includes(step), step);
+  for (const step of ['1. Overview', '2. Intent', '3. Mode', '4. Lock', '5. Ready']) assert.ok(wizard.includes(step), step);
   assert.match(wizard, /unless you add a cloud AI provider in Settings/);
 });
 
 test('first-run copy drops jargon and active session has a next step', async () => {
   const wizard = await text('onboarding.js') + await text('views/onboarding.html');
   // Each strength says what the rules really do: relaxed asks, balanced locks clear drift, strict adds gaming and forums.
-  assert.match(wizard, /value="relaxed"[\s\S]*Gentle[\s\S]*Check-ins only, plus sites you block/);
-  assert.match(wizard, /value="balanced"[\s\S]*HUD warning, then screen lock after 30s/);
-  assert.match(wizard, /value="strict"[\s\S]*Also locks gaming and forum sites/);
+  assert.match(wizard, /value="relaxed"[\s\S]*Gentle[\s\S]*Gentle asks, and locks only sites you block\./);
+  assert.match(wizard, /value="balanced"[\s\S]*Balanced warns, then locks after 30 seconds\./);
+  assert.match(wizard, /value="strict"[\s\S]*Strict locks at once\./);
   assert.equal(wizard.includes('Heuristics work'), false);
   assert.equal(wizard.includes('Default intent type'), false);
   assert.doesNotMatch(wizard, /never leave your device/);

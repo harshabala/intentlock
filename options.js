@@ -35,10 +35,20 @@ const POLICY_ROWS = [
   { label: 'Gaming & Streaming', ids: ['gaming', 'streaming'] },
 ];
 const CATEGORY_GROUPS = [
-  { label: 'Potentially distracting', ids: ['news', 'forums', 'gaming', 'streaming', 'memes', 'gambling', 'sports'] },
+  { label: 'Potentially distracting', ids: ['social_media', 'short_video', 'news', 'forums', 'gaming', 'streaming', 'memes', 'gambling', 'sports'] },
   { label: 'Work tools', ids: ['email', 'messaging', 'job_boards', 'professional_network', 'documentation', 'code_forge', 'ai_tools', 'productivity'] },
   { label: 'Neutral / personal', ids: ['shopping', 'finance', 'health', 'travel'] },
 ];
+// How the chosen row of a segmented control looks: filled, or (grouped rows) tinted and underlined.
+const POLICY_STYLES = {
+  filled: { on: ['bg-light-primary', 'text-light-on-primary'], off: ['bg-light-surface', 'text-light-on-surface'] },
+  grouped: {
+    on: ['bg-light-surface-container', 'text-light-on-surface', 'font-title', 'border-b-2', 'border-b-light-outline'],
+    off: ['bg-light-surface', 'text-light-on-surface-variant', 'font-label'],
+  },
+};
+const WORK_MODE_ROW = ['deep_work', 'research'];
+const DOMAINS_FAILED = 'Could not save domain lists. Check storage and try again.';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,16 +71,19 @@ function say(el, message) {
   announce(message);
 }
 
-function selectSegment(button, on) {
+function selectSegment(button, on, muted = true) {
   button.classList.toggle('bg-light-primary', on);
   button.classList.toggle('text-light-on-primary', on);
   button.classList.toggle('bg-light-surface', !on);
-  button.classList.toggle('text-light-on-surface-variant', !on);
+  button.classList.toggle(muted ? 'text-light-on-surface-variant' : 'text-light-on-surface', !on);
   button.setAttribute('aria-pressed', String(on));
 }
 
-function setSegments(group, value) {
-  group.querySelectorAll('.seg-btn').forEach((button) => selectSegment(button, button.getAttribute('data-value') === value));
+function setSegments(group, value, muted) {
+  group.querySelectorAll('.seg-btn').forEach((button) => {
+    const own = button.getAttribute('data-value');
+    if (own !== null) selectSegment(button, own === value, muted);
+  });
 }
 
 function setPressed(button, on) {
@@ -148,6 +161,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let savedConfig = null;
   let engine = null;
   let engineRequest = 0;
+  let retryTimer = null;
   let policy = buildDefaultPolicy('deep_work', 'balanced');
   let trackingEnabled = true;
   let safeMode = false;
@@ -177,15 +191,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── Lock strength ───────────────────────────────────────────────────
 
-  function renderLockStrength() {
-    setSegments($('work-mode'), policy.intentCategoryId);
-    setSegments($('strictness'), policy.strictness);
-    const other = !['deep_work', 'research'].includes(policy.intentCategoryId)
-      && INTENT_CATEGORIES.find((category) => category.id === policy.intentCategoryId);
-    $('lock-status').hidden = !other;
-    if (other) $('lock-status').textContent = `Your work mode is ${other.label}. Picking one above replaces it.`;
+  const moreModes = $('work-mode-more');
+  for (const { id, label } of INTENT_CATEGORIES.filter((category) => !WORK_MODE_ROW.includes(category.id))) {
+    const button = element('button', 'mode-opt seg-btn min-h-[32px] px-xs py-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm text-left', label);
+    button.type = 'button';
+    button.setAttribute('data-value', id);
+    $('work-mode-drawer').appendChild(button);
   }
 
+  function renderLockStrength() {
+    const current = policy.intentCategoryId;
+    setSegments($('work-mode'), current, false);
+    $('work-mode').querySelectorAll('.mode-opt').forEach((button) => {
+      const on = button.getAttribute('data-value') === current;
+      button.classList.toggle('border-light-outline', on);
+      button.classList.toggle('border-light-outline-variant', !on);
+    });
+    setSegments($('strictness'), policy.strictness, false);
+    const other = !WORK_MODE_ROW.includes(current) && INTENT_CATEGORIES.find((category) => category.id === current);
+    for (const name of ['bg-light-primary', 'text-light-on-primary']) moreModes.classList.toggle(name, Boolean(other));
+    for (const name of ['bg-light-surface', 'text-light-on-surface']) moreModes.classList.toggle(name, !other);
+    $('work-mode-note').hidden = !other;
+    $('work-mode-note').textContent = other ? `Your work mode is ${other.label}. Picking Deep Work or Research above replaces it.` : '';
+  }
+
+  // Resolves true once stored, false when refused.
   async function savePolicy(next, { lock, status, message }) {
     if (deletionInProgress) return;
     const epoch = captureStorageEpoch();
@@ -196,9 +226,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const write = lock
       ? mutateStorage('lockStrength', { intentCategoryId: next.intentCategoryId || null, strictness: next.strictness }, epoch)
       : mutateStorage('saveSites', { categoryPolicies, customBlockDomains, customAllowDomains }, epoch);
+    let done = false;
     const saved = guardStorageContinuation(() => {
       say(status, message);
       configUpdated();
+      done = true;
     });
     await write.then(saved, (error) => {
       if (policy === next) {
@@ -207,9 +239,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       say(status, `Not saved. ${error.message}`);
     });
+    return done;
   }
 
   $('work-mode').querySelectorAll('.seg-btn').forEach((button) => {
+    if (button === moreModes) return;
     button.addEventListener('click', () => {
       const value = button.getAttribute('data-value');
       if (value === policy.intentCategoryId) return;
@@ -242,17 +276,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── Site policies ───────────────────────────────────────────────────
 
-  function policyRow(label, ids) {
-    const row = element('div', 'py-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md gap-y-xs');
-    const name = element('span', 'font-body text-body-md text-light-on-surface', label);
-    if (ids.length > 1) name.appendChild(element('span', 'policy-mixed font-label text-label-sm text-light-on-surface-variant', ''));
+  function policyRow(label, ids, { grouped = false, number } = {}) {
+    const row = element('div', 'py-sm flex flex-wrap items-center justify-between gap-sm');
+    const name = element('div', 'flex items-center gap-xs');
+    name.appendChild(element('span', 'font-body text-body-md text-light-on-surface', number ? `${number}. ${label}` : label));
+    if (ids.length > 1) {
+      const mixed = element('span', 'policy-mixed px-xs py-xs bg-light-surface-container border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant', 'mixed');
+      mixed.hidden = true;
+      name.appendChild(mixed);
+    }
     row.appendChild(name);
-    const group = element('div', 'policy-seg seg-group grid grid-cols-3 w-[216px] shrink-0 border border-light-outline rounded-sm overflow-hidden');
+    const group = element('div', 'policy-seg inline-flex border border-light-outline rounded-sm overflow-hidden');
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', `${label} policy`);
     group.setAttribute('data-categories', ids.join(' '));
+    group.setAttribute('data-style', grouped ? 'grouped' : 'filled');
     for (const value of ['block', 'warn', 'allow']) {
-      const button = element('button', 'seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm', value);
+      const edge = value === 'warn' ? ' border-x border-light-outline-variant' : '';
+      const button = element('button', `seg-btn px-sm py-xs text-label-sm ${grouped ? '' : 'font-label'}${edge}`, value);
       button.type = 'button';
       button.setAttribute('data-value', value);
       button.addEventListener('click', () => {
@@ -267,28 +308,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     return row;
   }
 
-  POLICY_ROWS.forEach(({ label, ids }) => $('category-grid').appendChild(policyRow(label, ids)));
+  POLICY_ROWS.forEach(({ label, ids }) => $('category-grid').appendChild(policyRow(label, ids, { grouped: true })));
+  let number = 0;
   CATEGORY_GROUPS.forEach((group) => {
-    const section = element('div', 'pt-sm flex flex-col divide-y divide-light-outline-variant');
-    section.appendChild(element('h3', 'pb-xs font-label text-label-sm text-light-on-surface-variant uppercase', group.label));
-    group.ids.forEach((id) => section.appendChild(policyRow(SITE_CATEGORIES.find((category) => category.id === id).label, [id])));
-    $('more-categories').appendChild(section);
+    $('all-categories').appendChild(element('h3', 'py-xs bg-light-surface-container-low px-xs font-label text-label-sm text-light-on-surface-variant uppercase', group.label));
+    group.ids.forEach((id) => {
+      const { label } = SITE_CATEGORIES.find((category) => category.id === id);
+      $('all-categories').appendChild(policyRow(label, [id], { number: ++number }));
+    });
   });
 
   function renderPolicy() {
     renderLockStrength();
     const rules = policy.categoryPolicies;
-    for (const container of [$('category-grid'), $('more-categories')]) {
+    for (const container of [$('category-grid'), $('all-categories')]) {
       container.querySelectorAll('.policy-seg').forEach((group) => {
         const values = new Set(group.getAttribute('data-categories').split(' ').map((id) => rules[id]));
-        setSegments(group, values.size === 1 ? [...values][0] : null);
+        const chosen = values.size === 1 ? [...values][0] : null;
+        const style = POLICY_STYLES[group.getAttribute('data-style')];
+        group.querySelectorAll('.seg-btn').forEach((button) => {
+          const on = button.getAttribute('data-value') === chosen;
+          button.classList.remove(...style.on, ...style.off);
+          button.classList.add(...(on ? style.on : style.off));
+          button.setAttribute('aria-pressed', String(on));
+        });
+        group.classList.toggle('border-light-outline', chosen !== null);
+        group.classList.toggle('border-light-outline-variant', chosen === null);
         const mixed = group.parentNode.querySelector('.policy-mixed');
-        if (mixed) mixed.textContent = values.size > 1 ? ' · mixed' : '';
+        if (mixed) mixed.hidden = values.size === 1;
       });
     }
     const all = SITE_CATEGORIES.map(({ id }) => rules[id]);
     const count = (value) => all.filter((rule) => rule === value).length;
-    $('policies-summary').textContent = `${all.length} categories · ${count('block')} blocked, ${count('warn')} warn`;
+    $('policies-summary').textContent = `${all.length} categories · ${count('block')} blocked, ${count('warn')} warn, ${count('allow')} allow`;
   }
 
   function loadPolicy(stored) {
@@ -327,35 +379,68 @@ document.addEventListener('DOMContentLoaded', async () => {
     return { domains, invalid };
   }
 
-  function domainListOrError(id) {
-    const field = $(id);
-    const parsed = parseCustomDomains(field.value || '');
-    clearFieldError(field, 'domains-hint');
-    if (parsed.invalid.length) {
-      const shown = parsed.invalid.slice(0, 3).join(', ');
-      setFieldError(field, `Not a domain: ${shown}${parsed.invalid.length > 3 ? ', …' : ''}. Use one domain per line, like example.com.`, 'domains-hint');
-      return null;
-    }
-    if (parsed.domains.length > 200) {
-      setFieldError(field, 'Use at most 200 domains per list.', 'domains-hint');
-      return null;
-    }
-    return parsed.domains;
+  function domainsFeedback(message) {
+    $('domains-feedback').hidden = !message;
+    $('domains-feedback-text').textContent = message;
+    if (message) announce(message);
   }
 
-  $('save-sites-btn').addEventListener('click', () => {
+  // The list, or a sentence saying what stops it being saved.
+  function readDomainList(id, name) {
+    const field = $(id);
+    const parsed = parseCustomDomains(field.value || '');
+    markField(field, false);
+    let problem = '';
+    if (parsed.invalid.length) {
+      const line = field.value.split('\n').findIndex((text) => text.trim() === parsed.invalid[0]) + 1;
+      const more = parsed.invalid.length > 1 ? ` ${parsed.invalid.length - 1} more below it.` : '';
+      problem = `${name}, line ${line} is not a valid domain. Enter a host like example.com.${more}`;
+    } else if (parsed.domains.length > 200) problem = `${name}: use at most 200 domains per list.`;
+    if (problem) markField(field, true);
+    return { domains: parsed.domains, problem };
+  }
+
+  function markField(field, bad) {
+    field.classList.toggle('border-signal', bad);
+    field.classList.toggle('border-light-outline', !bad);
+    field.classList.toggle('focus:border-signal', bad);
+    field.classList.toggle('focus:border-light-outline', !bad);
+    if (bad) field.setAttribute('aria-invalid', 'true');
+    else field.removeAttribute('aria-invalid');
+    field.setAttribute('aria-describedby', bad ? 'domains-hint domains-feedback-text' : 'domains-hint');
+  }
+
+  let savedLabelTimer = null;
+  function domainsButton(label, busy = false) {
+    clearTimeout(savedLabelTimer);
+    $('save-sites-label').textContent = label;
+    $('save-sites-btn').disabled = busy;
+  }
+
+  $('save-sites-btn').addEventListener('click', async () => {
     if (deletionInProgress) return;
-    const customBlockDomains = domainListOrError('custom-block-domains');
-    const customAllowDomains = domainListOrError('custom-allow-domains');
-    if (!customBlockDomains || !customAllowDomains) {
-      say($('sites-status'), 'Domains not saved. Fix the highlighted list.');
+    const block = readDomainList('custom-block-domains', 'Always block');
+    const allow = readDomainList('custom-allow-domains', 'Always allow');
+    const problem = block.problem || allow.problem;
+    domainsFeedback(problem);
+    if (problem) {
+      domainsButton('Save domains');
+      $(block.problem ? 'custom-block-domains' : 'custom-allow-domains').focus();
       return;
     }
-    $('save-sites-btn').disabled = true;
-    savePolicy({ ...policy, customBlockDomains, customAllowDomains }, {
+    domainsButton('Saving...', true);
+    $('sites-status').hidden = true;
+    const saved = await savePolicy({ ...policy, customBlockDomains: block.domains, customAllowDomains: allow.domains }, {
       status: $('sites-status'), message: 'Site policies saved.',
-    }).finally(() => { $('save-sites-btn').disabled = false; });
+    });
+    domainsButton(saved ? 'Saved' : 'Save domains');
+    if (saved) savedLabelTimer = setTimeout(() => domainsButton('Save domains'), 2000);
+    else domainsFeedback(DOMAINS_FAILED);
   });
+
+  for (const id of ['custom-block-domains', 'custom-allow-domains']) {
+    $(id).addEventListener('input', () => { markField($(id), false); domainsFeedback(''); domainsButton('Save domains'); });
+  }
 
   // ── Field errors ────────────────────────────────────────────────────
 
@@ -622,34 +707,72 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── AI engine: status, saving and testing ───────────────────────────
 
+  function retryIn(until) {
+    const seconds = Math.ceil((until - Date.now()) / 1000);
+    if (seconds < 90) return `${Math.max(1, seconds)}s`;
+    const mins = Math.ceil(seconds / 60);
+    return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  }
+
   function describeEngine() {
     const provider = getProvider(engine.providerId);
     const name = provider && provider.id !== 'custom' ? providerName(provider) : engine.providerLabel;
     if (engine.engine === RULES || engine.state === 'unconfigured') {
+      // A provider is stored and AI is not switched off, so only the key can be missing.
       const waiting = provider && storedChoice(savedConfig) !== RULES;
-      if (waiting) return { kind: engineOf(provider.id), summary: `${name} · ${engine.model || provider.defaultModel} · No key saved`, problem: true };
-      return { kind: RULES, summary: 'No AI · Deterministic domain & keyword matching' };
+      if (!waiting) return { kind: RULES, summary: 'No AI · Deterministic domain & keyword matching' };
+      return { kind: engineOf(provider.id), name, model: engine.model || provider.defaultModel, problem: 'no_key' };
     }
     const kind = engine.engine;
     const parts = [name];
     if (engine.model) parts.push(engine.model);
-    if (kind === 'cloud') parts.push(hasSavedApiKey ? 'Key saved' : 'No auth');
-    if (engine.state === 'unreachable') parts.push('unreachable');
-    if (engine.state === 'rate_limited') {
-      const until = engine.backoffUntil && new Date(engine.backoffUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      parts.push(until ? `paused until ${until}` : 'paused');
+    if (engine.state === 'ready') {
+      if (kind === 'cloud') parts.push(hasSavedApiKey ? 'Key saved' : 'No auth');
+      return { kind, summary: parts.join(' · ') };
     }
-    return { kind, summary: parts.join(' · '), problem: engine.state !== 'ready' };
+    return { kind, name, model: engine.model, problem: engine.state };
+  }
+
+  // What the header and the open panel say while the chosen engine is not the one deciding.
+  function describeFallback({ kind, name, model, problem }) {
+    const label = ENGINE_LABELS[kind];
+    const chosen = `${label} (${name})`;
+    const open = $('ai-disclosure-btn').getAttribute('aria-expanded') === 'true';
+    let summary = [name, model].filter(Boolean).join(' · ');
+    if (problem === 'rate_limited') {
+      const until = engine.backoffUntil;
+      summary += until > Date.now() ? ` · Rate limited — retry in ${retryIn(until)}` : ' · Rate limited';
+    } else if (!open) {
+      summary = `Chosen: ${chosen} · Falling back to Built-in rules (${problem === 'no_key' ? 'no key saved' : 'unreachable'})`;
+    }
+    const why = {
+      no_key: 'No API key is saved in session memory.',
+      rate_limited: `The AI limit for ${name} was reached.`,
+      unreachable: `${name} could not be reached.`,
+    }[problem];
+    return { summary, chosen, reason: `${why} Built-in domain and keyword rules are handling checks until ${label} is ready.`, open };
   }
 
   // The header says what decides page checks now; the form below may hold a choice that is not saved yet.
   function renderEngine() {
-    const { kind, summary, problem } = engine ? describeEngine() : { summary: 'Engine status unavailable', problem: true };
-    $('ai-title').textContent = ENGINE_LABELS[kind] || 'AI engine';
-    $('ai-summary-label').textContent = summary;
-    $('ai-header-icon').className = `ph ${ENGINE_ICONS[kind] || 'ph-cpu'} text-[18px] text-light-on-surface shrink-0`;
-    $('ai-header-dot').className = `w-2 h-2 rounded-full shrink-0 ${problem ? 'bg-signal' : 'bg-light-primary'}`;
-    $('engine-mode-badge').textContent = engine ? `Active: ${ENGINE_LABELS[engine.state === 'unconfigured' ? RULES : engine.engine]}` : '';
+    clearTimeout(retryTimer);
+    const view = engine ? describeEngine() : { summary: 'Engine status unavailable' };
+    const fallback = view.problem ? describeFallback(view) : null;
+    $('ai-title').textContent = ENGINE_LABELS[view.kind] || 'AI engine';
+    $('ai-summary-label').textContent = fallback ? fallback.summary : view.summary;
+    $('ai-header-icon').className = `ph ${ENGINE_ICONS[view.kind] || 'ph-cpu'} text-[18px] text-light-on-surface shrink-0`;
+    $('ai-header-dot').className = `w-2 h-2 rounded-full shrink-0 ${fallback || !engine ? 'bg-signal' : 'bg-light-primary'}`;
+    $('ai-fallback-badge').hidden = !fallback;
+    $('ai-fallback').hidden = !fallback;
+    if (fallback) {
+      $('ai-fallback-badge-label').textContent = fallback.open ? 'Fallback active' : 'In use: Built-in rules';
+      $('ai-chosen').textContent = fallback.chosen;
+      $('ai-fallback-reason').textContent = fallback.reason;
+    }
+    const inUse = fallback || engine?.state === 'unconfigured' ? RULES : engine?.engine;
+    $('engine-mode-badge').textContent = engine ? `Active: ${ENGINE_LABELS[inUse]}` : '';
+    const until = view.problem === 'rate_limited' ? engine.backoffUntil : 0;
+    if (until > Date.now()) retryTimer = setTimeout(() => (until > Date.now() ? renderEngine() : refreshEngine()), 1000);
   }
 
   async function refreshEngine() {
@@ -684,6 +807,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('ai-error').hidden = true;
     $('ai-panel').hidden = false;
     setDisclosure($('ai-disclosure-btn'), open);
+    renderEngine();
   }
 
   function reportInvalid(message, providerId) {
@@ -894,9 +1018,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('dither-safety-toggle').setAttribute('aria-pressed', String(safeMode));
     $('dither-safety-label').textContent = safeMode ? 'Safe mode: On' : 'Dither: On';
     setPressed($('dither-safety-toggle'), safeMode);
-    $('workspace-theme-label').textContent = `Theme: ${THEMES[theme]}`;
-    $('workspace-theme-toggle').setAttribute('aria-label', `Theme: ${THEMES[theme]}. Change theme`);
-    setPressed($('workspace-theme-toggle'), theme === 'dark');
+    setSegments($('workspace-theme'), theme, false);
   }
 
   // theme.js applies the stored value on every open page, this one included.
@@ -915,10 +1037,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     saveAppearance('reduceDither', { enabled }, () => { safeMode = enabled; });
   });
 
-  $('workspace-theme-toggle').addEventListener('click', () => {
-    const order = Object.keys(THEMES);
-    const next = order[(order.indexOf(theme) + 1) % order.length];
-    saveAppearance('theme', { theme: next }, () => { theme = next; });
+  $('workspace-theme').querySelectorAll('.seg-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = button.getAttribute('data-value');
+      if (next !== theme) saveAppearance('theme', { theme: next }, () => { theme = next; });
+    });
   });
 
   // ── Diagnostics and local data ──────────────────────────────────────
@@ -1029,12 +1152,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── Panels, addresses, and the first load ───────────────────────────
 
-  bindDisclosure($('ai-disclosure-btn'));
+  bindDisclosure($('ai-disclosure-btn'), () => renderEngine());
   bindDisclosure($('policies-disclosure-btn'));
   bindDisclosure(advancedToggle);
-  bindDisclosure($('more-categories-btn'));
-  bindDisclosure($('custom-domains-btn'));
-  bindDisclosure($('more-data-btn'));
+  bindDisclosure(moreModes);
 
   function openFromAddress() {
     if (location.hash === '#ai' && !$('ai-error').hidden) {
@@ -1044,6 +1165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const trigger = { '#ai': $('ai-disclosure-btn'), '#sites': $('policies-disclosure-btn') }[location.hash];
     if (!trigger) return;
     setDisclosure(trigger, true);
+    renderEngine();
     trigger.focus();
   }
   window.addEventListener('hashchange', openFromAddress);
@@ -1082,6 +1204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   else if (stored.customDistractionSites) loadPolicy(migrateLegacyDistractionSites(stored.customDistractionSites));
   else loadPolicy(buildDefaultPolicy('deep_work', 'balanced'));
 
+  setDisclosure(moreModes, !WORK_MODE_ROW.includes(policy.intentCategoryId) && Boolean(policy.intentCategoryId));
   const refreshed = refreshEngine();
   openFromAddress();
   await refreshed;

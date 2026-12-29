@@ -75,6 +75,20 @@
             <span id="paused-budget-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
           </div>
           <div id="paused-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="paused-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
         </div>
 
         <!-- Pause Behavior Assurance -->
@@ -128,8 +142,8 @@
             <span>End session</span>
           </button>
         </div>
-        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
           <span></span>
         </p>
       </footer>

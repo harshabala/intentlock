@@ -3,6 +3,7 @@
 import { DRIFT_CONFIDENCE_THRESHOLD } from './drift.js';
 import { INTENT_CATEGORIES, customRuleDecision, mergePolicyWithIntent } from './heuristic-policy.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
+import { focusLetter, isWaiting, lockedHost, scaleCaption } from './views/session-parts.js';
 import { createBrand, createNavLinks, createPopupPill, installShell, renderHeader } from './shell.js';
 import { captureStorageEpoch, guardStorageContinuation, initializeStorageClient, mutateStorage, sendStorageAction } from './storage-client.js';
 import {
@@ -12,8 +13,7 @@ import {
 const MIN = 60_000;
 const ARC_LENGTH = 716.3; // 2 * PI * 114
 const SCAN_REACH = 68; // how far the scan line travels from the centre
-const GRID_COLUMNS = 15;
-const GRID_MAX_CELLS = 60;
+const GRID_MAX_CELLS = 30;
 const TRACE_ROWS = 4;
 const DOMAIN_ROWS = 4;
 const MAX_INTENT = 250;
@@ -156,30 +156,29 @@ export function domainRows({ session, trace = [], policy = null }) {
   }).sort((a, b) => b.activeMs - a.activeMs);
 }
 
-const CELL_NAMES = { a: 'Aligned', l: 'Low', d: 'Drift' };
+const CELL_NAMES = { a: 'Aligned', l: 'Unsure', d: 'Drift' };
 
-// One cell is a minute of the budget. A long budget groups minutes, so the grid never passes four rows.
+// One cell is a minute. Past 30 minutes the 30 cells share the budget, or the time recorded.
 export function densityCells({ minutes = '', budget = null, state = 'standby' }) {
   const recorded = state === 'standby' ? '' : String(minutes || '').replace(/[^ald]/g, '');
-  const total = budget || Math.max(30, Math.ceil((recorded.length + 1) / GRID_COLUMNS) * GRID_COLUMNS);
-  const perCell = Math.ceil(total / GRID_MAX_CELLS);
-  const count = Math.ceil(total / perCell);
+  const total = budget || Math.max(1, Math.ceil((recorded.length + 1) / GRID_MAX_CELLS)) * GRID_MAX_CELLS;
+  const perCell = Math.max(1, total / GRID_MAX_CELLS);
+  const count = Math.min(GRID_MAX_CELLS, Math.ceil(total));
   const filled = Math.min(count, Math.floor(recorded.length / perCell));
   const cells = [];
   for (let i = 0; i < count; i++) {
-    const from = i * perCell + 1;
-    const span = perCell === 1 ? `Min ${from}` : `Min ${from}–${Math.min(total, from + perCell - 1)}`;
+    const from = Math.floor(i * perCell) + 1;
+    const to = Math.max(from, Math.floor((i + 1) * perCell));
+    const span = to === from ? `Min ${from}` : `Min ${from}–${to}`;
     if (i < filled) {
-      const part = recorded.slice(i * perCell, (i + 1) * perCell);
-      // The most frequent kind; on a tie, the one further from the intent.
-      const kind = ['d', 'l', 'a'].reduce((best, k) => (part.split(k).length > part.split(best).length ? k : best), 'd');
+      const kind = focusLetter(recorded, i * perCell, (i + 1) * perCell);
       cells.push({ kind, title: `${span}: ${CELL_NAMES[kind]}` });
     } else if (i === filled && ['active', 'intercept', 'hold'].includes(state)) cells.push({ kind: 'now', title: `${span}: Current` });
     else cells.push({ kind: 'pending', title: `${span}: Pending` });
   }
   const label = state === 'expired' ? 'OVERRUN' : `${recorded.length}${budget ? `/${budget}` : ''}M`;
   const tally = (k) => recorded.split(k).length - 1;
-  const summary = `${recorded.length} active minutes recorded${budget ? ` of a ${budget} minute budget` : ''}: ${tally('a')} aligned, ${tally('l')} low, ${tally('d')} drift.`;
+  const summary = `${recorded.length} active minutes recorded${budget ? ` of a ${budget} minute budget` : ''}: ${tally('a')} aligned, ${tally('l')} unsure, ${tally('d')} drift.`;
   return { cells, perCell, label, summary };
 }
 
@@ -205,11 +204,12 @@ export function footerLines({ session, state, engine, trackingEnabled }) {
   return { guard, cloud: 'ZERO CLOUD TELEMETRY · ON-DEVICE ONLY' };
 }
 
-export function agentMessage({ state, session, drift, trackingEnabled, returnHost }) {
+export function agentMessage({ state, session, drift, trackingEnabled, returnHost, waitingHost = null }) {
   const budget = budgetMs(session);
   const check = session?.lastCheck;
   if (state === 'standby') return 'IntentLock is ready and awaiting a session. Orbital cadence and budget arc remain zeroed until the lock engages.';
-  if (state === 'hold') return `Session on hold. ${budget ? 'The budget, time-based checks' : 'The timer, time-based checks'} and check-ins wait until you resume.`;
+  if (state === 'hold') return 'Timer on hold. Sites you block stay locked while paused. Check-ins wait until you resume.';
+  if (waitingHost) return `${budget ? 'Time budget' : 'The timer'} is waiting while ${waitingHost} is locked in front. It resumes when you leave that tab.`;
   if (state === 'expired') return `${formatClock(budget)} budget exhausted. Progress arc is 100% locked in vermilion; IntentLock is tracking overrun until session closes.`;
   if (trackingEnabled === false) return 'Tracking is off, so no page is checked. The timer keeps running. Turn tracking on in Settings.';
   if (state === 'intercept') {
@@ -262,6 +262,35 @@ export function lastAlignedHost({ session, trace = [], except = null }) {
   return best?.[0] || null;
 }
 
+// What holds the session back, as three facts: a lock in front, a pause, or a chosen AI that is not deciding.
+export function statusCard({ state, session, engine = null, chosen = null, waitingHost = null, clock = '' }) {
+  if (waitingHost) {
+    return {
+      kicker: 'Console // Orbital Core', pill: `INTERCEPT · ${budgetMs(session) ? 'BUDGET' : 'TIMER'} WAITING`, signal: true,
+      facts: [['Clock', `${clock} · Lock hold`], ['Front tab', waitingHost], ['User pause', 'No (Auto-wait)']],
+    };
+  }
+  if (state === 'hold') {
+    return {
+      kicker: 'Console // Session Hold', pill: 'PAUSED · BLOCKLIST ACTIVE', signal: false,
+      facts: [['Timer', `${clock} (On hold)`], ['AI checks', 'Suspended'], ['Blocked sites', 'Stay locked']],
+    };
+  }
+  const limited = engine?.state === 'rate_limited';
+  const down = engine?.state === 'unreachable';
+  const noKey = engine?.state === 'unconfigured' && Boolean(chosen);
+  if (!limited && !down && !noKey) return null;
+  const local = noKey ? /ollama|lmstudio|local/i.test(chosen) : engine.engine === 'local';
+  let reason = 'Not set up';
+  if (limited) reason = 'AI limit reached';
+  else if (down) reason = 'Unreachable';
+  else if (!local) reason = 'No key saved';
+  return {
+    kicker: 'Console // Engine Status', pill: 'FALLBACK: RULES', signal: true,
+    facts: [['Chosen', local ? 'Local AI' : 'Cloud AI'], ['In use', 'Built-in rules'], ['Reason', reason]],
+  };
+}
+
 // ── The page ──────────────────────────────────────────────────────────
 
 const $ = (id) => document.getElementById(id);
@@ -269,9 +298,9 @@ const BADGES = { standby: 'STANDBY', active: 'LOCKED IN', intercept: 'DRIFT INTE
 const STATE_WORDS = { standby: 'Standby, no session', active: 'Active', intercept: 'Drift intercept', expired: 'Budget exceeded', hold: 'Paused, on hold' };
 const TRACE_WORDS = { standby: 'IDLE', active: 'LIVE', intercept: 'LIVE', expired: 'ALERT', hold: 'ON HOLD' };
 const PAUSE_WORDS = { standby: 'Start session', active: 'Pause lock', intercept: 'Pause lock', expired: 'Extend +5m', hold: 'Resume lock' };
-const STORED = ['activeSession', 'interventionStates', 'overrideCooldowns', 'trackingEnabled', 'heuristicPolicy'];
+const STORED = ['activeSession', 'interventionStates', 'overrideCooldowns', 'trackingEnabled', 'heuristicPolicy', 'llmProviderConfig'];
 
-const data = { session: null, locks: {}, cooldowns: [], trackingEnabled: true, policy: null, trace: null, engine: null };
+const data = { session: null, locks: {}, cooldowns: [], trackingEnabled: true, policy: null, chosen: null, trace: null, engine: null };
 let revision = 0; // raised whenever stored data is deleted, so late replies are dropped
 let deleting = false;
 let blocked = null; // why the page cannot act, if it cannot
@@ -371,8 +400,9 @@ function drawTime(state, session, entered) {
   let line = 'NO SESSION · STANDBY';
   if (session) {
     time = !budget ? formatClock(elapsed) : over ? `+${formatClock(elapsed - budget)}` : formatClock(budget - elapsed);
-    if (!budget) line = state === 'hold' ? 'NO BUDGET · HELD' : 'ELAPSED · NO BUDGET';
+    if (!budget) line = state === 'hold' ? 'NO BUDGET · HELD' : view.waitingHost ? 'NO BUDGET · WAITING' : 'ELAPSED · NO BUDGET';
     else if (over) line = `${formatClock(budget)} BUDGET · OVERRUN`;
+    else if (view.waitingHost) line = `${formatClock(budget)} BUDGET · WAITING`;
     else line = `${formatClock(budget)} BUDGET · ${state === 'hold' ? `HELD AT ${percent}%` : `${percent}% ELAPSED`}`;
   }
   text('fui-timer', time);
@@ -464,14 +494,14 @@ function drawTrace() {
 
 const CELL_LOOKS = {
   a: 'h-3 bg-light-primary',
-  l: 'h-3 fui-dither-50 border border-light-outline-variant',
-  d: 'h-3 fui-dither-signal border border-signal',
+  l: 'h-3 cell-unsure border border-light-outline-variant',
+  d: 'h-3 bg-signal',
   pending: 'h-3 fui-dither-fine border border-light-outline-variant',
 };
 const NOW_LOOKS = {
   active: 'h-3 border border-light-outline bg-light-surface-container signal-pulse',
   intercept: 'h-3 border border-signal fui-dither-signal signal-pulse',
-  hold: 'h-3 bg-signal fui-hold-blink',
+  hold: 'h-3 border border-light-outline bg-light-surface-container fui-hold-blink',
 };
 
 function drawDensity(state, session) {
@@ -484,16 +514,34 @@ function drawDensity(state, session) {
     node.title = cell.title;
     return node;
   }));
-  $('fui-grid-scale').hidden = grid.perCell === 1;
-  text('fui-grid-scale', `1 cell = ${grid.perCell} min`);
+  text('fui-grid-scale', scaleCaption(grid.cells.length, grid.perCell));
 }
 
 function drawAgent(state, session) {
   text('fui-agent-latency', checkedBy(session?.lastCheck, data.engine));
-  text('fui-agent-msg', blocked || notice?.text || agentMessage({ state, session, drift: view.drift, trackingEnabled: data.trackingEnabled, returnHost: view.returnHost }));
+  text('fui-agent-msg', blocked || notice?.text || agentMessage({ state, session, drift: view.drift, trackingEnabled: data.trackingEnabled, returnHost: view.returnHost, waitingHost: view.waitingHost }));
   const lines = footerLines({ session, state, engine: data.engine, trackingEnabled: data.trackingEnabled });
   text('fui-guard', lines.guard);
   text('fui-cloud', lines.cloud);
+}
+
+function drawStatus(state, session) {
+  let badge = BADGES[state];
+  if (view.waitingHost) badge = 'WAITING · PAGE LOCKED';
+  else if (data.trackingEnabled === false && session && state !== 'hold') badge = 'TRACKING OFF';
+  text('fui-core-badge', badge);
+  const card = statusCard({ state, session, engine: data.engine, chosen: data.chosen, waitingHost: view.waitingHost, clock: $('fui-timer').textContent });
+  $('fui-status-card').hidden = !card;
+  if (!card) return;
+  text('fui-status-kicker', card.kicker);
+  text('fui-status-label', card.pill);
+  $('fui-status-mark').hidden = !card.signal;
+  $('fui-status-pill').classList.toggle('border-signal', card.signal);
+  $('fui-status-pill').classList.toggle('border-light-outline', !card.signal);
+  card.facts.forEach(([key, value], index) => {
+    text(`fui-status-key-${index + 1}`, key);
+    text(`fui-status-value-${index + 1}`, value);
+  });
 }
 
 function drawActions(state, session) {
@@ -561,6 +609,7 @@ function render() {
   else if (notice && notice.key !== key) notice = null;
   view = {
     state, drift, score: session ? finiteScore(session.lastCheck?.score) : null,
+    waitingHost: isWaiting(session) ? lockedHost(data.locks, session.id) || 'a page' : null,
     returnHost: lastAlignedHost({ session, trace: data.trace || [], except: drift?.host }),
   };
   const offline = data.engine?.state === 'unreachable' && !rulesOnly && !blocked;
@@ -579,6 +628,7 @@ function render() {
   drawTrace();
   drawDensity(state, session);
   drawAgent(state, session);
+  drawStatus(state, session);
   drawActions(state, session);
 }
 
@@ -612,6 +662,7 @@ function applyStored(values) {
   if ('overrideCooldowns' in values) data.cooldowns = values.overrideCooldowns || [];
   if ('trackingEnabled' in values) data.trackingEnabled = values.trackingEnabled !== false;
   if ('heuristicPolicy' in values) data.policy = values.heuristicPolicy || null;
+  if ('llmProviderConfig' in values) data.chosen = values.llmProviderConfig?.providerId || null;
 }
 
 async function loadReports() {

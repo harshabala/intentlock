@@ -32,13 +32,18 @@ function type(el, value) {
   el.dispatchEvent({ type: 'input', target: el });
 }
 
-test('the four steps store the policy before showing Ready, then hand the answers to the form', async () => {
+test('the five steps store the policy before showing Ready, then hand the answers to the form', async () => {
   const { $, step, forms, container, hidden } = await open();
-  assert.equal(step(), 'Setup · 1 of 4');
+  assert.equal(step(), 'Setup · 1 of 5');
   $('step-next-btn').click();
-  assert.equal(step(), 'Setup · 2 of 4');
+  assert.equal(step(), 'Setup · 2 of 5');
   type($('onboard-intent-input'), 'fix the login bug in our react app');
   container.querySelectorAll('.budget-pill').find((el) => el.getAttribute('data-budget') === '25').click();
+  $('step-next-btn').click();
+  assert.equal(step(), 'Setup · 3 of 5');
+  const modes = () => $('work-modes').children;
+  assert.equal(modes().length, 12);
+  assert.equal(modes().find((el) => el.getAttribute('aria-pressed') === 'true').textContent, 'Coding', 'the mode read from the intent is preselected');
   $('step-next-btn').click();
   const strict = container.querySelectorAll('input').find((el) => el.value === 'strict');
   strict.dispatchEvent({ type: 'change', target: strict });
@@ -46,16 +51,17 @@ test('the four steps store the policy before showing Ready, then hand the answer
   $('step-next-btn').click();
   await until(() => h.isHeld);
   assert.equal(h.local.hasSeenOnboarding, undefined);
-  assert.equal(step(), 'Setup · 3 of 4');
+  assert.equal(step(), 'Setup · 4 of 5');
   assert.equal($('step-next-label').textContent, 'Saving…');
   assert.equal($('step-next-btn').disabled, true);
   h.release();
-  await until(() => step() === 'Setup · 4 of 4');
+  await until(() => step() === 'Setup · 5 of 5');
   assert.equal(h.local.hasSeenOnboarding, true);
   assert.deepEqual(h.local.heuristicPolicy, { ...buildDefaultPolicy('coding', 'strict'), setupCompleted: true });
   assert.equal($('summary-intent').textContent, 'fix the login bug in our react app');
   assert.equal($('summary-budget').textContent, '25 min');
   assert.equal($('summary-strength').textContent, 'Strict');
+  assert.equal($('summary-mode').textContent, 'Coding');
   assert.equal(hidden('step-next-btn'), true);
   $('step-finish-btn').click();
   assert.deepEqual(forms, [{ intent: 'fix the login bug in our react app', timeBudget: 25 }]);
@@ -64,14 +70,14 @@ test('the four steps store the policy before showing Ready, then hand the answer
 test('jumping to Ready from a tab saves first, and a failed save stays put with the error', async () => {
   const { $, step } = await open();
   h.failNext((op) => op.method === 'set' && op.value?.hasSeenOnboarding);
-  $('step-tab-4').click();
+  $('step-tab-5').click();
   await until(() => !$('setup-error').hidden);
-  assert.ok($('setup-error-text').textContent.length > 0);
-  assert.equal(step(), 'Setup · 1 of 4');
+  assert.equal($('setup-error-text').textContent, 'Could not save your setup. Check browser storage and try again.');
+  assert.equal(step(), 'Setup · 1 of 5');
   assert.equal($('step-next-btn').disabled, false);
   assert.equal(h.local.hasSeenOnboarding, undefined);
-  $('step-tab-4').click();
-  await until(() => step() === 'Setup · 4 of 4');
+  $('step-tab-5').click();
+  await until(() => step() === 'Setup · 5 of 5');
   assert.equal(h.local.hasSeenOnboarding, true);
 });
 
@@ -84,13 +90,22 @@ test('Skip setup stores the standard rules and opens the form', async () => {
 
 test('nothing is stored while data deletion is in progress', async () => {
   const { $, step, forms } = await open({ deleting: true });
-  $('step-tab-4').click();
+  $('step-tab-5').click();
   $('skip-setup-btn').click();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(step(), 'Setup · 1 of 4');
+  assert.equal(step(), 'Setup · 1 of 5');
   assert.equal(forms.length, 0);
   assert.equal($('setup-error').hidden, false);
   assert.deepEqual(Object.keys(h.local), ['privacyMutationState']);
+});
+
+test('a picked work mode is what gets stored, whatever the intent reads as', async () => {
+  const { $, step } = await open();
+  $('step-tab-3').click();
+  $('work-modes').children.find((el) => el.textContent === 'Writing').click();
+  $('step-tab-5').click();
+  await until(() => step() === 'Setup · 5 of 5');
+  assert.deepEqual(h.local.heuristicPolicy, { ...buildDefaultPolicy('writing', 'balanced'), setupCompleted: true });
 });
 
 test('the lock rehearsal sends no message and stores nothing', async () => {

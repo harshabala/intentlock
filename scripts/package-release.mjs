@@ -87,6 +87,8 @@ export const RUNTIME_FILES = Object.freeze([
   'views/session-complete.js',
   'views/session-empty.js',
   'views/session-parts.js',
+  'views/session-result.js',
+  'views/system.js',
   'views/token-limit.js',
   'worker/chrome.js',
   'worker/config.js',

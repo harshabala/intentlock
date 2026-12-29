@@ -6,6 +6,10 @@
     popup: { local: { activeSession: running() } },
     'popup-unchecked': { local: { activeSession: running({ lastCheck: undefined }) } },
     'popup-paused': { local: { activeSession: running({ pausedAt: now }) } },
+    'popup-waiting': { local: { activeSession: running({ lockedAt: now - MIN }), interventionStates: { 7: { sessionId: 's-1', originalUrl: 'https://youtube.com/watch', displayed: true, timestamp: now } } } },
+    'popup-over-paused': { local: { activeSession: running({ startTime: now - 37 * MIN, pausedAt: now }) } },
+    'popup-hour': { local: { activeSession: running({ timeBudget: null, startTime: now - 4360_000 }), trackingEnabled: false } },
+    'popup-idle-limited': { local: { sessionHistory: history, llmBackoffUntil: now + 4 * MIN } },
     'popup-nobudget': { local: { activeSession: running({ timeBudget: null }) } },
     'popup-over': { local: { activeSession: running({ startTime: now - 37 * MIN }) } },
     'popup-long': { local: {

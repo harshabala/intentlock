@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import * as errorLog from '../error-log.js';
 import * as privacy from '../privacy-utils.js';
 import * as metrics from '../session-metrics.js';
+import { createPageDocument } from './helpers/page-dom.mjs';
 
 const MIN = 60_000;
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -56,7 +57,10 @@ test('a session without activity shows a dash and a reason instead of 0%', async
   const facts = context.describeSession(session({ onIntentRatio: null, activeMs: 0, alignedActiveMs: 0 }));
   assert.equal(facts.score, null);
   assert.equal(facts.scoreText, '—');
-  assert.equal(facts.sub, 'No browsing recorded');
+  assert.equal(facts.sub, 'No score recorded');
+  assert.match(facts.unscored, /^No pages were evaluated/);
+  assert.equal(context.describeSession(session({ onIntentRatio: null })).unscored, 'An alignment score was not calculated for this session.');
+  assert.equal(context.describeSession(session()).unscored, '');
   assert.equal(context.describeSession(session({ onIntentRatio: 0 })).scoreText, '0%');
 });
 
@@ -229,33 +233,43 @@ test('clearing clears both logs under one epoch and reports a partial failure', 
   await assert.rejects(partial.context.clearLogs(), /not cleared/);
 });
 
-test('hold to clear needs 1.2 seconds, cancels on release, and takes two assistive clicks', async () => {
+test('a report is dated, with both days when it ran past midnight', async () => {
+  const { context } = await loadPage('history.js');
+  const at = (day, hour, minute) => new Date(2026, 11, day, hour, minute).getTime();
+  assert.equal(context.sessionSpan({ startTime: at(28, 14, 20), endTime: at(28, 15, 22) }), 'Dec 28, 2026 · 14:20 – 15:22');
+  assert.equal(context.sessionSpan({ startTime: at(28, 23, 50), endTime: at(29, 0, 10) }), 'Dec 28, 2026 · 23:50 – Dec 29, 2026 · 00:10');
+  assert.equal(context.sessionSpan({}), '');
+});
+
+test('hold to clear needs 1.5 seconds, cancels on release, and takes two assistive clicks', async () => {
   let frame = null;
   const extra = { requestAnimationFrame: (fn) => { frame = fn; return 1; }, cancelAnimationFrame: () => { frame = null; } };
   const { context } = await loadPage('diagnostics.js', { extra });
   const handlers = {};
-  const seen = { progress: 0, done: 0, confirm: false };
+  const seen = { progress: 0, done: 0, confirm: false, cancelled: 0 };
   context.bindHold({ disabled: false, addEventListener: (type, fn) => { handlers[type] = fn; } }, {
-    onProgress: (value) => { seen.progress = value; }, onConfirmNeeded: (value) => { seen.confirm = value; }, onDone: () => { seen.done++; },
+    onProgress: (value) => { seen.progress = value; }, onConfirmNeeded: (value) => { seen.confirm = value; }, onDone: () => { seen.done++; }, onCancel: () => { seen.cancelled++; },
   });
   const fire = (type, event = {}) => handlers[type]({ preventDefault() {}, stopPropagation() {}, ...event });
   const tick = (time) => frame(time);
 
   fire('pointerdown', { button: 0, isPrimary: true, pointerId: 1 });
-  tick(0); tick(600);
+  tick(0); tick(750);
   assert.equal(seen.progress, 0.5);
   fire('pointerup', { pointerId: 1 });
   assert.deepEqual([seen.progress, frame, seen.done], [0, null, 0]);
 
   fire('keydown', { key: 'Enter' });
-  tick(0); tick(1199);
+  tick(0); tick(1499);
   assert.equal(seen.done, 0);
   fire('keydown', { key: 'Escape' });
   assert.equal(frame, null);
 
+  assert.equal(seen.cancelled, 2);
   fire('keydown', { key: ' ' });
-  tick(0); tick(1200);
+  tick(0); tick(1500);
   assert.equal(seen.done, 1);
+  assert.equal(seen.cancelled, 2, 'a full hold is not a cancelled one');
 
   fire('click', { detail: 1 });
   assert.equal(seen.confirm, false);
@@ -269,4 +283,84 @@ test('neither page ships the design canvas switchers or sample data', async () =
   for (const file of ['history.html', 'history.js', 'diagnostics.html', 'diagnostics.js']) {
     assert.doesNotMatch(await read(file), /Restore sample|tab-nomatch|tab-error|Q3 planning|figma|llama/i, file);
   }
+});
+
+// ── The pages themselves ──────────────────────────────────────────────
+
+// The real markup and ui.js around a page script, in the test DOM.
+async function openPage(name, { search = '', stored = {}, reply = () => undefined, extra = {} } = {}) {
+  const document = createPageDocument(await read(`${name}.html`));
+  let onReady;
+  const listen = document.addEventListener.bind(document);
+  document.addEventListener = (type, fn) => { if (type === 'DOMContentLoaded') onReady = fn; else listen(type, fn); };
+  const quiet = { addListener() {} };
+  const chrome = {
+    runtime: { onMessage: quiet, sendMessage: (message, callback) => queueMicrotask(() => callback?.(reply(message))) },
+    storage: { onChanged: quiet, local: { get: (_keys, callback) => queueMicrotask(() => callback(structuredClone(stored))) } },
+  };
+  const context = vm.createContext({
+    ...privacy, ...metrics, ...errorLog, chrome, document, location: { search, href: `chrome-extension://x/${name}.html${search}` },
+    URL, URLSearchParams, addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, innerHeight: 900,
+    MutationObserver: class { observe() {} }, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    installShell() {}, isPageDark: () => false, initializeStorageClient: async () => {},
+    IntentLock: { dither: { isReduced: () => true } }, window: { addEventListener() {} }, ...extra,
+  });
+  const strip = (source) => source.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export /gm, '');
+  vm.runInContext(strip(await read('ui.js')), context);
+  vm.runInContext(strip(await read(`${name}.js`)), context);
+  await onReady();
+  await new Promise((resolve) => setImmediate(resolve));
+  return (id) => document.getElementById(id);
+}
+
+test('a link to a missing report says it expired, not another report', async () => {
+  for (const stored of [{ sessionHistory: [session()] }, {}]) {
+    const at = await openPage('history', { search: '?session=gone', stored });
+    assert.equal(at('panel-expired').hidden, false);
+    assert.equal(at('report-view').hidden, true);
+  }
+  const found = await openPage('history', { search: '?session=s', stored: { sessionHistory: [session()] } });
+  assert.equal(found('report-view').hidden, false);
+});
+
+test('more than five sites start folded behind Show all', async () => {
+  const topDomains = Array.from({ length: 8 }, (_, i) => ({ hostname: `site${i}.example`, activeMs: (8 - i) * MIN, aligned: true }));
+  const at = await openPage('history', { stored: { sessionHistory: [session({ topDomains })] } });
+  assert.equal(at('domains-list').children.length, 5);
+  assert.equal(at('domains-all-btn').textContent, 'Show all (8)');
+  at('domains-all-btn').click();
+  assert.equal(at('domains-list').children.length, 8);
+  const five = await openPage('history', { stored: { sessionHistory: [session({ topDomains: topDomains.slice(0, 5) })] } });
+  assert.equal(five('domains-all-btn').hidden, true);
+  assert.match(five('domains-title').textContent, /· 5 sites/);
+  const capped = Array.from({ length: 20 }, (_, i) => ({ hostname: `site${i}.example`, activeMs: MIN, aligned: true }));
+  const full = await openPage('history', { stored: { sessionHistory: [session({ topDomains: capped })] } });
+  assert.match(full('domains-title').textContent, /top 20 sites/);
+});
+
+test('the log names an empty filter, flags runtime errors and says how the clear ended', async () => {
+  let fail = true;
+  const at = await openPage('diagnostics', {
+    reply: (message) => (message.type === 'GET_TRACE' ? { status: 'ok', entries: [] } : { status: 'ok', engine: 'rules' }),
+    extra: {
+      getErrorLog: async () => [{ id: 'e', timestamp: 1, type: 'storage', message: 'x' }],
+      captureStorageEpoch: () => 1,
+      sendStorageAction: async () => { if (fail) throw new Error('Storage is unavailable.'); },
+      clearErrorLog: async () => {},
+    },
+  });
+  assert.equal(at('runtime-badge').hidden, false);
+  at('trace-filters').querySelectorAll('button').find((b) => b.getAttribute('data-filter') === 'user').click();
+  assert.equal(at('nomatch-title').textContent, 'No events match “User Block”.');
+  const clear = async () => {
+    at('clear-log-btn').click({ detail: 0 });
+    at('clear-log-btn').click({ detail: 0 });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  await clear();
+  assert.equal(at('log-status').textContent, 'Could not clear logs. Storage is unavailable.');
+  fail = false;
+  await clear();
+  assert.equal(at('log-status').textContent, '1 local diagnostic event cleared.');
+  assert.equal(at('clear-log-label').textContent, 'Cleared');
 });

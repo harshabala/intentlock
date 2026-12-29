@@ -41,21 +41,46 @@ function openSession() {
   globalThis.location.href = chrome.runtime.getURL('newtab.html');
 }
 
-function dismissFallbackLock(body) {
-  privacyRevision++;
+const sessionAction = (session) => ({ label: session?.isActive ? 'Return to session' : 'Start a new session', onClick: openSession });
+const closeAction = { label: 'Close this tab', onClick: closeCurrentTab };
+const SESSION_ENDED = { badge: 'Session ended', heading: 'Your focus session has ended.', body: 'This lock is cleared. Start a new session when you are ready.' };
+const TURNED_OFF = { badge: 'Lock turned off', heading: 'Locking is turned off.' };
+const pageUrl = (state) => (/^https?:\/\//i.test(state?.originalUrl || '') ? state.originalUrl : null);
+
+function showEnded() {
+  showMessage({ ...SESSION_ENDED, actions: [closeAction, { label: 'Start a new session', onClick: openSession }] });
+}
+
+function closeAfterMessage() {
+  closeCurrentTab().catch((error) => view.setError(error.message));
+}
+
+// The worker dismisses this lock when the data is deleted, tracking is turned off or the session ends.
+function dismissFallbackLock(deleting) {
+  const revision = ++privacyRevision;
+  const url = pageUrl(interventionState);
   interventionState = null;
   if (!view) return;
-  showMessage({ badge: 'Lock released', heading: 'Lock disabled', body });
-  closeCurrentTab().catch((error) => view.setError(error.message));
+  if (deleting) {
+    showMessage({ ...TURNED_OFF, body: 'Your IntentLock data is being deleted. This tab will close.', actions: [closeAction] });
+    closeAfterMessage();
+    return;
+  }
+  chrome.storage.local.get(['activeSession', 'trackingEnabled'], (result) => {
+    if (revision !== privacyRevision) return;
+    if (result?.trackingEnabled !== false && !result?.activeSession?.isActive) {
+      showEnded();
+    } else {
+      const open = url ? [{ label: 'Open page now', onClick: () => { globalThis.location.href = url; } }] : [];
+      showMessage({ ...TURNED_OFF, body: 'This page is no longer locked.', actions: [...open, sessionAction(result?.activeSession)] });
+    }
+    closeAfterMessage();
+  });
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'HIDE_INTERVENTION' || message?.type === 'DATA_DELETION_STARTED') {
-    dismissFallbackLock(
-      message.type === 'DATA_DELETION_STARTED'
-        ? 'Your IntentLock data is being deleted. This tab will close.'
-        : 'This lock is no longer active.',
-    );
+    dismissFallbackLock(message.type === 'DATA_DELETION_STARTED');
     sendResponse?.({ hidden: true });
     return true;
   }
@@ -85,7 +110,7 @@ async function submitTransition(transition, details = {}) {
 
 async function closeTab() {
   if (await submitTransition('close-tab')) {
-    showMessage({ badge: 'Tab closed', heading: 'Tab closed', body: 'The locked tab was closed.' });
+    showMessage({ badge: 'Tab closed', heading: 'Tab closed.', body: 'The locked tab was closed.' });
   }
 }
 
@@ -102,31 +127,44 @@ async function returnToSession() {
 async function endSession() {
   const result = await submitTransition('end-session');
   if (!result) return;
-  const ended = { badge: 'Session ended', heading: 'Session ended', body: 'Your session has been recorded.' };
   if (!result.closeTab) {
-    showMessage(ended);
+    showEnded();
     return;
   }
   try {
     await closeCurrentTab();
   } catch {
     showMessage({
-      ...ended,
+      ...SESSION_ENDED,
       body: 'Your session has been recorded. Close this tab to finish.',
-      actions: [{ label: 'Close tab', onClick: closeCurrentTab }],
+      actions: [closeAction, { label: 'Start a new session', onClick: openSession }],
     });
     view.setError('The tab could not be closed automatically.');
   }
 }
 
 async function override({ reflection, markRelated }) {
+  const state = interventionState;
+  const originalUrl = state?.originalUrl;
   if (!await submitTransition('override', { reflection, markRelated })) return;
   const { sanitizeUrl } = await import('./privacy-utils.js');
-  if (sanitizeUrl(interventionState?.originalUrl)) {
-    window.location.href = interventionState.originalUrl;
-  } else {
-    showMessage({ badge: 'Lock released', heading: 'Override accepted', body: 'You may continue your session.' });
+  const accepted = { badge: 'Override accepted', heading: 'Override accepted.' };
+  if (!sanitizeUrl(originalUrl)) {
+    showMessage({ ...accepted, body: 'You may continue your session.', actions: [{ label: 'Return to session', onClick: openSession }] });
+    return;
   }
+  const budget = state.kind === 'budget' || state.reason === 'Time budget exceeded.';
+  const open = () => { window.location.href = originalUrl; };
+  let body = 'Returning you to the page. Your 5-minute grace window is now active.';
+  if (budget) body = 'Returning you to the page. Continuing does not add time to your budget.';
+  else if (markRelated) body = 'Returning you to the page. You marked this site as related to your intent.';
+  showMessage({
+    ...accepted,
+    meta: budget || markRelated ? '' : '5 min grace',
+    body,
+    actions: [{ label: 'Open page now', onClick: open }, { label: 'Return to session', onClick: openSession }],
+  });
+  open();
 }
 
 function mountLock() {
@@ -180,13 +218,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // A failed lookup is not an expired lock: offer a retry, not a dead end.
   if (stateResult.error || stateResult.response?.ok !== true) {
     showMessage({
-      badge: 'Lock unavailable',
-      heading: 'Could not load this lock',
-      body: 'IntentLock could not read this lock. Try again, or close this tab.',
+      badge: 'Load failed',
+      heading: 'Lock details could not load.',
+      body: `The page state is unavailable right now. Reload this tab or ${session?.isActive ? 'return to your session' : 'close it'}.`,
       alert: true,
       actions: [
-        { label: 'Try again', onClick: () => globalThis.location.reload() },
-        { label: 'Close this tab', onClick: closeCurrentTab },
+        { label: 'Reload this tab', onClick: () => globalThis.location.reload() },
+        session?.isActive ? sessionAction(session) : closeAction,
       ],
     });
     view.setError(stateResult.error?.message || stateResult.response?.error || 'The lock lookup failed.');
@@ -195,14 +233,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!interventionState) {
     showMessage({
       badge: 'Lock expired',
-      heading: 'This lock is no longer active',
+      heading: 'This lock is no longer active.',
       body: 'The session ended or this lock was already resolved.',
-      actions: [
-        { label: 'Close this tab', onClick: closeCurrentTab },
-        session?.isActive
-          ? { label: 'Return to session', onClick: openSession }
-          : { label: 'Start a new session', onClick: openSession },
-      ],
+      actions: [closeAction, sessionAction(session)],
     });
     return;
   }

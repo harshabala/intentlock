@@ -15,7 +15,9 @@ import { render as renderActive } from './views/active.js';
 import { render as renderPaused } from './views/paused.js';
 import { render as renderBudgetExceeded } from './views/budget-exceeded.js';
 import { render as renderSessionEmpty } from './views/session-empty.js';
-import { render as renderSessionComplete } from './views/session-complete.js';
+import { render as renderSessionComplete, summarize } from './views/session-complete.js';
+import { render as renderSessionResult } from './views/session-result.js';
+import { render as renderSystem } from './views/system.js';
 import { render as renderTokenLimit } from './views/token-limit.js';
 
 const SCREENS = {
@@ -25,6 +27,8 @@ const SCREENS = {
   'budget-exceeded': renderBudgetExceeded,
   'session-empty': renderSessionEmpty,
   'session-complete': renderSessionComplete,
+  'session-result': renderSessionResult,
+  system: renderSystem,
   'token-limit': renderTokenLimit,
 };
 const SESSION_SCREENS = ['active', 'paused', 'budget-exceeded', 'session-empty', 'token-limit'];
@@ -34,6 +38,7 @@ let privacyRevision = 0;
 let cachedHeuristicPolicy = null;
 let cachedHistory = [];
 let trackingEnabled = true;
+let interventionStates = {};
 let activeSession = null;
 let endedId = null;
 let badge = null;
@@ -43,6 +48,7 @@ function forgetPageData() {
   privacyRevision++;
   cachedHeuristicPolicy = null;
   cachedHistory = [];
+  interventionStates = {};
   activeSession = null;
 }
 
@@ -148,7 +154,9 @@ function sessionEnded(ended) {
   if (endedId === ended.id) return; // the reply and the storage event both arrive
   endedId = ended.id;
   activeSession = null;
-  if (isUnbroken(ended)) show('session-complete', { session: ended });
+  const { percent } = summarize(ended);
+  if (isUnbroken(ended) && (percent === 100 || percent === null)) show('session-complete', { session: ended });
+  else if (percent !== null) show('session-result', { session: ended });
   else {
     leaveScreen(document.getElementById('view'));
     location.href = reportAddress(ended.id);
@@ -236,6 +244,7 @@ const ctx = Object.freeze({
   session: () => activeSession,
   policy: () => cachedHeuristicPolicy,
   isTracking: () => trackingEnabled,
+  locks: () => interventionStates,
   isDeletionInProgress: () => dataDeletionInProgress,
   openReport: (id) => { location.href = reportAddress(id); },
   captureStorageEpoch,
@@ -249,22 +258,16 @@ chrome.runtime.onMessage.addListener((message) => {
   if (message?.type !== 'DATA_DELETION_STARTED' && message?.type !== 'DATA_DELETED') return;
   dataDeletionInProgress = message.type === 'DATA_DELETION_STARTED';
   forgetPageData();
-  show('declare');
+  if (dataDeletionInProgress) show('system', { kind: 'deleting' });
+  else show('declare');
 });
-
-function showStartError(error) {
-  const status = document.createElement('p');
-  status.setAttribute('role', 'alert');
-  status.className = 'm-auto p-xl max-w-[480px] text-center font-body text-body-md text-light-on-surface';
-  status.textContent = error.message;
-  document.getElementById('view').replaceChildren(status);
-}
 
 function showFirstScreen(result) {
   const params = new URLSearchParams(location.search);
   cachedHeuristicPolicy = result.heuristicPolicy || null;
   cachedHistory = sanitizeStoredHistory(result.sessionHistory);
   trackingEnabled = result.trackingEnabled !== false;
+  interventionStates = result.interventionStates || {};
   if (result.activeSession?.isActive) {
     route(result.activeSession);
     return;
@@ -277,16 +280,25 @@ function showFirstScreen(result) {
 }
 
 function onStorageChanged(changes, areaName) {
-  if (dataDeletionInProgress || areaName !== 'local') return;
+  if (areaName !== 'local') return;
   const changed = (key) => Object.prototype.hasOwnProperty.call(changes, key);
+  // A deletion that fails sends no message; the marker going back is how the page hears of it.
+  if (dataDeletionInProgress) {
+    if (changed('privacyMutationState') && changes.privacyMutationState.newValue?.deleting === false) location.reload();
+    return;
+  }
   if (changed('heuristicPolicy')) cachedHeuristicPolicy = changes.heuristicPolicy.newValue || null;
   if (changed('sessionHistory')) cachedHistory = sanitizeStoredHistory(changes.sessionHistory.newValue);
   if (changed('trackingEnabled')) trackingEnabled = changes.trackingEnabled.newValue !== false;
+  if (changed('interventionStates')) interventionStates = changes.interventionStates.newValue || {};
   if (changed('activeSession')) {
     const { oldValue, newValue } = changes.activeSession;
     if (newValue?.isActive) route(newValue);
     else if (oldValue?.isActive) sessionRemoved(oldValue);
     else if (SESSION_SCREENS.includes(current.name) && activeSession) show('declare');
+  } else if (activeSession && current.sessionId === activeSession.id && (changed('interventionStates') || changed('trackingEnabled'))) {
+    // Redraws the screen on show; it must not move away from one that has no update, such as the failed lock check.
+    current.instance?.update?.(activeSession);
   }
   if (changed('llmBackoffUntil') && changes.llmBackoffUntil.newValue && activeSession && !isSessionPaused(activeSession)) checkEngine();
 }
@@ -295,14 +307,16 @@ async function start() {
   installShell('session');
   try {
     await initializeStorageClient();
-  } catch (error) {
-    showStartError(error);
+  } catch {
+    show('system', { kind: 'load-error' });
     return;
   }
   const stillCurrent = revisionGuard();
   chrome.storage.onChanged.addListener(onStorageChanged);
-  chrome.storage.local.get(['activeSession', 'hasSeenOnboarding', 'sessionHistory', 'heuristicPolicy', 'trackingEnabled'], (result) => {
-    if (stillCurrent()) showFirstScreen(result);
+  chrome.storage.local.get(['activeSession', 'hasSeenOnboarding', 'sessionHistory', 'heuristicPolicy', 'trackingEnabled', 'interventionStates'], (result) => {
+    if (!stillCurrent()) return;
+    if (chrome.runtime.lastError || !result) show('system', { kind: 'load-error' });
+    else showFirstScreen(result);
   });
 }
 

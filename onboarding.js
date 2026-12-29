@@ -1,12 +1,16 @@
 import { captureStorageEpoch, mutateStorage, guardStorageContinuation } from './storage-client.js';
-import { classifyIntentCategory } from './heuristic-policy.js';
+import { INTENT_CATEGORIES, classifyIntentCategory } from './heuristic-policy.js';
 import { announce, cloneTemplate, initDither, openDialog, setText } from './ui.js';
 
-const STEPS = 4;
+const STEPS = 5;
 const DEFAULT_CATEGORY = 'deep_work';
 const DEFAULT_STRICTNESS = 'balanced';
 const STRENGTH_LABELS = { relaxed: 'Gentle', balanced: 'Balanced', strict: 'Strict' };
-const PULSE_X = { 1: 20, 2: 140, 3: 260, 4: 380 };
+const PULSE_X = { 1: 20, 2: 110, 3: 200, 4: 290, 5: 380 };
+const SAVE_FAILED = 'Could not save your setup. Check browser storage and try again.';
+const MODE_BASE = 'min-h-[36px] px-sm rounded-sm border font-label text-label-sm text-left';
+const MODE_ON = 'border-light-outline bg-light-primary text-light-on-primary';
+const MODE_OFF = 'border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-outline';
 const COPY = {
   1: {
     title: 'How IntentLock works',
@@ -21,12 +25,18 @@ const COPY = {
     btn: 'Continue',
   },
   3: {
+    title: 'Pick your work mode',
+    sub: 'IntentLock reads the kind of work from each intent. This is what it uses when an intent does not say.',
+    tip: 'You can change your work mode anytime in Settings.',
+    btn: 'Continue',
+  },
+  4: {
     title: 'Calibrate lock strength',
     sub: 'Choose how firmly IntentLock intervenes when you drift off-intent.',
     tip: 'You can change lock strength anytime in Settings. Balanced gives a 30s HUD warning before locking. Sites you block lock at once.',
     btn: 'Save & continue',
   },
-  4: {
+  5: {
     title: 'Calibration ready',
     sub: 'Your local rules are armed. Start your first focus session.',
     tip: 'Pin the IntentLock icon in your Chrome toolbar for one-click session control.',
@@ -138,8 +148,28 @@ export function showOnboardingWizard(container, { showNewSessionForm, isDeletion
   let savedChoice = null;
   let saving = false;
 
-  // The rules are tuned to a kind of work. It is read from the intent, and re-read from every later intent.
-  const category = () => classifyIntentCategory(intentInput.value).categoryId || DEFAULT_CATEGORY;
+  // The rules are tuned to a kind of work: the one picked, else the one read from the intent.
+  let pickedMode = null;
+  const category = () => pickedMode || classifyIntentCategory(intentInput.value).categoryId || DEFAULT_CATEGORY;
+
+  const modes = root.querySelector('#work-modes');
+  const modeButtons = INTENT_CATEGORIES.map(({ id, label }) => {
+    const button = document.createElement('button');
+    button.setAttribute('type', 'button');
+    button.setAttribute('data-mode', id);
+    button.textContent = label;
+    button.addEventListener('click', () => { pickedMode = id; drawModes(); });
+    modes.appendChild(button);
+    return button;
+  });
+  function drawModes() {
+    const chosen = category();
+    modeButtons.forEach((button) => {
+      const on = button.getAttribute('data-mode') === chosen;
+      button.setAttribute('aria-pressed', String(on));
+      button.className = `${MODE_BASE} ${on ? MODE_ON : MODE_OFF}`;
+    });
+  }
 
   function showError(message) {
     setText(root, '#setup-error-text', message);
@@ -174,7 +204,9 @@ export function showOnboardingWizard(container, { showNewSessionForm, isDeletion
       tab.setAttribute('tabindex', active ? '0' : '-1');
       swap(tab, active, TAB_ON, TAB_OFF);
     });
+    drawModes();
     if (step === STEPS) {
+      setText(root, '#summary-mode', INTENT_CATEGORIES.find((entry) => entry.id === category()).label);
       setText(root, '#summary-intent', intentInput.value.trim() || 'Set when you start');
       setText(root, '#summary-budget', `${budget} min`);
       setText(root, '#summary-strength', STRENGTH_LABELS[strictness]);
@@ -212,7 +244,7 @@ export function showOnboardingWizard(container, { showNewSessionForm, isDeletion
       onSaved();
     }), (error) => {
       busy(false);
-      showError(error.message);
+      showError(SAVE_FAILED);
     });
   }
 

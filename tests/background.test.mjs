@@ -254,6 +254,13 @@ test('createHistoryEntry keeps override hostnames but never reflection text', ()
   assert.ok('onIntentRatio' in entry);
 });
 
+test('createHistoryEntry keeps the 20 longest sites of a session', () => {
+  const domains = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`site${i}.example`, { activeMs: (i + 1) * 1000, alignedMs: 0 }]));
+  const entry = createHistoryEntry({ id: 's', intent: 'x', startTime: 1, endTime: 2, events: [], metrics: { activeMs: 1, alignedActiveMs: 0, domains } });
+  assert.equal(entry.topDomains.length, 20);
+  assert.equal(entry.topDomains[0].hostname, 'site24.example');
+});
+
 test('SESSION_CLEARED message resets background in-memory variables and clears LLM backoff', async () => {
   assert.ok(messageListener, 'messageListener should be registered');
 

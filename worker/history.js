@@ -3,6 +3,7 @@ import {
   ensureMetrics,
   qualifiesForActivation,
   sessionPausedMs,
+  MAX_HISTORY_DOMAINS,
   topDomains,
 } from '../session-metrics.js';
 import {
@@ -40,7 +41,7 @@ export function installHistory(s) {
       interventionCount: metrics.interventionCount || 0,
       ...(Number.isFinite(metrics.budgetLockCount) ? { budgetLockCount: metrics.budgetLockCount } : {}),
       overrideCount: metrics.overrideCount || overrides.length,
-      topDomains: topDomains(metrics, 5),
+      topDomains: topDomains(metrics, MAX_HISTORY_DOMAINS),
       minutes: metrics.minutes,
       reportViewed: false,
     };

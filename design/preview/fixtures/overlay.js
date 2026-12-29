@@ -9,6 +9,8 @@
   const LONG = 'Write the quarterly planning document for the platform team, covering hiring, the migration off the old billing system, the reliability targets agreed in June, open questions from finance, and a one-page summary that leadership can read in five minutes flat';
   return {
     'lock-drift': { local: { activeSession: session() }, state: drift },
+    'lock-nobudget': { local: { activeSession: session({ timeBudget: null, startTime: now - 72 * MIN - 40_000, lockedAt: now }) }, state: drift },
+    'lock-waiting': { local: { activeSession: session({ lockedAt: now }) }, state: drift },
     'lock-long': { local: { activeSession: session({ intent: LONG }) }, state: { ...drift, intent: LONG } },
     'lock-budget': { local: { activeSession: session({ startTime: now - 52 * MIN - 18_000 }) }, state: { ...drift, kind: 'budget', reason: 'Time budget exceeded.' } },
     'lock-policy': { local: { activeSession: session() }, state: policy },

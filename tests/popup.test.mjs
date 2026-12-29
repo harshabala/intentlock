@@ -65,7 +65,7 @@ test('popup shows a check only for the site in the active tab, and never while t
   activeUrl = 'https://docs.example/';
   page = await open({ timeBudget: 30, lastCheck }, { trackingEnabled: false });
   assert.equal(page.get('popup-align-readout').hidden, true);
-  assert.match(page.text('popup-notice'), /Tracking is off/);
+  assert.match(page.text('popup-notice'), /Tracking is turned off/);
 });
 
 test('popup counts up without a budget and past an exceeded one', async () => {
@@ -81,7 +81,7 @@ test('popup counts up without a budget and past an exceeded one', async () => {
 
 test('popup says when the AI check is rate limited', async () => {
   const page = await open({ timeBudget: 30 }, { llmBackoffUntil: Date.now() + 4 * MIN });
-  assert.equal(page.text('popup-notice'), 'AI check paused (~4 min). Local lock still active.');
+  assert.equal(page.text('popup-notice'), 'AI rate limit reached. Built-in rules check pages for ~4 min. Local lock still active.');
 });
 
 test('popup pauses only after confirmation and resumes at once', async () => {
@@ -161,4 +161,21 @@ test('popup shows the last session when idle, or that there is none', async () =
   page = await open(null);
   assert.equal(page.text('popup-intent-title'), 'No active session.');
   assert.equal(page.document.body.textContent.includes('Last session'), false);
+});
+
+test('popup shows a locked page as waiting, names the site and offers the way back', async () => {
+  const page = await open({ timeBudget: 30, lockedAt: Date.now() - MIN, startTime: Date.now() - 4 * MIN }, {
+    interventionStates: { 3: { sessionId: 'popup-session', originalUrl: 'https://youtube.com/watch', displayed: true } },
+  });
+  assert.equal(page.text('popup-status-text'), 'Waiting');
+  assert.equal(page.text('popup-timer-label'), 'Waiting');
+  assert.equal(page.text('popup-pause-label'), 'Return');
+  assert.equal(page.get('popup-explain').hidden, false);
+  assert.match(page.text('popup-explain-copy'), /while youtube\.com is locked/);
+});
+
+test('popup says what a pause keeps locked', async () => {
+  const page = await open({ timeBudget: 30, pausedAt: Date.now() - MIN });
+  assert.equal(page.text('popup-explain-copy'), 'Timer on hold. Sites you block stay locked while paused.');
+  assert.equal(page.text('popup-timer-label'), 'On hold');
 });

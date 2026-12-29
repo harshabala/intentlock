@@ -5,7 +5,8 @@
   <title>Synthetic page (design preview)</title>
   <!-- A made-up web page that hosts the real content-script overlays for design previews. The page itself mirrors
        the stand-in host page in the check-in design.
-       ?surface=lock|checkin|none  &fx=<fixture>  &why=<check-in reason>  &fail=<message>  &busy=1  &hostile=1 -->
+       ?surface=lock|checkin|none  &fx=<fixture>  &why=<check-in reason>  &fail=<message>  &busy=1  &hostile=1
+       &lockIn=<seconds> shows the check-in as the warning before a lock -->
   <link rel="stylesheet" href="/styles.css">
   <script>
     // Keep a handle on the overlay's closed shadow root so the preview can click inside it.
@@ -61,7 +62,8 @@
           if (surface === 'checkin') {
             const prompt = IntentLock.checkinPrompt.createCheckinPrompt({ onAnswer: answer });
             globalThis.__checkin = prompt;
-            prompt.show({ id: 'c-1', intent, session: activeSession, why: q.get('why') || 'This page does not match your declared intent.' });
+            prompt.show({ id: 'c-1', intent, session: activeSession, why: q.get('why') || 'This page does not match your declared intent.',
+              lockAt: q.get('lockIn') ? Date.now() + Number(q.get('lockIn')) * 1000 : null });
             return;
           }
           const overlay = IntentLock.interventionOverlay.createInterventionOverlay({

@@ -24,15 +24,15 @@
       <div id="page-alert" role="alert" hidden class="p-md bg-light-surface-container-low border border-signal rounded-sm font-body text-body-md text-light-on-surface"></div>
 
       <!-- Section 1: Lock Strength -->
-      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md" style="--stagger: 1;">
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-md sm:p-lg flex flex-col gap-md" style="--stagger: 1;">
         <div class="flex items-center gap-xs">
-          <i class="ph ph-sliders text-[18px] text-light-on-surface" aria-hidden="true"></i>
-          <h2 class="font-headline text-headline-md text-light-on-surface">Lock strength</h2>
+          <i class="ph ph-sliders-horizontal text-[18px] text-light-on-surface" aria-hidden="true"></i>
+          <h2 class="font-title text-title-md text-light-on-surface">Lock strength</h2>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-          <div class="flex flex-col gap-xs">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-md items-start">
+          <div id="work-mode" role="group" aria-label="Default work mode" class="flex flex-col gap-xs">
             <div class="inline-flex items-center gap-xs">
-              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Default work mode</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Default work mode (12 modes)</span>
               <span class="info-tip-wrap">
                 <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About work modes">
                   <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
@@ -40,14 +40,16 @@
                 <span role="tooltip" class="info-tip-panel">The kind of work IntentLock assumes when your intent does not make it clear.</span>
               </span>
             </div>
-            <div id="work-mode" role="group" aria-label="Default work mode" class="seg-group grid grid-cols-2 border border-light-outline rounded-sm overflow-hidden">
-              <button type="button" data-value="deep_work" aria-pressed="false" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm disabled:cursor-not-allowed">
-                <span>Deep Work</span>
-              </button>
-              <button type="button" data-value="research" aria-pressed="false" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm disabled:cursor-not-allowed">
-                <span>Research</span>
+            <div class="grid grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" data-value="deep_work" aria-pressed="false" class="seg-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Deep Work</button>
+              <button type="button" data-value="research" aria-pressed="false" class="seg-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Research</button>
+              <button type="button" id="work-mode-more" aria-expanded="false" aria-controls="work-mode-drawer" class="seg-btn min-h-[36px] px-xs font-label text-label-sm bg-light-surface text-light-on-surface inline-flex items-center justify-center gap-xs">
+                <span class="whitespace-nowrap">More (10)</span>
+                <i class="ph ph-caret-down text-[12px] transition-transform duration-state-change" aria-hidden="true"></i>
               </button>
             </div>
+            <div id="work-mode-drawer" hidden class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm grid grid-cols-2 gap-xs"></div>
+            <p id="work-mode-note" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
           </div>
 
           <div class="flex flex-col gap-xs">
@@ -60,17 +62,12 @@
                 <span role="tooltip" class="info-tip-panel tip-right">Controls how quickly IntentLock intervenes when a tab drifts from your declared intent.</span>
               </span>
             </div>
-            <div id="strictness" role="group" aria-label="Intervention strictness" class="seg-group grid grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
-              <button type="button" data-value="relaxed" aria-pressed="false" class="seg-btn min-h-[44px] px-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm disabled:cursor-not-allowed">
-                <span>Gentle</span>
-              </button>
-              <button type="button" data-value="balanced" aria-pressed="false" class="seg-btn min-h-[44px] px-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm disabled:cursor-not-allowed">
-                <span>Balanced</span>
-              </button>
-              <button type="button" data-value="strict" aria-pressed="false" class="seg-btn min-h-[44px] px-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm disabled:cursor-not-allowed">
-                <span>Strict</span>
-              </button>
+            <div id="strictness" role="group" aria-label="Intervention strictness" class="grid grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" data-value="relaxed" aria-pressed="false" class="seg-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Gentle</button>
+              <button type="button" data-value="balanced" aria-pressed="false" class="seg-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Balanced</button>
+              <button type="button" data-value="strict" aria-pressed="false" class="seg-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface font-label text-label-sm disabled:cursor-not-allowed">Strict</button>
             </div>
+            <p class="font-label text-label-sm text-light-on-surface-variant">Changing strictness keeps any site rules you set by hand.</p>
           </div>
         </div>
         <p id="lock-status" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
@@ -89,12 +86,18 @@
           <div class="flex items-center gap-sm min-w-0">
             <i id="ai-header-icon" class="ph ph-cloud text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
             <div class="flex flex-col gap-xs min-w-0">
-              <h2 id="ai-title" class="font-headline text-headline-md text-light-on-surface truncate">AI engine</h2>
+              <div class="flex flex-wrap items-center gap-xs">
+                <h2 id="ai-title" class="font-headline text-headline-md text-light-on-surface truncate">AI engine</h2>
+                <span id="ai-fallback-badge" hidden class="whitespace-nowrap inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface">
+                  <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+                  <span id="ai-fallback-badge-label">In use: Built-in rules</span>
+                </span>
+              </div>
               <span id="ai-summary-label" class="font-label text-label-sm text-light-on-surface-variant [overflow-wrap:anywhere]">Checking engine</span>
             </div>
           </div>
           <div class="flex items-center gap-sm shrink-0">
-            <span class="inline-flex items-center justify-center gap-xs w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">
+            <span class="hidden sm:inline-flex items-center justify-center gap-xs w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">
               <span id="ai-header-dot" class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
               <span>Configure</span>
             </span>
@@ -103,6 +106,19 @@
         </button>
 
         <div id="ai-submenu" hidden class="px-lg pb-lg pt-md border-t border-light-outline-variant flex flex-col gap-md">
+          <div id="ai-fallback" hidden class="flex flex-col gap-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+              <div class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Chosen engine</span>
+                <span id="ai-chosen" class="font-title text-title-md text-light-on-surface [overflow-wrap:anywhere]"></span>
+              </div>
+              <div class="p-sm bg-light-surface border border-signal rounded-sm flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Really in use</span>
+                <span class="font-title text-title-md text-light-on-surface">Built-in rules</span>
+              </div>
+            </div>
+            <p id="ai-fallback-reason" class="font-body text-body-md text-light-on-surface-variant [overflow-wrap:anywhere]"></p>
+          </div>
           <div class="flex flex-col gap-xs">
             <div class="flex items-center justify-between gap-sm">
               <div class="inline-flex items-center gap-xs">
@@ -383,47 +399,30 @@
       </div>
 
       <!-- Section 3: Appearance & Visual Safety -->
-      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col divide-y divide-light-outline-variant" style="--stagger: 3;">
-        <div class="pb-md flex items-center justify-between gap-md">
-          <div class="flex items-center gap-sm min-w-0 flex-1">
-            <i class="ph ph-eye text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
-            <div class="flex flex-col gap-xs min-w-0">
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-md sm:p-lg flex flex-col gap-md" style="--stagger: 3;">
+        <div class="pb-md flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant">
+          <div class="flex items-center gap-sm min-w-0">
+            <i class="ph ph-eye text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col min-w-0">
               <h2 class="font-title text-title-md text-light-on-surface">Photosensitive safe mode</h2>
-              <p class="font-label text-label-sm text-light-on-surface-variant">
-                Disable animated dithering and burst flashes.
-              </p>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Disable animated dithering and burst flashes.</p>
             </div>
           </div>
-          <button
-            id="dither-safety-toggle"
-            type="button"
-            aria-pressed="false"
-            class="shrink-0 w-[136px] min-h-[44px] inline-flex items-center justify-center px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
-          >
+          <button id="dither-safety-toggle" type="button" aria-pressed="false" class="shrink-0 min-h-[36px] px-md rounded-sm border border-light-outline bg-light-surface text-light-on-surface font-label text-label-sm">
             <span id="dither-safety-label">Dither: On</span>
           </button>
         </div>
-
-        <div class="pt-md flex items-center justify-between gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
           <div class="flex items-center gap-sm">
-            <i class="ph ph-circle-half text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
-            <div class="flex flex-col gap-xs">
+            <i class="ph ph-circle-half text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col">
               <h2 class="font-title text-title-md text-light-on-surface">Workspace theme</h2>
-              <p class="font-label text-label-sm text-light-on-surface-variant">
-                Toggle light paper and dark mode.
-              </p>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Choose Light, Dark, or Auto (follow system).</p>
             </div>
           </div>
-          <button
-            id="workspace-theme-toggle"
-            type="button"
-            aria-label="Workspace theme: Light. Change theme"
-            class="shrink-0 w-[136px] min-h-[44px] inline-flex items-center justify-center px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
-          >
-            <span id="workspace-theme-label">Theme: Light</span>
-          </button>
+          <div id="workspace-theme" role="group" aria-label="Workspace theme" class="grid grid-cols-3 border border-light-outline rounded-sm overflow-hidden"><button type="button" data-value="light" aria-pressed="false" class="seg-btn min-h-[36px] px-sm bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Light</button><button type="button" data-value="dark" aria-pressed="false" class="seg-btn min-h-[36px] px-sm bg-light-surface text-light-on-surface font-label text-label-sm border-r border-light-outline-variant disabled:cursor-not-allowed">Dark</button><button type="button" data-value="auto" aria-pressed="false" class="seg-btn min-h-[36px] px-sm bg-light-surface text-light-on-surface font-label text-label-sm disabled:cursor-not-allowed">Auto</button></div>
         </div>
-        <p id="appearance-status" hidden class="mt-md pt-md font-label text-label-sm text-light-on-surface-variant"></p>
+        <p id="appearance-status" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
       </section>
 
       <!-- Section 4: Site Policies (Progressive Disclosure Submenu) -->
@@ -435,56 +434,52 @@
           aria-controls="policies-submenu"
           class="w-full p-lg flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
         >
-          <div class="flex items-center gap-sm">
-            <i class="ph ph-globe text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <div class="flex items-center gap-sm min-w-0">
+            <i class="ph ph-globe text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
             <div class="flex flex-col gap-xs">
-              <h2 class="font-headline text-headline-md text-light-on-surface">Site policies</h2>
+              <h2 class="font-title text-title-md text-light-on-surface">Site policies</h2>
               <span id="policies-summary" class="font-label text-label-sm text-light-on-surface-variant">Loading rules</span>
             </div>
           </div>
           <div class="flex items-center gap-sm shrink-0">
-            <span class="inline-flex items-center justify-center w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">Edit rules</span>
+            <span class="inline-flex items-center justify-center sm:w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">Edit rules</span>
             <i class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
           </div>
         </button>
 
-        <div id="policies-submenu" hidden class="px-lg pb-lg flex flex-col divide-y divide-light-outline-variant border-t border-light-outline-variant">
-          <div id="category-grid" role="group" aria-label="Site category policies" class="flex flex-col divide-y divide-light-outline-variant"></div>
+        <div id="policies-submenu" hidden class="px-md sm:px-lg pb-lg pt-md flex flex-col gap-md border-t border-light-outline-variant">
+          <div id="category-grid" role="group" aria-label="Grouped site policies" class="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant"></div>
 
-          <div class="py-xs flex flex-col">
-            <button id="more-categories-btn" type="button" aria-expanded="false" aria-controls="more-categories" class="seg-btn self-start min-h-[44px] inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
-              <span>All site categories</span>
-              <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
-            </button>
-            <div id="more-categories" hidden class="flex flex-col"></div>
+          <div class="flex flex-col gap-sm">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">All 21 site categories</span>
+            <div id="all-categories" class="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant"></div>
           </div>
 
-          <div class="py-xs flex flex-col">
-            <button id="custom-domains-btn" type="button" aria-expanded="false" aria-controls="custom-domains" class="seg-btn self-start min-h-[44px] inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
-              <span>Your own domains</span>
-              <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
-            </button>
-            <div id="custom-domains" hidden class="pt-xs pb-sm flex flex-col gap-md">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+          <div id="custom-domains" class="pt-sm flex flex-col gap-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Your own domains</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
                 <div class="flex flex-col gap-xs">
                   <label for="custom-block-domains" class="font-label text-label-sm text-light-on-surface-variant uppercase">Always block</label>
-                  <textarea id="custom-block-domains" rows="4" spellcheck="false" placeholder="myexample.com" aria-describedby="domains-hint" class="w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-y focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"></textarea>
+                  <textarea id="custom-block-domains" rows="3" spellcheck="false" placeholder="myexample.com" aria-describedby="domains-hint" class="w-full p-sm bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-light-outline focus:border-light-outline"></textarea>
                 </div>
                 <div class="flex flex-col gap-xs">
                   <label for="custom-allow-domains" class="font-label text-label-sm text-light-on-surface-variant uppercase">Always allow</label>
-                  <textarea id="custom-allow-domains" rows="4" spellcheck="false" placeholder="internal.company.com" aria-describedby="domains-hint" class="w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-y focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"></textarea>
+                  <textarea id="custom-allow-domains" rows="3" spellcheck="false" placeholder="internal.company.com" aria-describedby="domains-hint" class="w-full p-sm bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-light-outline focus:border-light-outline"></textarea>
                 </div>
               </div>
-              <div class="flex items-center justify-between gap-md">
+              <div id="domains-feedback" hidden class="px-sm py-xs bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-xs">
+                <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+                <p id="domains-feedback-text" role="alert" class="font-label text-label-sm text-light-on-surface [overflow-wrap:anywhere]"></p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-sm">
                 <span id="domains-hint" class="font-label text-label-sm text-light-on-surface-variant">One domain per line. Subdomains are included.</span>
-                <button id="save-sites-btn" type="button" data-component-type="button" data-component-variant="primary" class="shrink-0 inline-flex items-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg disabled:opacity-40 disabled:cursor-not-allowed">
+                <button id="save-sites-btn" type="button" data-component-type="button" data-component-variant="primary" class="min-h-[40px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed">
                   <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
-                  <span>Save domains</span>
+                  <span id="save-sites-label">Save domains</span>
                 </button>
               </div>
-            </div>
           </div>
-          <p id="sites-status" hidden class="pt-sm font-label text-label-sm text-light-on-surface-variant"></p>
+          <p id="sites-status" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
         </div>
       </section>
 
@@ -522,53 +517,47 @@
       </section>
 
       <!-- Section 6: Data & Diagnostics -->
-      <section class="spring-enter border border-light-outline-variant rounded-sm p-lg flex flex-col gap-md" style="--stagger: 6;">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
-        <div class="flex flex-col gap-xs">
-          <h2 class="font-title text-title-md text-light-on-surface">Diagnostics &amp; local data</h2>
-          <p id="clear-data-note" class="font-label text-label-sm text-light-on-surface-variant">All logs stay on this device.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-sm shrink-0 w-full sm:w-auto">
-          <a id="open-diagnostics-btn" href="diagnostics.html" data-component-type="button" class="inline-flex items-center justify-center gap-xs w-full sm:w-[144px] min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap shrink-0 hover:bg-light-surface-container-low">
-            <i class="ph ph-terminal-window text-[16px]" aria-hidden="true"></i>
-            <span>View log</span>
-          </a>
-          <button id="clear-data-btn" type="button" class="inline-flex items-center justify-center gap-xs w-full sm:w-[144px] min-h-[44px] px-md bg-light-surface text-light-on-surface border-2 border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap shrink-0 transition-colors duration-state-change hover:bg-light-primary hover:text-light-on-primary">
-            <i class="ph ph-trash text-[16px]" aria-hidden="true"></i>
-            <span id="clear-data-label">Clear data</span>
-          </button>
-        </div>
-        </div>
-        <div class="flex flex-col border-t border-light-outline-variant pt-sm">
-          <button id="more-data-btn" type="button" aria-expanded="false" aria-controls="more-data" class="seg-btn self-start min-h-[44px] inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
-            <span>Tracking, export, and lock test</span>
-            <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
-          </button>
-          <div id="more-data" hidden class="flex flex-col divide-y divide-light-outline-variant">
-            <div class="py-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-md">
-              <div class="flex flex-col gap-xs min-w-0 flex-1 basis-[200px]">
-                <h3 class="font-title text-title-md text-light-on-surface">Behavior and time tracking</h3>
-                <p class="font-label text-label-sm text-light-on-surface-variant">Off stops drift checks, AI requests, and event collection.</p>
-              </div>
-              <button id="tracking-toggle" type="button" aria-pressed="true" aria-label="Behavior and time tracking" class="shrink-0 w-[144px] min-h-[44px] inline-flex items-center justify-center gap-xs px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change disabled:opacity-40 disabled:cursor-not-allowed"><span id="tracking-label">Tracking: On</span></button>
-            </div>
-            <div class="py-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-md">
-              <div class="flex flex-col gap-xs min-w-0 flex-1 basis-[200px]">
-                <h3 class="font-title text-title-md text-light-on-surface">Session history</h3>
-                <p class="font-label text-label-sm text-light-on-surface-variant">Save your past sessions as a JSON file.</p>
-              </div>
-              <button id="export-btn" type="button" class="shrink-0 w-[144px] min-h-[44px] inline-flex items-center justify-center gap-xs px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change disabled:opacity-40 disabled:cursor-not-allowed"><i class="ph ph-download-simple text-[16px]" aria-hidden="true"></i><span>Export</span></button>
-            </div>
-            <div class="py-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-md">
-              <div class="flex flex-col gap-xs min-w-0 flex-1 basis-[200px]">
-                <h3 class="font-title text-title-md text-light-on-surface">Test the lock</h3>
-                <p class="font-label text-label-sm text-light-on-surface-variant">Start a session first, then try the lock on your current tab. Visiting youtube.com during a session should also lock, without AI.</p>
-              </div>
-              <button id="test-intervention-btn" type="button" class="shrink-0 w-[144px] min-h-[44px] inline-flex items-center justify-center gap-xs px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change disabled:opacity-40 disabled:cursor-not-allowed"><i class="ph ph-lock-simple text-[16px]" aria-hidden="true"></i><span>Test lock</span></button>
-            </div>
-            <p id="data-status" hidden class="pt-sm font-label text-label-sm text-light-on-surface-variant"></p>
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-md sm:p-lg flex flex-col gap-md" style="--stagger: 6;">
+        <div class="flex flex-wrap items-center justify-between gap-sm pb-md border-b border-light-outline-variant">
+          <div class="flex flex-col">
+            <h2 class="font-title text-title-md text-light-on-surface">Diagnostics &amp; local data</h2>
+            <p id="clear-data-note" class="font-label text-label-sm text-light-on-surface-variant">All logs stay on this device.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <a id="open-diagnostics-btn" href="diagnostics.html" data-component-type="button" class="min-h-[36px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+              <i class="ph ph-terminal-window text-[15px]" aria-hidden="true"></i>
+              <span>View log</span>
+            </a>
+            <button id="clear-data-btn" type="button" class="min-h-[36px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-xs transition-colors duration-state-change hover:bg-light-primary hover:text-light-on-primary">
+              <i class="ph ph-trash text-[15px]" aria-hidden="true"></i>
+              <span id="clear-data-label">Clear data</span>
+            </button>
           </div>
         </div>
+        <div class="flex flex-col divide-y divide-light-outline-variant">
+          <div class="py-sm flex flex-wrap items-center justify-between gap-sm">
+            <div class="flex flex-col min-w-0 flex-1 basis-[200px]">
+              <h3 class="font-title text-title-md text-light-on-surface">Behavior and time tracking</h3>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Off stops drift checks, AI requests, and event collection.</p>
+            </div>
+            <button id="tracking-toggle" type="button" aria-pressed="true" aria-label="Behavior and time tracking" class="shrink-0 min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"><span id="tracking-label">Tracking: On</span></button>
+          </div>
+          <div class="py-sm flex flex-wrap items-center justify-between gap-sm">
+            <div class="flex flex-col min-w-0 flex-1 basis-[200px]">
+              <h3 class="font-title text-title-md text-light-on-surface">Session history</h3>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Save your past sessions as a JSON file.</p>
+            </div>
+            <button id="export-btn" type="button" class="shrink-0 min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"><i class="ph ph-download-simple text-[15px]" aria-hidden="true"></i><span>Export</span></button>
+          </div>
+          <div class="py-sm flex flex-wrap items-center justify-between gap-sm">
+            <div class="flex flex-col min-w-0 flex-1 basis-[200px]">
+              <h3 class="font-title text-title-md text-light-on-surface">Test the lock</h3>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Start a session first, then try the lock on your current tab.</p>
+            </div>
+            <button id="test-intervention-btn" type="button" class="shrink-0 min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"><i class="ph ph-lock-simple text-[15px]" aria-hidden="true"></i><span>Test lock</span></button>
+          </div>
+        </div>
+        <p id="data-status" hidden class="font-label text-label-sm text-light-on-surface-variant"></p>
       </section>
 
     </main>
