@@ -28,3 +28,9 @@
 .pause-hold-blink { animation: pause-hold-blink 1.4s steps(2, end) infinite; }
 .pause-ring-freeze { transform-origin: center; animation: pause-ring-freeze 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
+
+/* Focus density: a minute that was unsure is dotted, between solid (aligned) and red (drift). */
+.cell-unsure {
+  background-image: radial-gradient(circle, currentColor 0.8px, transparent 0.8px);
+  background-size: 3px 3px;
+}

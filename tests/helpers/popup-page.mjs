@@ -48,10 +48,13 @@ export async function loadPopup({ chrome, modules }) {
     isPageDark: () => false,
     IntentLock: { dither: { isReduced: () => true, initGravityField() {} } },
   });
-  for (const file of ['ui.js', 'popup.js']) {
+  for (const file of ['ui.js', 'views/session-parts.js', 'popup.js']) {
     const source = (await read(file)).replace(/^import[\s\S]*?;\n/gm, '').replace(/^export /gm, '');
     // Each file keeps its own scope, as a module does; popup.js sees what ui.js exports.
-    const exported = file === 'ui.js' ? 'Object.assign(globalThis, { announce, formatClock, installPage, isStill, setDisclosure });' : '';
+    const exported = {
+      'ui.js': 'Object.assign(globalThis, { announce, formatClock, installPage, isStill, setDisclosure });',
+      'views/session-parts.js': 'Object.assign(globalThis, { isWaiting, lockedHost });',
+    }[file] || '';
     vm.runInContext(`(() => {${source}\n${exported}})();`, context, { filename: file });
   }
   for (const ready of listeners.DOMContentLoaded) await ready();

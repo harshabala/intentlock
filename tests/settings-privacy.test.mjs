@@ -148,7 +148,8 @@ test('Settings rejects unparseable domain lines without a partial save and accep
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.local.heuristicPolicy?.customBlockDomains?.includes('synthetic-block.example') || false, false);
   assert.equal(block.getAttribute('aria-invalid'), 'true');
-  assert.match(block._errorEl.textContent, /not a domain.*localhost:3000/);
+  assert.equal(document.getElementById('domains-feedback').hidden, false);
+  assert.match(document.getElementById('domains-feedback-text').textContent, /^Always block, line 2 is not a valid domain.*1 more/);
 
   block.value = 'https://www.Synthetic-Block.example/path?q=1\nsynthetic-block.example\n';
   allow.value = 'http://work.synthetic-block.example';
@@ -172,9 +173,10 @@ test('lock strength keeps a different stored category, hand-made site rules and 
   stored.customBlockDomains = ['synthetic-block.example'];
   h.local.heuristicPolicy = stored;
   const document = await loadSettings(client);
-  assert.deepEqual(pressed(document, 'work-mode'), []);
+  assert.deepEqual(pressed(document, 'work-mode'), ['coding']);
   assert.deepEqual(pressed(document, 'strictness'), ['balanced']);
-  assert.match(document.getElementById('lock-status').textContent, /Coding/);
+  assert.match(document.getElementById('work-mode-note').textContent, /Coding/);
+  assert.equal(document.getElementById('work-mode-drawer').hidden, false);
 
   press(document, 'strictness', 'strict');
   await until(() => document.getElementById('lock-status').textContent.startsWith('Saved'));
@@ -266,6 +268,59 @@ test('looking at another engine keeps the saved key, and a rejected key says so'
   at('remove-key-btn').click();
   await until(() => h.session.llmApiKey === undefined);
   await until(() => /Nothing set up/.test(at('provider-status').textContent));
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('work mode offers all twelve modes and a mixed group selects nothing', async () => {
+  const stored = policy.buildDefaultPolicy('deep_work', 'balanced');
+  stored.categoryPolicies.gaming = 'warn';
+  stored.categoryPolicies.streaming = 'block';
+  h.local.heuristicPolicy = stored;
+  const document = await loadSettings(client);
+  const modes = document.getElementById('work-mode').querySelectorAll('.seg-btn').map(button => button.getAttribute('data-value')).filter(Boolean);
+  assert.deepEqual([...modes].sort(), policy.INTENT_CATEGORIES.map(category => category.id).sort());
+  const groups = document.querySelectorAll('.policy-seg');
+  assert.equal(groups.length, 4 + policy.SITE_CATEGORIES.length);
+  const mixed = groups.find(group => group.getAttribute('data-categories') === 'gaming streaming');
+  assert.deepEqual(mixed.querySelectorAll('.seg-btn').map(button => button.getAttribute('aria-pressed')), ['false', 'false', 'false']);
+  assert.equal(mixed.parentNode.querySelector('.policy-mixed').hidden, false);
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('the theme control saves the one that was picked', async () => {
+  const document = await loadSettings(client);
+  assert.deepEqual(pressed(document, 'workspace-theme'), ['light']);
+  press(document, 'workspace-theme', 'auto');
+  await until(() => h.local.theme === 'auto');
+  await until(() => pressed(document, 'workspace-theme')[0] === 'auto');
+  await h.send({ type: 'DELETE_ALL_DATA' });
+});
+
+test('an engine that is chosen but not deciding is named beside the one that is', async () => {
+  h.local.llmProviderConfig = { providerId: 'openai', customLabel: '', model: 'gpt-4o-mini',
+    baseUrl: 'https://api.openai.com/v1/chat/completions', authType: 'bearer', apiStyle: 'openai' };
+  const status = extra => () => ({ status: 'ok', engine: 'cloud', providerId: 'openai', model: 'gpt-4o-mini', state: 'ready', ...extra });
+  const text = (document, id) => document.getElementById(id).textContent;
+
+  const noKey = await loadSettings(client, { reply: status({ engine: 'rules', state: 'unconfigured' }) });
+  assert.equal(text(noKey, 'ai-title'), 'Cloud AI');
+  assert.equal(noKey.getElementById('ai-fallback-badge').hidden, false);
+  assert.equal(text(noKey, 'ai-summary-label'), 'Chosen: Cloud AI (OpenAI) · Falling back to Built-in rules (no key saved)');
+  noKey.getElementById('ai-disclosure-btn').click();
+  assert.equal(text(noKey, 'ai-fallback-badge-label'), 'Fallback active');
+  assert.equal(text(noKey, 'ai-summary-label'), 'OpenAI · gpt-4o-mini');
+  assert.equal(text(noKey, 'engine-mode-badge'), 'Active: Built-in rules');
+
+  const limited = await loadSettings(client, { reply: status({ state: 'rate_limited', backoffUntil: Date.now() + 41_500 }) });
+  assert.equal(text(limited, 'ai-summary-label'), 'OpenAI · gpt-4o-mini · Rate limited — retry in 42s');
+  assert.equal(limited.getElementById('ai-fallback').hidden, false);
+  const unknown = await loadSettings(client, { reply: status({ state: 'rate_limited', backoffUntil: null }) });
+  assert.equal(text(unknown, 'ai-summary-label'), 'OpenAI · gpt-4o-mini · Rate limited');
+
+  h.session.llmApiKey = 'synthetic';
+  const ready = await loadSettings(client, { reply: status({}) });
+  assert.equal(ready.getElementById('ai-fallback-badge').hidden, true);
+  assert.equal(ready.getElementById('ai-fallback').hidden, true);
   await h.send({ type: 'DELETE_ALL_DATA' });
 });
 

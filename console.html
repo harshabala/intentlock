@@ -171,6 +171,31 @@
 
         <!-- Agent Intercept / Command Console -->
         <div class="w-full flex flex-col gap-md">
+          <!-- What is holding the session, when something is -->
+          <div id="fui-status-card" hidden role="status" class="bg-light-surface border border-light-outline rounded-sm p-md flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-sm">
+              <span id="fui-status-kicker" class="font-label text-label-sm text-light-on-surface-variant uppercase"></span>
+              <span id="fui-status-pill" class="inline-flex items-center gap-xs px-sm py-xs border rounded-sm font-label text-label-sm text-light-on-surface uppercase">
+                <span id="fui-status-mark" class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+                <span id="fui-status-label"></span>
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span id="fui-status-key-1" class="font-label text-label-sm text-light-on-surface-variant uppercase"></span>
+                <span id="fui-status-value-1" class="font-title text-title-md text-light-on-surface tabular-nums break-words"></span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span id="fui-status-key-2" class="font-label text-label-sm text-light-on-surface-variant uppercase"></span>
+                <span id="fui-status-value-2" class="font-title text-title-md text-light-on-surface break-words"></span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span id="fui-status-key-3" class="font-label text-label-sm text-light-on-surface-variant uppercase"></span>
+                <span id="fui-status-value-3" class="font-title text-title-md text-light-on-surface break-words"></span>
+              </div>
+            </div>
+          </div>
+
           <!-- Agent Commentary Strip -->
           <div id="fui-agent-box" class="fui-crosshair border border-light-outline bg-light-surface-container-low p-md flex flex-col gap-xs">
             <div class="flex items-center justify-between font-label text-label-sm">
@@ -263,15 +288,12 @@
           <!-- 15x2 (30-Minute) Dithered Matrix -->
           <div id="fui-heatmap" class="grid gap-1 p-sm border border-light-outline-variant bg-light-surface-container-low" style="grid-template-columns: repeat(15, minmax(0, 1fr));" role="img" aria-label="Session focus density matrix"></div>
 
-          <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant">
-            <span>■ ALIGNED</span>
-            <span>▒ LOW</span>
-            <span class="fui-signal-text inline-flex items-center gap-1 text-light-on-surface">
-              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
-              <span>DRIFT</span>
-            </span>
+          <div class="flex flex-wrap items-center gap-sm font-label text-label-sm text-light-on-surface-variant">
+            <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 bg-light-primary inline-block" aria-hidden="true"></span>Aligned</span>
+            <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure</span>
+            <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 bg-signal inline-block" aria-hidden="true"></span>Drift</span>
           </div>
-          <p id="fui-grid-scale" hidden class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></p>
+          <p id="fui-grid-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></p>
         </div>
       </section>
     </main>

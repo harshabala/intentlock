@@ -41,7 +41,9 @@ test('usage shows only what is known, never a quota', () => {
   assert.equal(known.text('token-usage'), '12,480');
   assert.doesNotMatch(known.text('token-usage'), /\/|%/);
   const unknown = show({ session, engine: { ...engine, tokensUsed: 0 } });
-  assert.equal(unknown.text('token-usage'), 'Reached');
+  assert.equal(unknown.$('token-usage-row').hidden, true);
+  assert.equal(known.$('token-usage-row').hidden, false);
+  assert.equal(unknown.$('token-unknown').hidden, false);
 });
 
 test('the actions lead to Settings and back to the session', () => {

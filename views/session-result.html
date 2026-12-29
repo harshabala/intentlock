@@ -1,0 +1,44 @@
+<template id="view-session-result">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="result-badge">Session complete</span>
+        </span>
+        <span id="result-time" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap"></span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 id="result-intent" class="font-headline text-headline-lg text-light-on-surface break-words"></h1>
+        <p id="result-summary" class="font-body text-body-md text-light-on-surface-variant"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-sm border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">On intent</span>
+          <span id="result-percent" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Drifts</span>
+          <span id="result-drifts" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span id="result-budget-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Over budget</span>
+          <span id="result-budget" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <a id="result-report-link" href="history.html" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>View full report</span>
+        </a>
+        <a id="result-new-link" href="newtab.html" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>Start new session</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</template>

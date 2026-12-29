@@ -165,18 +165,19 @@ test('the end dialog names the session, traps focus, and gives focus back', asyn
   assert.equal(browser.sentTypes('END_ACTIVE_SESSION').length, 0);
 });
 
-test('only an unbroken session gets the completion screen; any other end opens its report', async () => {
-  const clean = { endTime: START + 25 * MINUTE, activeMs: 24 * MINUTE, driftCount: 0, interventionCount: 0, overrideCount: 0, isActive: false };
+test('a clean run gets the seal, any other scored end gets the result card with its report', async () => {
+  const clean = { endTime: START + 25 * MINUTE, activeMs: 24 * MINUTE, onIntentRatio: 1, driftCount: 0, interventionCount: 0, overrideCount: 0, isActive: false };
   const cases = [
-    ['unbroken', {}, true],
-    ['no budget', { timeBudget: null }, true],
-    ['drift', { driftCount: 1 }, false],
-    ['override', { overrideCount: 1 }, false],
-    ['drift minute', { minutes: 'aada' }, false],
-    ['over budget', { endTime: START + 31 * MINUTE }, false],
-    ['under a minute', { activeMs: 59999 }, false],
+    ['unbroken', {}, 'seal'],
+    ['no budget', { timeBudget: null }, 'seal'],
+    ['below 100%', { onIntentRatio: 0.91 }, 'card'],
+    ['drift', { driftCount: 1 }, 'card'],
+    ['override', { overrideCount: 1 }, 'card'],
+    ['drift minute', { minutes: 'aada' }, 'card'],
+    ['over budget', { endTime: START + 31 * MINUTE }, 'card'],
+    ['unscored', { onIntentRatio: null, activeMs: 59999 }, 'report'],
   ];
-  for (const [name, over, complete] of cases) {
+  for (const [name, over, expected] of cases) {
     const ended = { ...sessionOf(), ...clean, ...over };
     const { page } = await open({ activeSession: sessionOf({ timeBudget: ended.timeBudget }) }, {
       minutes: 25, answers: { END_ACTIVE_SESSION: { status: 'ok', session: ended } },
@@ -184,9 +185,59 @@ test('only an unbroken session gets the completion screen; any other end opens i
     page.get('end-btn').click();
     page.get('confirm-end').click();
     await page.settle();
-    assert.equal(Boolean(page.get('completion-note-form')), complete, name);
-    assert.equal(page.location.href === 'history.html?session=session-1', !complete, name);
+    assert.equal(Boolean(page.get('completion-note-form')), expected === 'seal', name);
+    assert.equal(Boolean(page.get('result-report-link')), expected === 'card', name);
+    assert.equal(page.location.href === 'history.html?session=session-1', expected === 'report', name);
   }
+});
+
+test('the result card states what happened, and starts a new session', async () => {
+  const ended = { ...sessionOf({ timeBudget: 30 }), endTime: START + 42 * MINUTE, activeMs: 40 * MINUTE, onIntentRatio: 0.64, driftCount: 3, isActive: false };
+  const { page } = await open({ activeSession: sessionOf() }, { minutes: 3, answers: { END_ACTIVE_SESSION: { status: 'ok', session: ended } } });
+  page.get('end-btn').click();
+  page.get('confirm-end').click();
+  await page.settle();
+  assert.equal(page.text('result-badge'), 'Session complete · Over budget');
+  assert.equal(page.text('result-time'), '42m / 30m');
+  assert.equal(page.text('result-summary'), 'Session finished 12 minutes over budget with 3 drifts.');
+  assert.equal(page.text('result-percent'), '64%');
+  assert.equal(page.text('result-budget'), '+12m');
+  assert.equal(page.get('result-report-link').getAttribute('href'), 'history.html?session=session-1');
+  page.get('result-new-link').click();
+  assert.ok(page.get('intent-form'));
+});
+
+test('a lock on the tab in front shows as waiting, names the site, and clears by itself', async () => {
+  const { page, browser } = await open({ activeSession: sessionOf() }, { minutes: 3 });
+  browser.write('local', { interventionStates: { 7: { sessionId: 'session-1', originalUrl: 'https://www.youtube.com/watch?v=private', displayed: true, timestamp: START } } });
+  browser.write('local', { activeSession: sessionOf({ lockedAt: START + 2 * MINUTE }) });
+  assert.equal(page.text('status-badge'), 'Waiting · Page locked');
+  assert.equal(page.text('countdown-label'), 'Waiting');
+  assert.equal(page.text('wait-host'), 'youtube.com');
+  assert.equal(page.get('test-lock-btn').hidden, true);
+  assert.equal(page.get('wait-note').hidden, false);
+  browser.write('local', { activeSession: sessionOf() });
+  assert.equal(page.text('status-badge'), 'Locked in');
+  assert.equal(page.get('wait-note').hidden, true);
+  assert.equal(page.get('test-lock-btn').hidden, false);
+});
+
+test('tracking turned off shows on the session page at once', async () => {
+  const { page, browser } = await open({ activeSession: sessionOf() }, { minutes: 3 });
+  browser.write('local', { trackingEnabled: false });
+  assert.equal(page.text('status-badge'), 'Tracking turned off');
+  assert.match(page.text('next-step'), /Tracking is turned off/);
+  browser.write('local', { trackingEnabled: true });
+  assert.equal(page.text('status-badge'), 'Locked in');
+});
+
+test('a failed action says which one failed', async () => {
+  const { page } = await open({ activeSession: sessionOf() }, { minutes: 3, answers: { PAUSE_SESSION: { status: 'error', message: 'Storage is full.' } } });
+  page.get('pause-btn').click();
+  page.get('confirm-pause').click();
+  await page.settle();
+  assert.match(page.text('view-problem'), /Could not pause the timer\. Storage is full\./);
+  assert.equal(page.text('status-badge'), 'Action failed');
 });
 
 test('the popup report address opens the last session', async () => {
@@ -268,9 +319,12 @@ test('setup hands its intent and budget to the declare form', async () => {
 test('data deletion clears the session from the page at once and stops its timer', async () => {
   const { page, browser } = await open({ activeSession: sessionOf() }, { minutes: 3 });
   browser.message({ type: 'DATA_DELETION_STARTED' });
-  assert.ok(page.get('intent-form'));
+  assert.equal(page.text('system-title'), 'Deleting session data...');
+  assert.equal(page.get('system-retry').hidden, true);
   assert.doesNotMatch(page.document.body.textContent, /Draft the synthetic report/);
   assert.equal(page.ticks.size, 0);
   browser.write('local', { activeSession: sessionOf() });
-  assert.ok(page.get('intent-form'), 'storage events during deletion are ignored');
+  assert.equal(page.text('system-title'), 'Deleting session data...', 'storage events during deletion are ignored');
+  browser.message({ type: 'DATA_DELETED' });
+  assert.ok(page.get('intent-form'));
 });

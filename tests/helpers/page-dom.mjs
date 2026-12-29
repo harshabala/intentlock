@@ -184,6 +184,7 @@ class Element extends Node {
 
   remove() { this.parentNode?.removeChild(this); }
   replaceWith(node) { const parent = this.parentNode; parent.insertBefore(node, this); this.remove(); }
+  after(node) { const siblings = this.parentNode.childNodes; this.parentNode.insertBefore(node, siblings[siblings.indexOf(this) + 1]); }
   closest(selector) { for (let n = this; n instanceof Element; n = n.parentNode) if (n.matches(selector)) return n; return null; }
   matches(selector) { return split(selector, ',').some((part) => matchChain(this, part.trim())); }
 

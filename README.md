@@ -79,14 +79,15 @@ flowchart TD
 
 ### First-run onboarding (technical)
 
-Four steps on the new tab page, then the session form:
+Five steps on the new tab page, then the session form:
 
 | Step | What happens |
 |------|-------------|
 | **1 — Overview** | Explains the extension and offers a rehearsal of the lock |
 | **2 — Intent** | A first intent and focus budget |
-| **3 — Lock** | Lock strength: Gentle (`relaxed`), Balanced or Strict |
-| **4 — Ready** | A summary, then the first session |
+| **3 — Mode** | The kind of work to assume when an intent does not say |
+| **4 — Lock** | Lock strength: Gentle (`relaxed`), Balanced or Strict |
+| **5 — Ready** | A summary, then the first session |
 
 After onboarding, each new tab shows the **session form**: type your specific intent, set an optional time budget, and click **Lock in**. AI providers are configured later in Settings, not during onboarding.
 

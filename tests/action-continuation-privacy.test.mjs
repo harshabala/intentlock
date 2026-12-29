@@ -62,13 +62,13 @@ test('onboarding ignores success accepted before deletion but rendered afterward
   h.local.hasSeenOnboarding = false;
   const page = await loadPage();
   h.holdNextReply((message, response) => response?.status === 'ok' && message.type === 'STORAGE_MUTATION');
-  page.get('step-tab-4').click();
+  page.get('step-tab-5').click();
   await until(() => h.isReplyHeld);
   h.releaseReply();
   h.holdNext(op => op.area === 'local' && op.method === 'remove');
   const deleting = h.send({ type: 'DELETE_ALL_DATA' });
   await until(() => h.isHeld);
-  const ready = page.view.textContent.includes('4 of 4');
+  const ready = page.view.textContent.includes('5 of 5');
   h.release();
   await deleting;
   assert.equal(ready, false, 'obsolete onboarding reply must not replace the fresh form');

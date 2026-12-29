@@ -59,19 +59,21 @@
       </section>
 
       <section class="flex flex-col gap-md" aria-label="Log actions and filters">
-        <div class="grid grid-cols-2 gap-sm">
-          <button id="copy-log-btn" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change disabled:opacity-50">
-            <i class="ph ph-copy text-[16px]" aria-hidden="true"></i>
-            <span id="copy-log-label">Copy log</span>
-          </button>
-          <button id="clear-log-btn" data-component-type="button" data-component-variant="secondary" type="button" aria-describedby="clear-log-hold" class="relative overflow-hidden inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change touch-none select-none disabled:opacity-50">
-            <span id="clear-progress" class="absolute inset-y-0 left-0 bg-signal/20 pointer-events-none" style="width: 0%;" aria-hidden="true"></span>
-            <i class="ph ph-trash text-[16px] relative z-10" aria-hidden="true"></i>
-            <span id="clear-log-label" class="relative z-10">Hold to clear</span>
-          </button>
-          <span id="clear-log-hold" class="sr-only">Press and hold for 1.2 seconds, by pointer, Space or Enter. Release or press Escape to cancel. With a screen reader, activate twice.</span>
+        <div class="bg-light-surface border border-light-outline rounded-sm p-md flex flex-col gap-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button id="copy-log-btn" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs disabled:opacity-50">
+              <i class="ph ph-copy text-[16px]" aria-hidden="true"></i>
+              <span id="copy-log-label">Copy log</span>
+            </button>
+            <button id="clear-log-btn" data-component-type="button" data-component-variant="secondary" type="button" aria-describedby="clear-log-hold" class="relative overflow-hidden min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs whitespace-nowrap touch-none select-none disabled:opacity-50">
+              <span id="clear-progress" class="absolute inset-y-0 left-0 bg-light-surface-container pointer-events-none" style="width: 0%;" aria-hidden="true"></span>
+              <i class="ph ph-trash text-[16px] relative z-10" aria-hidden="true"></i>
+              <span id="clear-log-label" class="relative z-10 tabular-nums">Hold to clear</span>
+            </button>
+          </div>
+          <p id="log-status" class="pt-xs border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">Press and hold Space or Enter for 1.5s to clear. Press Esc to cancel.</p>
+          <span id="clear-log-hold" class="sr-only">Press and hold for 1.5 seconds, by pointer, Space or Enter. Release or press Escape to cancel. With a screen reader, activate twice.</span>
         </div>
-        <p id="log-status" role="status" class="font-label text-label-sm text-light-on-surface-variant empty:hidden"></p>
 
         <div id="trace-filters" class="flex flex-wrap items-center gap-xs" role="group" aria-label="Filter trace events">
           <button type="button" data-filter="all" aria-pressed="true" class="trace-filter-btn preset-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
@@ -89,18 +91,21 @@
           <button type="button" data-filter="api" aria-pressed="false" class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
             <span>API</span>
           </button>
-          <button type="button" data-filter="runtime" aria-pressed="false" hidden class="trace-filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+          <button type="button" data-filter="runtime" aria-pressed="false" hidden class="trace-filter-btn preset-btn inline-flex items-center gap-xs px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
             <span>Runtime</span>
+            <span id="runtime-badge" hidden class="px-xs bg-signal text-on-signal rounded-sm font-label text-label-sm">ERROR</span>
           </button>
         </div>
       </section>
 
       <section id="trace-list" class="flex flex-col gap-md" aria-label="Trace entries"></section>
 
-      <section id="trace-nomatch" hidden class="border border-light-outline-variant rounded-sm p-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
-        <span class="font-title text-title-md text-light-on-surface">No matching events</span>
-        <span class="font-label text-label-sm text-light-on-surface-variant">Try another filter.</span>
-      </section>
+      <article id="trace-nomatch" hidden class="bg-light-surface border border-light-outline rounded-sm p-lg text-center flex flex-col items-center gap-sm">
+        <i class="ph ph-funnel text-[24px] text-light-on-surface-variant" aria-hidden="true"></i>
+        <h2 id="nomatch-title" class="font-title text-title-md text-light-on-surface">No matching events</h2>
+        <p id="nomatch-text" class="font-body text-body-md text-light-on-surface-variant">Try another filter.</p>
+        <button id="show-all-events-btn" type="button" class="min-h-[36px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm">Show all events</button>
+      </article>
 
       <section id="trace-empty" hidden tabindex="-1" class="border border-light-outline-variant rounded-sm p-xl text-center flex flex-col items-center gap-md bg-light-surface-container-low focus:outline-none">
         <span class="font-title text-title-md text-light-on-surface">Local diagnostics log cleared</span>

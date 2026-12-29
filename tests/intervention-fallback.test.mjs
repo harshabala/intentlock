@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { createOverlayDocument } from './helpers/overlay-dom.mjs';
 
 // Load the real fallback page script against a synthetic DOM.
-async function loadFallback(stateReply, { session = { id: 's', intent: 'synthetic intent', isActive: true }, transition } = {}) {
+async function loadFallback(stateReply, {
+  session = { id: 's', intent: 'synthetic intent', isActive: true }, transition, stored = { activeSession: session },
+} = {}) {
   const { document, matchMedia } = createOverlayDocument();
   const main = document.createElement('main');
   main.id = 'lock-root';
@@ -18,6 +20,7 @@ async function loadFallback(stateReply, { session = { id: 's', intent: 'syntheti
   const created = [];
   const transitions = [];
   const chrome = {
+    storage: { local: { get: (keys, cb) => cb(stored) }, onChanged: { addListener() {} } },
     runtime: {
       lastError: undefined,
       getURL: path => `chrome-extension://x/${path}`,
@@ -65,16 +68,17 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 test('a failed lock lookup offers a retry instead of a dead lock', async () => {
   for (const reply of ['runtime-error', { ok: false, error: 'Data changed' }]) {
     const page = await loadFallback(reply);
-    assert.equal(page.title(), 'Could not load this lock');
-    assert.deepEqual(page.buttons(), ['Try again', 'Close this tab']);
-    page.click('Try again');
+    assert.equal(page.title(), 'Lock details could not load.');
+    assert.deepEqual(page.buttons(), ['Reload this tab', 'Return to session']);
+    assert.equal(page.find('[data-role="error-row"]').hidden, false);
+    page.click('Reload this tab');
     assert.equal(page.location.reloads, 1);
   }
 });
 
 test('an expired lock offers independent close and new-session actions', async () => {
   const page = await loadFallback({ ok: true, state: null }, { session: null });
-  assert.equal(page.title(), 'This lock is no longer active');
+  assert.equal(page.title(), 'This lock is no longer active.');
   assert.deepEqual(page.buttons(), ['Close this tab', 'Start a new session']);
   page.click('Start a new session');
   await settle();
@@ -121,8 +125,24 @@ test('a policy block returns to the session and opens the site policies', async 
 test('deleting the data replaces the lock and closes the tab', async () => {
   const page = await loadFallback({ ok: true, state: { sessionId: 's', nonce: 'n' } });
   page.message('DATA_DELETION_STARTED');
-  assert.equal(page.title(), 'Lock disabled');
+  assert.equal(page.title(), 'Locking is turned off.');
+  assert.deepEqual(page.buttons(), ['Close this tab']);
   assert.equal(page.find('#intentlock-reflection'), null);
   await settle();
   assert.deepEqual(page.removed, [12]);
+});
+
+test('a dismissed lock says why, and offers only what works', async () => {
+  const state = { sessionId: 's', nonce: 'n', originalUrl: 'https://video.example/watch' };
+  const off = await loadFallback({ ok: true, state }, { stored: { trackingEnabled: false, activeSession: { isActive: true } } });
+  off.message('HIDE_INTERVENTION');
+  assert.equal(off.title(), 'Locking is turned off.');
+  assert.deepEqual(off.buttons(), ['Open page now', 'Return to session']);
+  off.click('Open page now');
+  assert.equal(off.location.href, state.originalUrl);
+
+  const ended = await loadFallback({ ok: true, state }, { stored: {} });
+  ended.message('HIDE_INTERVENTION');
+  assert.equal(ended.title(), 'Your focus session has ended.');
+  assert.deepEqual(ended.buttons(), ['Close this tab', 'Start a new session']);
 });

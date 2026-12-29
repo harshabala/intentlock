@@ -16,6 +16,8 @@ export async function onboard(journey) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Set your first intent' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pick your work mode' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Save & continue' }).click();
   await expect(page.getByRole('heading', { name: 'Calibration ready' })).toBeVisible();
   await page.getByRole('button', { name: 'Start first session' }).click();
@@ -27,7 +29,6 @@ export async function configure(journey) {
   await options.goto(journey.extensionUrl('options.html'));
   await expect(options.locator('#api-key')).toHaveValue('');
   await options.locator('#policies-disclosure-btn').click();
-  await options.locator('#custom-domains-btn').click();
   await options.locator('#custom-block-domains').fill('distraction.localhost\nother.localhost');
   await options.getByRole('button', { name: 'Save domains' }).click();
   await expect(options.locator('#sites-status')).toHaveText('Site policies saved.');
@@ -65,3 +66,14 @@ export async function locked(page, journey) {
     .some(state => state.originalUrl === page.url())).toBe(true);
 }
 
+
+// A session with a score stops at its result first; one without goes straight to the report.
+export async function endToReport(home) {
+  await home.getByRole('button', { name: 'End session', exact: true }).click();
+  await home.getByRole('dialog').getByRole('button', { name: 'End session', exact: true }).click();
+  const report = home.getByRole('heading', { name: 'Session report', exact: true });
+  const result = home.getByRole('link', { name: 'View full report' });
+  await expect(report.or(result)).toBeVisible();
+  if (await result.isVisible()) await result.click();
+  await expect(report).toBeVisible();
+}

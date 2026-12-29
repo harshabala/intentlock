@@ -13,7 +13,7 @@ globalThis.document = {
 globalThis.chrome = { runtime: { id: 'x', onMessage: event, getURL: (p) => p, sendMessage() {} }, storage: { local: { get(_k, done) { done?.({}); }, set() {} }, onChanged: event } };
 
 const {
-  ALIGNMENT_THRESHOLD, agentMessage, checkedBy, densityCells, deriveState, domainRows, endpointHost, findDrift, footerLines, lastAlignedHost,
+  ALIGNMENT_THRESHOLD, agentMessage, checkedBy, densityCells, statusCard, deriveState, domainRows, endpointHost, findDrift, footerLines, lastAlignedHost,
   parseCommand, sessionTag, traceTag,
 } = await import('../console.js');
 
@@ -112,12 +112,27 @@ test('density draws one cell per minute and groups long budgets', () => {
   assert.deepEqual(grid.cells.slice(0, 6).map((cell) => cell.kind), ['a', 'a', 'l', 'd', 'now', 'pending']);
   assert.equal(grid.label, '4/30M');
   const long = densityCells({ minutes: 'aaaaaaadaaaadddd', budget: 480, state: 'active' });
-  assert.equal(long.perCell, 8);
-  assert.equal(long.cells.length, 60);
-  assert.deepEqual(long.cells.slice(0, 3).map((cell) => cell.kind), ['a', 'd', 'now'], 'a tie takes the reading further from the intent');
+  assert.equal(long.perCell, 16);
+  assert.equal(long.cells.length, 30);
+  assert.deepEqual(long.cells.slice(0, 2).map((cell) => cell.kind), ['a', 'now'], 'a combined cell takes the most common reading');
+  const tied = densityCells({ minutes: 'aaddllll', budget: 120, state: 'active' });
+  assert.deepEqual(tied.cells.slice(0, 2).map((cell) => cell.kind), ['d', 'l'], 'a tie goes to drift, then unsure');
   assert.equal(densityCells({ minutes: 'aaa', budget: null, state: 'active' }).label, '3M');
   assert.ok(densityCells({ minutes: '', budget: null, state: 'standby' }).cells.every((cell) => cell.kind === 'pending'));
   assert.equal(densityCells({ minutes: 'a'.repeat(40), budget: 30, state: 'expired' }).cells.length, 30);
+});
+
+test('a lock in front is waiting, a pause is a hold, and a chosen AI that is not deciding is named', () => {
+  const waiting = statusCard({ state: 'intercept', session: session(), waitingHost: 'youtube.com', clock: '31:00' });
+  assert.equal(waiting.pill, 'INTERCEPT · BUDGET WAITING');
+  assert.deepEqual(waiting.facts.map((fact) => fact[1]), ['31:00 · Lock hold', 'youtube.com', 'No (Auto-wait)']);
+  assert.match(agentMessage({ state: 'intercept', session: session(), trackingEnabled: true, waitingHost: 'youtube.com' }), /waiting while youtube\.com is locked/);
+  assert.equal(statusCard({ state: 'hold', session: session(), clock: '24:00' }).pill, 'PAUSED · BLOCKLIST ACTIVE');
+  assert.match(agentMessage({ state: 'hold', session: session(), trackingEnabled: true }), /^Timer on hold\. Sites you block stay locked while paused\./);
+  const noKey = statusCard({ state: 'active', session: session(), engine: { engine: 'rules', state: 'unconfigured' }, chosen: 'openai' });
+  assert.deepEqual(noKey.facts.map((fact) => fact[1]), ['Cloud AI', 'Built-in rules', 'No key saved']);
+  assert.equal(statusCard({ state: 'active', session: session(), engine: { engine: 'rules', state: 'unconfigured' }, chosen: null }), null, 'no provider chosen is not a fallback');
+  assert.equal(statusCard({ state: 'active', session: session(), engine: { engine: 'rules', state: 'ready' }, chosen: 'openai' }), null);
 });
 
 test('the footer never claims on-device checks for a cloud engine', () => {

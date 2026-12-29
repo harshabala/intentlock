@@ -91,5 +91,7 @@ html.workspace-dark #popup-fui-core [stroke="#D4D4D4"] { stroke: #333333; }
 html.workspace-dark #popup-fui-core [stroke="#525252"] { stroke: #A3A3A3; }
 html.workspace-dark #popup-fui-core [stroke="#A3A3A3"] { stroke: #737373; }
 html.workspace-dark #popup-fullpage-btn:hover { background-color: #1E1E1E; border-color: #FFFFFF; }
+#popup-progress-arc[data-waiting="true"],
+html.workspace-dark #popup-fui-core #popup-progress-arc[data-waiting="true"],
 #popup-progress-arc[data-over="true"],
 html.workspace-dark #popup-fui-core #popup-progress-arc[data-over="true"] { stroke: #FF2A00; }

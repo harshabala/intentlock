@@ -2,13 +2,14 @@
 import { activeElapsedMs, isSessionPaused } from '../session-metrics.js';
 import { cloneTemplate, formatClock, isModalOpen, setText } from '../ui.js';
 import { guardStorageContinuation } from '../storage-client.js';
+import { isWaiting } from './session-parts.js';
 
 const MIN = 60_000;
 
 export function sessionStatus(session, now = Date.now()) {
   if (!session?.isActive) return 'No session';
   const elapsed = activeElapsedMs(session, now);
-  const state = isSessionPaused(session) ? 'Paused' : 'Active';
+  const state = isSessionPaused(session) ? 'Paused' : isWaiting(session) ? 'Waiting' : 'Active';
   if (!session.timeBudget) return `${state} · ${formatClock(elapsed)}`;
   const left = session.timeBudget * MIN - elapsed;
   return `${state} · ${formatClock(Math.abs(left))} ${left >= 0 ? 'left' : 'over'}`;
@@ -46,7 +47,7 @@ export function render(ctx, { session: given, engine: known, onContinue } = {}) 
     const dot = el.querySelector('#token-status-dot');
     dot.classList.toggle('bg-signal', !on);
     dot.classList.toggle('bg-light-primary', on);
-    setText(el, '#token-status-text', on ? 'Local mode active' : 'AI token limit');
+    setText(el, '#token-status-text', on ? 'Local mode active' : 'AI rate limit');
     switchLink.hidden = on;
   }
 
@@ -55,10 +56,9 @@ export function render(ctx, { session: given, engine: known, onContinue } = {}) 
     backoffUntil = engine.backoffUntil ?? null;
     if (engine.providerLabel && engine.engine !== 'local') setText(el, '#token-provider', engine.providerLabel);
     const used = engine.tokensUsed ?? session?.tokensUsed;
-    if (used > 0) {
-      setText(el, '#token-usage-label', 'Tokens used');
-      setText(el, '#token-usage', used.toLocaleString('en-US'));
-    }
+    el.querySelector('#token-usage-row').hidden = !(used > 0);
+    el.querySelector('#token-unknown').hidden = used > 0;
+    if (used > 0) setText(el, '#token-usage', used.toLocaleString('en-US'));
     showLocal(engine.engine === 'local');
     tick();
   }

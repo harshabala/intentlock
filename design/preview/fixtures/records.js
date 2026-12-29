@@ -58,7 +58,12 @@
     CLEAR_TRACE: (_message, local) => { local.decisionTrace = []; return { status: 'ok' }; },
     GET_ENGINE_STATUS: { status: 'ok', engine },
   });
+  const many = { ...latest, id: 'r-many', outcome: 'Sent the draft for review and logged the open timeline questions.', topDomains: [
+    ['docs.google.com', 31], ['sheets.google.com', 11], ['github.com', 8], ['figma.com', 6], ['youtube.com', 4], ['news.ycombinator.com', 1], ['slack.com', 1], ['linear.app', 0.5],
+  ].map(([hostname, m]) => ({ hostname, activeMs: m * MIN, aligned: hostname !== 'youtube.com' })) };
   return {
+    'records-eight': { local: { sessionHistory: [quiet, many] } },
+    'trace-runtime': { local: { errorLog: errors.slice(0, 2) }, msg: messages([]) },
     'records-report': { local: { sessionHistory: [outline, signUp, latest] } },
     // The design's three sessions, all inside the last seven days, then the week's other states.
     'week-design': { msg: { STORAGE_MUTATION: ({ payload }) => { chrome.storage.local.set({ theme: payload.theme }); return { status: 'ok', value: {} }; } }, local: { sessionHistory: [outline, signUp, latest]

@@ -28,9 +28,11 @@
     >
       <!-- Vow Strip -->
       <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
-        <div class="flex items-center justify-center gap-xs">
-          <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
-          <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+        <div class="flex items-center justify-center">
+          <span id="status-pill" role="status" class="inline-flex items-center gap-xs">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+          </span>
         </div>
         <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
       </div>
@@ -47,7 +49,7 @@
             </defs>
             <circle cx="80" cy="80" r="74" stroke="url(#ring-dither)" stroke-width="6"/>
             <circle id="session-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="2" stroke-dasharray="465" stroke-dashoffset="465"/>
-            <circle class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
+            <circle id="session-orbit" class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
           </svg>
           <div class="flex flex-col items-center gap-xs">
             <span id="countdown-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Remaining</span>
@@ -74,15 +76,44 @@
             </span>
           </div>
           <div id="session-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="density-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
         </div>
 
         <p id="next-step" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
           Use the address bar to navigate to your work. Drift locks the page automatically.
         </p>
+
+        <div id="wait-note" hidden class="w-full p-md bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm text-left">
+          <i class="ph ph-lock-simple text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <p class="min-w-0 font-body text-body-md text-light-on-surface break-words">
+            <span id="wait-what">Time budget</span> is waiting because <span id="wait-host" class="font-title">a page</span> is locked in front. It resumes automatically when you leave that tab.
+          </p>
+        </div>
       </div>
 
       <!-- 3-Tier Action Hierarchy -->
       <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+        <p id="view-result" hidden role="status" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
         <button
           id="test-lock-btn"
           type="button"
@@ -117,10 +148,6 @@
             <span>End session</span>
           </button>
         </div>
-        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
-          <span></span>
-        </p>
       </footer>
     </article>
     <div id="end-modal" hidden aria-labelledby="end-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
@@ -225,8 +252,8 @@
         >
           <span></span>
         </a>
-        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
           <span></span>
         </p>
       </footer>
@@ -361,8 +388,8 @@
             </span>
             <span class="font-label text-label-sm opacity-75">Enter ↵</span>
           </button>
-          <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-            <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+          <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+            <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
             <span></span>
           </p>
           <p id="effective-rules" hidden aria-hidden="true"></p>
@@ -386,25 +413,28 @@
             <span class="il-mark w-6 h-6 shrink-0" aria-hidden="true"></span>
             <span class="font-title text-title-md text-light-on-surface">IntentLock</span>
           </div>
-          <span id="setup-step-label" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">Setup · 1 of 4</span>
+          <span id="setup-step-label" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">Setup · 1 of 5</span>
         </div>
 
         <svg id="setup-svg" class="flow-svg w-full h-[36px]" viewBox="0 0 400 36" fill="none" aria-hidden="true">
-          <line id="svg-line-12" class="setup-line" x1="28" y1="18" x2="132" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
-          <line id="svg-line-23" class="setup-line" x1="148" y1="18" x2="252" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
-          <line id="svg-line-34" class="setup-line" x1="268" y1="18" x2="372" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-12" class="setup-line" x1="28" y1="18" x2="102" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-23" class="setup-line" x1="118" y1="18" x2="192" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-34" class="setup-line" x1="208" y1="18" x2="282" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-45" class="setup-line" x1="298" y1="18" x2="372" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
           <circle id="svg-node-1" class="setup-node" cx="20" cy="18" r="8" stroke-width="1.5"/>
-          <circle id="svg-node-2" class="setup-node" cx="140" cy="18" r="6" stroke-width="1"/>
-          <circle id="svg-node-3" class="setup-node" cx="260" cy="18" r="6" stroke-width="1"/>
-          <circle id="svg-node-4" class="setup-node" cx="380" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-2" class="setup-node" cx="110" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-3" class="setup-node" cx="200" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-4" class="setup-node" cx="290" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-5" class="setup-node" cx="380" cy="18" r="6" stroke-width="1"/>
           <circle id="svg-pulse" class="vv-pulse-node" cx="20" cy="18" r="3" fill="#FF2A00"/>
         </svg>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-xs" role="tablist" aria-label="Onboarding steps">
+        <div class="grid grid-cols-3 sm:grid-cols-[1.4fr_1.2fr_1fr_1fr_1fr] gap-xs" role="tablist" aria-label="Onboarding steps">
           <button type="button" data-step-tab="1" id="step-tab-1" role="tab" aria-controls="step-panel-1" aria-selected="true" class="step-tab min-h-[32px] px-xs border border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">1. Overview</button>
           <button type="button" data-step-tab="2" id="step-tab-2" role="tab" aria-controls="step-panel-2" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">2. Intent</button>
-          <button type="button" data-step-tab="3" id="step-tab-3" role="tab" aria-controls="step-panel-3" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">3. Lock</button>
-          <button type="button" data-step-tab="4" id="step-tab-4" role="tab" aria-controls="step-panel-4" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">4. Ready</button>
+          <button type="button" data-step-tab="3" id="step-tab-3" role="tab" aria-controls="step-panel-3" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">3. Mode</button>
+          <button type="button" data-step-tab="4" id="step-tab-4" role="tab" aria-controls="step-panel-4" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">4. Lock</button>
+          <button type="button" data-step-tab="5" id="step-tab-5" role="tab" aria-controls="step-panel-5" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">5. Ready</button>
         </div>
 
         <div class="flex flex-col gap-xs">
@@ -492,15 +522,19 @@
       </div>
 
       <div id="step-panel-3" role="tabpanel" aria-labelledby="step-tab-3" class="hidden">
+        <div id="work-modes" class="grid grid-cols-2 sm:grid-cols-3 gap-xs" role="group" aria-label="Work mode"></div>
+      </div>
+
+      <div id="step-panel-4" role="tabpanel" aria-labelledby="step-tab-4" class="hidden">
         <fieldset class="flex flex-col gap-sm">
         <legend class="sr-only">Lock strength</legend>
 
         <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
           <div class="flex items-center gap-md">
-            <input type="radio" name="strength" value="relaxed" class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <input type="radio" name="strength" value="relaxed" class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
             <div class="flex flex-col gap-xs">
               <span class="font-title text-title-md text-light-on-surface">Gentle</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">Check-ins only, plus sites you block</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Gentle asks, and locks only sites you block.</span>
             </div>
           </div>
           <div class="w-[48px] h-md border border-light-outline dither-12 dither-drift shrink-0" aria-hidden="true"></div>
@@ -508,10 +542,10 @@
 
         <label class="strength-option card-interactive cursor-pointer border-2 border-light-outline bg-light-surface-container-low rounded-sm p-md flex items-center justify-between gap-md">
           <div class="flex items-center gap-md">
-            <input type="radio" name="strength" value="balanced" checked class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <input type="radio" name="strength" value="balanced" checked class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
             <div class="flex flex-col gap-xs">
               <span class="font-title text-title-md text-light-on-surface">Balanced</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">HUD warning, then screen lock after 30s</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Balanced warns, then locks after 30 seconds.</span>
             </div>
           </div>
           <div class="w-[48px] h-md border border-light-outline dither-25 dither-drift shrink-0" aria-hidden="true"></div>
@@ -519,10 +553,10 @@
 
         <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
           <div class="flex items-center gap-md">
-            <input type="radio" name="strength" value="strict" class="w-md h-md text-light-primary border-light-outline focus:ring-light-outline">
+            <input type="radio" name="strength" value="strict" class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
             <div class="flex flex-col gap-xs">
               <span class="font-title text-title-md text-light-on-surface">Strict</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">Also locks gaming and forum sites</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Strict locks at once.</span>
             </div>
           </div>
           <div class="w-[48px] h-md border border-light-outline dither-50 dither-drift shrink-0" aria-hidden="true"></div>
@@ -530,7 +564,7 @@
       </fieldset>
       </div>
 
-      <div id="step-panel-4" role="tabpanel" aria-labelledby="step-tab-4" class="hidden flex flex-col gap-sm">
+      <div id="step-panel-5" role="tabpanel" aria-labelledby="step-tab-5" class="hidden flex flex-col gap-sm">
         <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-sm">
           <div class="flex items-center justify-between gap-md border-b border-light-outline-variant pb-xs">
             <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
@@ -539,6 +573,10 @@
           <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
             <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus budget</span>
             <span id="summary-budget" class="font-label text-label-sm text-light-on-surface tabular-nums">45 min</span>
+          </div>
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Work mode</span>
+            <span id="summary-mode" class="font-label text-label-sm text-light-on-surface">Deep Work</span>
           </div>
           <div class="flex items-center justify-between">
             <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Lock strength</span>
@@ -560,9 +598,9 @@
         </button>
       </div>
 
-      <div id="setup-error" hidden role="alert" class="p-md bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm">
-        <i class="ph ph-warning-circle text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
-        <p id="setup-error-text" class="min-w-0 font-body text-body-md text-light-on-surface break-words"></p>
+      <div id="setup-error" hidden role="alert" class="p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-xs">
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p id="setup-error-text" class="min-w-0 font-label text-label-sm text-light-on-surface break-words"></p>
       </div>
 
       <footer class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-sm">
@@ -821,6 +859,20 @@
             <span id="paused-budget-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
           </div>
           <div id="paused-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="paused-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
         </div>
 
         <!-- Pause Behavior Assurance -->
@@ -874,8 +926,8 @@
             <span>End session</span>
           </button>
         </div>
-        <p id="view-problem" hidden role="alert" class="inline-flex items-start gap-xs font-label text-label-sm text-light-on-surface text-left">
-          <span class="w-1.5 h-1.5 mt-[5px] shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
           <span></span>
         </p>
       </footer>
@@ -1196,6 +1248,79 @@
     </article>
   </main>
 </template>
+<template id="view-session-result">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="result-badge">Session complete</span>
+        </span>
+        <span id="result-time" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap"></span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 id="result-intent" class="font-headline text-headline-lg text-light-on-surface break-words"></h1>
+        <p id="result-summary" class="font-body text-body-md text-light-on-surface-variant"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-sm border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">On intent</span>
+          <span id="result-percent" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Drifts</span>
+          <span id="result-drifts" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span id="result-budget-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Over budget</span>
+          <span id="result-budget" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <a id="result-report-link" href="history.html" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>View full report</span>
+        </a>
+        <a id="result-new-link" href="newtab.html" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>Start new session</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</template>
+<template id="view-system">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article class="relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col">
+      <div class="p-lg bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs text-center">
+        <div class="flex items-center justify-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="system-status" class="font-label text-label-sm text-light-on-surface uppercase"></span>
+        </div>
+        <h1 id="system-heading" class="font-headline text-headline-md text-light-on-surface text-balance"></h1>
+      </div>
+
+      <div role="alert" class="p-lg flex flex-col items-center text-center gap-md">
+        <div class="w-12 h-12 border border-light-outline rounded-sm flex items-center justify-center bg-light-surface-container-low">
+          <i id="system-icon" class="ph ph-warning-circle text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 id="system-title" class="font-headline text-headline-md text-light-on-surface"></h2>
+          <p id="system-text" class="font-body text-body-md text-light-on-surface-variant break-words"></p>
+        </div>
+        <button id="system-retry" type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85">Retry</button>
+        <div id="system-progress" role="progressbar" aria-label="Deleting data" class="w-full h-2 bg-light-surface-container border border-light-outline-variant rounded-sm overflow-hidden">
+          <div class="h-full w-full dither-50 dither-drift"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+</template>
 <template id="view-token-limit">
   <main id="token-limit" class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
     <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
@@ -1203,118 +1328,76 @@
     <article
       data-component-type="card"
       data-component-variant="action"
-      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md"
     >
-      <div class="h-sm w-full dither-25 border-b border-light-outline-variant" aria-hidden="true"></div>
+      <header class="flex flex-wrap items-center justify-between gap-sm">
+        <span
+          id="token-status-badge"
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-signal rounded-sm font-label text-label-sm uppercase whitespace-nowrap"
+        >
+          <span id="token-status-dot" class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="token-status-text">AI rate limit</span>
+        </span>
+      </header>
 
-      <div class="p-xl flex flex-col gap-lg">
-        <header class="flex flex-wrap items-center justify-between gap-sm">
-          <span
-            id="token-status-badge"
-            data-component-type="badge"
-            data-component-variant="status"
-            role="status"
-            class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-signal rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0"
-          >
-            <span id="token-status-dot" class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
-            <span id="token-status-text">AI token limit</span>
-          </span>
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">AI limit reached.</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          <span id="token-provider" class="break-words">Your cloud provider</span> rejected requests<span id="token-unknown"> without reporting a token total</span>. Your session and domain rules stay active locally.
+        </p>
+      </div>
 
-          <div class="inline-flex items-center gap-xs">
-            <span id="token-http" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">HTTP 429</span>
-            <span class="info-tip-wrap">
-              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About token quota limits">
-                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
-              </button>
-              <span role="tooltip" class="info-tip-panel tip-right">Your cloud AI provider reached its token or rate limit. IntentLock keeps your session protected locally until the quota resets or you switch modes.</span>
-            </span>
-          </div>
-        </header>
-
-        <div class="flex flex-col gap-sm">
-          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">
-            AI token quota reached.
-          </h1>
-          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-            Cloud page checks paused after hitting <span id="token-provider" class="break-words">your provider</span>'s limit. Your active session and site-policy rules remain enforced locally.
-          </p>
+      <dl class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm grid grid-cols-2 gap-md">
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Session status</dt>
+          <dd id="token-session" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
         </div>
-
-        <section aria-label="Token usage" class="flex flex-col gap-sm p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm">
-          <div class="flex items-center justify-between gap-sm">
-            <span id="token-usage-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider limit</span>
-            <span id="token-usage" class="font-label text-label-md text-light-on-surface tabular-nums">Reached</span>
-          </div>
-          <div class="grid grid-cols-12 gap-1" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Provider limit reached" aria-label="Provider limit">
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-light-primary"></span>
-            <span class="h-[8px] bg-signal"></span>
-          </div>
-        </section>
-
-        <dl class="grid grid-cols-2 gap-md border-y border-light-outline-variant py-md">
-          <div class="flex flex-col gap-xs">
-            <dt class="font-label text-label-sm text-light-on-surface-variant">Session status</dt>
-            <dd id="token-session" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
-          </div>
-          <div class="flex flex-col gap-xs">
-            <dt class="font-label text-label-sm text-light-on-surface-variant">Reset window</dt>
-            <dd id="token-reset" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
-          </div>
-        </dl>
-
-        <div class="flex items-center gap-sm p-md border border-light-outline-variant rounded-sm bg-light-surface">
-          <i class="ph ph-shield-check text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
-          <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-            <span class="text-light-on-surface font-medium">Focus protection stays active.</span> Off-intent blocks and domain rules continue running locally without cloud tokens.
-          </p>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Next AI try</dt>
+          <dd id="token-reset" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
         </div>
-
-        <div id="local-switch-banner" hidden role="status" class="p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm">
-          <span class="font-body text-body-sm text-light-on-surface">Switched to local mode. Cloud checks are off.</span>
-          <a id="local-open-session" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open session</a>
+        <div id="token-usage-row" hidden class="col-span-2 flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Tokens used this session</dt>
+          <dd id="token-usage" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
         </div>
+      </dl>
 
-        <div class="flex flex-col gap-sm">
-          <a
-            id="switch-local-btn"
-            data-component-type="button"
-            data-component-variant="primary"
-            href="options.html#ai"
-            class="keycap-primary w-full inline-flex items-center justify-center gap-sm px-lg py-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
-          >
-            <i class="ph ph-cpu text-[16px]" aria-hidden="true"></i>
-            <span>Switch to local AI</span>
-          </a>
+      <div class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm">
+        <i class="ph ph-shield-check text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+        <p class="font-body text-body-md text-light-on-surface">Focus protection stays active. Blocked domains and category rules continue running locally without cloud tokens.</p>
+      </div>
 
-          <a
-            href="options.html#ai"
-            data-component-type="button"
-            data-component-variant="secondary"
-            class="keycap-secondary w-full inline-flex items-center justify-center gap-sm px-md py-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
-          >
-            <i class="ph ph-sliders-horizontal text-[16px] shrink-0" aria-hidden="true"></i>
-            <span class="truncate">Manage limits in Settings</span>
-          </a>
+      <div id="local-switch-banner" hidden role="status" class="p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm">
+        <span class="font-body text-body-sm text-light-on-surface">Switched to local mode. Cloud checks are off.</span>
+        <a id="local-open-session" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open session</a>
+      </div>
 
-          <a
-            id="token-continue"
-              href="newtab.html"
-            class="w-full inline-flex items-center justify-center gap-xs px-md py-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
-          >
-            <span>Continue with policy rules</span>
-            <i class="ph ph-arrow-right text-[14px] shrink-0" aria-hidden="true"></i>
-          </a>
-        </div>
+      <div class="flex flex-col gap-xs">
+        <a
+          id="switch-local-btn"
+          data-component-type="button"
+          data-component-variant="primary"
+          href="options.html#ai"
+          class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-cpu text-[16px]" aria-hidden="true"></i>
+          <span>Switch to local AI</span>
+        </a>
+        <a
+          href="options.html#ai"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i>
+          <span>Open AI settings</span>
+        </a>
+        <a id="token-continue" href="newtab.html" class="w-full min-h-[36px] px-md text-center font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 inline-flex items-center justify-center">
+          <span>Continue with policy rules</span>
+        </a>
       </div>
     </article>
   </main>

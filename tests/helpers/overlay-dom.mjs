@@ -185,6 +185,7 @@ export function createOverlayDocument() {
       if (el.disabled) return;
       el.dispatchEvent({ type: 'click', target: el, preventDefault() {} });
     };
+    el.contains = (node) => node === el || el.children.some((child) => child.contains(node));
     el.focus = () => {
       document.activeElement = el;
     };

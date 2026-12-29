@@ -1,0 +1,29 @@
+<template id="view-system">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article class="relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col">
+      <div class="p-lg bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs text-center">
+        <div class="flex items-center justify-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="system-status" class="font-label text-label-sm text-light-on-surface uppercase"></span>
+        </div>
+        <h1 id="system-heading" class="font-headline text-headline-md text-light-on-surface text-balance"></h1>
+      </div>
+
+      <div role="alert" class="p-lg flex flex-col items-center text-center gap-md">
+        <div class="w-12 h-12 border border-light-outline rounded-sm flex items-center justify-center bg-light-surface-container-low">
+          <i id="system-icon" class="ph ph-warning-circle text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 id="system-title" class="font-headline text-headline-md text-light-on-surface"></h2>
+          <p id="system-text" class="font-body text-body-md text-light-on-surface-variant break-words"></p>
+        </div>
+        <button id="system-retry" type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85">Retry</button>
+        <div id="system-progress" role="progressbar" aria-label="Deleting data" class="w-full h-2 bg-light-surface-container border border-light-outline-variant rounded-sm overflow-hidden">
+          <div class="h-full w-full dither-50 dither-drift"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+</template>

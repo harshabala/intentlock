@@ -11,9 +11,9 @@
     const config = local.llmProviderConfig;
     const isLocal = config?.providerId === 'ollama' || config?.providerId === 'lmstudio';
     const off = !config?.model;
-    return { status: 'ok', engine: off ? 'rules' : isLocal ? 'local' : 'cloud', providerId: config?.providerId ?? null,
+    return { status: 'ok', engine: off || state === 'unconfigured' ? 'rules' : isLocal ? 'local' : 'cloud', providerId: config?.providerId ?? null,
       providerLabel: config?.customLabel || config?.providerId, model: config?.model || null, endpoint: config ? new URL(config.baseUrl).host : null,
-      state: off ? 'unconfigured' : state, backoffUntil: state === 'rate_limited' ? Date.now() + 240_000 : null, tokensUsed: 0 };
+      state: off ? 'unconfigured' : state, backoffUntil: state === 'rate_limited' ? Date.now() + 42_000 : null, tokensUsed: 0 };
   };
   const mutate = (message, local) => {
     const { command, payload } = message;
@@ -36,6 +36,7 @@
     'settings-rejected': settings(openai, { session: { llmApiKey: 'synthetic' }, msg: { TEST_ENGINE: { status: 'ok', ok: false, ms: 120, code: 'invalid_api_key', message: 'API key is invalid.' } } }),
     'settings-cloud-down': settings(openai, { session: { llmApiKey: 'synthetic' }, msg: { TEST_ENGINE: { status: 'ok', ok: false, ms: 120, code: 'network_error', message: 'Could not reach the API.' } } }),
     'settings-limited': settings(openai, { state: 'rate_limited', session: { llmApiKey: 'synthetic' } }),
+    'settings-mixed': settings(ollama, { local: { heuristicPolicy: policy({ intentCategoryId: 'coding', categoryPolicies: { streaming: 'block', gaming: 'warn' } }) } }),
     'settings-unreachable': settings(ollama, { state: 'unreachable' }),
     'settings-test-fails': settings(ollama, { msg: { TEST_ENGINE: { status: 'ok', ok: false, ms: 2000, message: 'connection refused.' } } }),
     'settings-other-mode': settings(ollama, { local: { heuristicPolicy: policy({ intentCategoryId: 'coding', strictness: 'strict' }) } }),

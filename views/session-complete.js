@@ -72,13 +72,12 @@ export function summarize(session) {
   return { minutes, percent, drifts, aligned, budget, perfect: drifts === 0 && percent === 100 };
 }
 
-function copyFor({ percent, drifts, perfect }) {
+function copyFor({ perfect }) {
   if (perfect) {
     return { badge: 'Intent completed', label: 'Locked', heading: 'Goal achieved with zero drift.', lead: 'You stayed aligned for the entire session:' };
   }
-  const heading = drifts === 0 && percent !== null ? 'Session complete with zero drift.' : 'Session complete.';
-  if (percent === null) return { badge: 'Session complete', label: 'No score', heading, lead: 'There was not enough activity to score' };
-  return { badge: 'Session complete', label: 'On intent', heading, lead: `${percent}% of your active time matched` };
+  // Anything else with a score goes to the session-result screen.
+  return { badge: 'Session complete', label: 'No score', heading: 'Session complete.', lead: 'There was not enough activity to score' };
 }
 
 function domainRow(domain, share, first) {

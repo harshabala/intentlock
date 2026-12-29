@@ -94,12 +94,11 @@
           <h2 id="report-heading" class="font-headline text-headline-md text-light-on-surface">
             Session report
           </h2>
-          <span id="week-average" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          <div class="flex flex-col gap-xs sm:items-end">
+            <span id="report-date" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums"></span>
+            <span id="week-average" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
         </div>
-        <p id="report-notice" hidden class="font-label text-label-sm text-light-on-surface-variant">
-          That session is no longer stored on this device. Showing the latest one.
-        </p>
-
         <article data-component-type="card" data-component-variant="action" class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-lg">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b border-light-outline-variant pb-md">
             <div class="flex flex-col gap-xs min-w-0">
@@ -107,7 +106,7 @@
               <h3 id="report-intent" class="font-headline text-headline-md text-light-on-surface [overflow-wrap:anywhere]"></h3>
             </div>
             <div class="flex items-center gap-md shrink-0">
-              <svg class="w-[56px] h-[56px] -rotate-90 shrink-0 text-light-on-surface" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+              <svg id="report-ring" class="w-[56px] h-[56px] -rotate-90 shrink-0 text-light-on-surface" viewBox="0 0 56 56" fill="none" aria-hidden="true">
                 <defs>
                   <pattern id="report-ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
                     <rect width="1.5" height="1.5" fill="currentColor" opacity="0.25"/>
@@ -121,6 +120,16 @@
                 <span id="report-score" class="font-display text-display-lg text-light-on-surface tabular-nums"></span>
                 <span id="report-sub" class="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap"></span>
               </div>
+            </div>
+          </div>
+
+          <p id="report-unscored" hidden class="font-body text-body-md text-light-on-surface-variant"></p>
+
+          <div id="report-outcome-row" hidden class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm flex items-center gap-sm">
+            <i class="ph ph-note-pencil text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs min-w-0">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Saved outcome note</span>
+              <p id="report-outcome" class="font-body text-body-md text-light-on-surface [overflow-wrap:anywhere]"></p>
             </div>
           </div>
 
@@ -159,11 +168,6 @@
             </div>
           </dl>
 
-          <div id="report-outcome-row" hidden class="border-t border-light-outline-variant pt-md flex flex-col gap-xs">
-            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Outcome</span>
-            <p id="report-outcome" class="font-body text-body-md text-light-on-surface [overflow-wrap:anywhere]"></p>
-          </div>
-
           <div id="report-density-row" hidden class="border-t border-light-outline-variant pt-md flex flex-col gap-xs">
             <div class="flex items-center justify-between">
               <div class="inline-flex items-center gap-xs">
@@ -189,7 +193,10 @@
                 <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
               </span>
             </button>
-            <ul id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs"></ul>
+            <div id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs">
+              <ul id="domains-list" class="flex flex-col gap-sm"></ul>
+              <button id="domains-all-btn" type="button" hidden aria-controls="domains-list" class="self-end font-label text-label-sm text-light-on-surface underline underline-offset-4">Show all</button>
+            </div>
           </div>
 
           <footer class="pt-md border-t border-light-outline-variant flex items-center justify-end gap-md">
@@ -275,6 +282,25 @@
           <a href="newtab.html" data-component-type="button" data-component-variant="primary" class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap">
             <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
             <span>Start your first session</span>
+          </a>
+        </div>
+      </article>
+
+      <article id="panel-expired" hidden class="spring-enter bg-light-surface border border-light-outline rounded-sm p-md sm:p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline-variant rounded-sm font-label text-label-sm uppercase">Session expired</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">30-DAY RETENTION</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface">This session report is no longer available.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Session history is kept locally for 30 days, up to 100 sessions. Older reports are removed automatically.
+          </p>
+        </div>
+        <div>
+          <a href="history.html" data-component-type="button" data-component-variant="primary" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center gap-xs">
+            <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+            <span>Back to History</span>
           </a>
         </div>
       </article>

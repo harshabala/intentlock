@@ -77,7 +77,8 @@ test('the screen shows real values, text only, and reports itself as viewed', ()
 test('a session with less than full alignment does not claim the whole session', () => {
   const { text } = show({ session: session({ onIntentRatio: 0.91 }), history: [] });
   assert.equal(text('complete-badge'), 'Session complete');
-  assert.match(text('complete-lead'), /^91% of your active time/);
+  assert.doesNotMatch(text('complete-heading'), /zero drift/);
+  assert.doesNotMatch(text('complete-lead'), /entire|100%/);
 });
 
 test('the outcome note shows saving, then error, then saved', async () => {

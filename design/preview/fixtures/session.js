@@ -13,6 +13,12 @@
   const running = at(189);
   return {
     'session-declare': { local: {} },
+    'session-waiting': { local: { activeSession: at(1080, { timeBudget: 45, lockedAt: now - 4 * MIN, metrics: { minutes: 'aaaaaaaaalladd' } }), interventionStates: { 7: { sessionId: 's-1', originalUrl: 'https://youtube.com/watch', displayed: true, timestamp: now } } }, msg },
+    'session-hour': { local: { activeSession: at(4360, { timeBudget: null, metrics: { minutes: 'aaaaaalldd'.repeat(7) } }) }, msg },
+    'session-paused-over': { local: { activeSession: at(2221, { pausedAt: now, metrics: { minutes: 'aaaaaaaaalladdaaaaaaaaaaaaaaaaaaaaaaa' } }) }, msg },
+    'session-action-failed': { local: { activeSession: running }, msg: { PAUSE_SESSION: { status: 'error', message: 'Unable to change the session timer.' } } },
+    'session-load-error': { local: {}, lastErrorOnGet: 'Storage did not respond.' },
+    'session-result': { local: { activeSession: running }, msg: { END_ACTIVE_SESSION: { status: 'ok', session: { id: 's-1', intent: 'Draft the Q3 planning doc', startTime: now - 72 * MIN, endTime: now, timeBudget: 60, onIntentRatio: 0.64, driftCount: 3, activeMs: 70 * MIN, isActive: false } } } },
     'session-declare-recent': { local: { sessionHistory: [...history, { ...history[1], id: 'h-4', intent: LONG }] } },
     'session-start-error': { local: {}, msg: { SESSION_STARTED: { status: 'error', message: 'Unable to persist the change.' } } },
     'session-active': { local: { activeSession: running }, msg },

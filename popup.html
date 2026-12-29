@@ -48,6 +48,24 @@
       </div>
     </header>
 
+    <div id="popup-error" hidden role="alert" class="px-md py-xs bg-light-surface-container-low border-b border-signal flex items-center gap-xs">
+      <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+      <p class="min-w-0 font-label text-label-sm text-light-on-surface break-words"></p>
+    </div>
+
+    <div id="popup-explain" hidden role="status" class="px-md py-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center gap-xs">
+      <i id="popup-explain-icon" class="ph ph-pause text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+      <div class="flex flex-col gap-xs min-w-0">
+        <span id="popup-explain-title" class="font-label text-label-sm text-light-on-surface uppercase"></span>
+        <p id="popup-explain-copy" class="font-label text-label-sm text-light-on-surface-variant break-words"></p>
+      </div>
+    </div>
+
+    <div id="popup-notice" hidden role="status" class="px-md py-xs bg-light-surface-container-low border-b border-signal flex items-center gap-xs">
+      <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+      <p class="min-w-0 font-label text-label-sm text-light-on-surface break-words"></p>
+    </div>
+
     <div id="popup-intent-strip" class="fui-crosshair bg-light-surface-container-low px-lg py-md border-b border-light-outline-variant flex flex-col gap-xs">
       <div class="flex items-center justify-between font-label text-label-sm">
         <span id="popup-intent-label" class="text-light-on-surface-variant uppercase tracking-wider">01 // Intent</span>
@@ -202,9 +220,6 @@
           <span>Start new session</span>
         </a>
       </div>
-
-      <p id="popup-notice" hidden role="status" class="font-label text-label-sm text-light-on-surface-variant border-t border-light-outline-variant pt-sm"></p>
-      <p id="popup-error" hidden role="alert" class="font-label text-label-sm text-light-on-surface border border-light-outline rounded-sm px-sm py-xs"></p>
     </div>
 
     <footer class="px-lg py-sm border-t border-light-outline-variant bg-light-surface-container-low rounded-b-sm">

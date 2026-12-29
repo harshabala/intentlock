@@ -5,6 +5,7 @@
 export const ACTIVATION_EVENT = 'session_report_viewed_after_10_min_session';
 export const ACTIVATION_MIN_SESSION_MS = 10 * 60 * 1000;
 export const MAX_DOMAIN_ENTRIES = 50;
+export const MAX_HISTORY_DOMAINS = 20;
 export const MAX_MINUTES = 480;
 const MINUTE_MS = 60_000;
 

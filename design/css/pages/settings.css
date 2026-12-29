@@ -10,8 +10,9 @@
 }
 .keycap-secondary:active { transform: translateY(2px); box-shadow: none; }
 
-/* The design's policy switches are 26px tall: give fingers the full target. */
+/* The design's switches are 26 to 36px tall: give fingers the full target. */
 @media (pointer: coarse) {
   .policy-seg .seg-btn { min-height: 44px; }
+  #work-mode .seg-btn, #strictness .seg-btn, #workspace-theme .seg-btn { min-height: 44px; }
 }
 
