@@ -59,7 +59,7 @@ node --test --test-reporter=spec tests/*.test.mjs
 
 # Manifest, runtime reference, workflow, packaging, and version checks
 npm run verify:static
-npm run validate:version -- v1.6.0
+npm run validate:version -- v2.0.0
 
 # Deterministic release artifact (writes to dist/ by default)
 npm run package
@@ -81,7 +81,7 @@ npm run screenshots:store         # real 1280x800 store shots into store/screens
 
 See [browser journeys](browser-journeys.md) for the pinned browser, isolation,
 actual coverage, historical results and setup failures. See
-[manual acceptance for 1.6.0](manual-acceptance.md) for lifecycle, real-time and
+[manual acceptance, written for 1.6.0](manual-acceptance.md) for lifecycle, real-time and
 accessibility checks, and [pilot preparation](pilot/README.md) for the voluntary
 seven-day protocol. Neither automated success nor preparation means a pilot ran.
 
@@ -205,7 +205,7 @@ No other files need to change — the settings grid and policy schema pick it up
 
 ## Security notes
 
-These notes describe current 1.6.0 source, not a completed security audit.
+These notes describe current 2.0.0 source, not a completed security audit.
 Earlier 1.5.1 remediation work was not all merged; do not inherit its guarantees.
 
 - The manifest permits packaged scripts and broad HTTP/HTTPS page access.

@@ -1,6 +1,6 @@
 # Privacy Policy for IntentLock
 
-**Public URL:** https://harshabala.github.io/IntentLock/privacy.html
+**Public URL:** https://harshabala.github.io/intentlock/privacy.html
 
 **Effective Date:** December 28, 2026
 

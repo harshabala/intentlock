@@ -1,6 +1,6 @@
 # IntentLock Changelog
 
-## [Unreleased] — production hardening
+## [2.0.0] — not released yet
 
 ### Design
 - IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.

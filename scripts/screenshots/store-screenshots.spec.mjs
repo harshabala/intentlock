@@ -32,7 +32,10 @@ test('capture store screenshots', async ({ journey }) => {
   await shot(distraction, '3-intervention');
 
   await options.bringToFront();
-  await options.evaluate(() => document.querySelector('#category-grid').closest('.section').scrollIntoView());
+  await options.locator('#policies-disclosure-btn').evaluate((button) => {
+    button.scrollIntoView();
+    window.scrollBy(0, -88); // clear the header
+  });
   await shot(options, '4-settings-site-policies');
   await options.evaluate(() => window.scrollTo(0, 0));
   await shot(options, '5-settings-ai-optional');

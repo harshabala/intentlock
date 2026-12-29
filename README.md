@@ -288,7 +288,7 @@ Unit tests use Node's built-in `node:test` + `assert/strict`, with no dependenci
 To validate and build a release artifact locally:
 
 ```bash
-npm run validate:version -- v1.6.0
+npm run validate:version -- v2.0.0
 npm run package
 ```
 
@@ -318,7 +318,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Highlight |
 |---------|-----------|
-| Unreleased | Production hardening: session-only API keys, strict AI verdicts, in-place dwell locks with a pausable timer, origin-only session data, browser lifecycle tests in CI |
+| 2.0.0 (not released yet) | New design and Agent Console, 30 second warning before a drift lock, one AI panel, This week. Production hardening: session-only API keys, strict AI verdicts, in-place dwell locks with a pausable timer, origin-only session data, browser lifecycle tests in CI |
 | 1.5.0 | Heuristic self-setup engine — category-aware policy, onboarding step 3, settings grid |
 | 1.4.0 | In-page shadow-DOM overlay, dwell tracking, SPA support, LLM confidence gate |
 | 1.2.1 | Secure session key storage, onboarding wizard, cooldown tests |

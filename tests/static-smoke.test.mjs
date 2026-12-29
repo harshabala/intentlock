@@ -20,9 +20,9 @@ async function workerText() {
   return parts.join('\n');
 }
 
-test('manifest version is 1.6.0', async () => {
+test('manifest version is 2.0.0', async () => {
   const manifest = JSON.parse(await text('manifest.json'));
-  assert.equal(manifest.version, '1.6.0');
+  assert.equal(manifest.version, '2.0.0');
 });
 
 test('manifest references only present extension assets and minimum V1 permissions', async () => {
@@ -409,7 +409,7 @@ test('store listing pack has CWS fields and a five-shot plan', async () => {
   assert.ok(listing.split('## Short description')[1].trim().split('\n')[0].length <= 132);
   assert.match(listing, /Local lock works with no API key/);
   assert.doesNotMatch(listing, /Heuristics work with no API key/);
-  assert.match(listing, /https:\/\/harshabala\.github\.io\/IntentLock\/privacy\.html/);
+  assert.match(listing, /https:\/\/harshabala\.github\.io\/intentlock\/privacy\.html/);
   assert.match(listing, /Load unpacked/);
   const shots = await text('store/screenshots/README.md');
   assert.match(shots, /1280x800/);
