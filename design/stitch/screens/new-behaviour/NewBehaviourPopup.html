@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Popup: Budget Waiting &amp; Paused (Gap 8)</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+    }
+    html.workspace-dark .dither-25 {
+      background-image: radial-gradient(circle, #FFFFFF 0.75px, transparent 0.75px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased min-h-screen flex flex-col items-center justify-center p-md gap-md selection:bg-signal selection:text-on-signal">
+  <!-- State Switcher (Outside 380px Popup Frame) -->
+  <div class="w-full max-w-[380px] flex flex-wrap items-center justify-between gap-xs">
+    <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Preview popup states">
+      <button type="button" data-pop-state="waiting" aria-pressed="true" class="pop-state-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">Budget waiting</button>
+      <button type="button" data-pop-state="paused" aria-pressed="false" class="pop-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">Paused</button>
+    </div>
+    <button id="workspace-theme-toggle" type="button" aria-pressed="false" class="px-sm py-xs bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm inline-flex items-center gap-xs">
+      <i id="workspace-theme-icon" class="ph ph-moon text-[14px]" aria-hidden="true"></i>
+      <span>Light</span>
+    </button>
+  </div>
+
+  <!-- 380px Pocket-FUI Extension Popup (<= 600px tall) -->
+  <main class="w-[380px] max-w-full max-h-[600px] bg-light-surface border border-light-outline rounded-sm flex flex-col overflow-hidden">
+    <!-- Popup Header -->
+    <header class="px-md py-sm border-b border-light-outline-variant flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm min-w-0">
+        <img src="../../images/intentlock-icon-light.svg" alt="" width="32" height="32" class="w-8 h-8 shrink-0">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <span id="pop-status-badge" data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface">
+          <span id="pop-status-dot" class="signal-pulse inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+          <span id="pop-status-text">Waiting</span>
+        </span>
+        <a href="../active-session/ActiveSession.html" target="_blank" rel="noopener noreferrer" aria-label="Open full view" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-arrows-out-simple text-[16px]" aria-hidden="true"></i>
+        </a>
+      </div>
+    </header>
+
+    <!-- Status Explanation Strip (Distinguishes Waiting vs Paused) -->
+    <div id="pop-explain-strip" class="px-md py-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center gap-xs">
+      <i id="pop-explain-icon" class="ph ph-lock-simple text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+      <div class="flex flex-col gap-xs min-w-0">
+        <span id="pop-explain-title" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface uppercase">Budget waiting · Page locked</span>
+        <p id="pop-explain-copy" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+          Timer stopped while video.archive is locked in front. Resumes when you leave.
+        </p>
+      </div>
+    </div>
+
+    <!-- Pocket FUI Reticle & Intent -->
+    <section class="px-md py-md flex flex-col items-center gap-md">
+      <div class="w-full flex items-center justify-between gap-sm border-b border-light-outline-variant pb-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">01 // Intent</span>
+        <span id="pop-host-chip" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface tabular-nums">video.archive</span>
+      </div>
+
+      <p data-design-text-token="title-md" class="w-full font-title text-title-md text-light-on-surface truncate">
+        Draft the Q3 planning doc
+      </p>
+
+      <!-- 164px Orbital Reticle -->
+      <div class="relative w-[164px] h-[164px] flex items-center justify-center">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 164 164" fill="none" aria-hidden="true">
+          <circle cx="82" cy="82" r="72" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="3 4"/>
+          <circle id="pop-ring-arc" cx="82" cy="82" r="62" stroke="#FF2A00" stroke-width="4" stroke-dasharray="389.5" stroke-dashoffset="195"/>
+          <circle cx="82" cy="82" r="48" stroke="currentColor" stroke-opacity="0.25" stroke-width="1"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span id="pop-ring-kicker" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Waiting</span>
+          <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">24:00</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">47% elapsed</span>
+        </div>
+      </div>
+
+      <!-- Keycap Actions -->
+      <div class="w-full grid grid-cols-2 gap-sm">
+        <button id="pop-primary-btn" type="button" class="fui-keycap min-h-[44px] px-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <i id="pop-primary-icon" class="ph ph-arrow-u-up-left text-[16px]" aria-hidden="true"></i>
+          <span id="pop-primary-label" data-design-text-token="label-lg">Return</span>
+        </button>
+        <button type="button" class="fui-keycap min-h-[44px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+          <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">End</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer Links -->
+    <footer class="px-md py-sm border-t border-light-outline-variant bg-light-surface-container-low flex items-center justify-between">
+      <a href="../agent-console-fui-light/AgentConsoleFUILight.html" target="_blank" rel="noopener noreferrer" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">Console</a>
+      <a href="../session-report/SessionReport.html" target="_blank" rel="noopener noreferrer" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">History</a>
+      <a href="../settings/Settings.html" target="_blank" rel="noopener noreferrer" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">Settings</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const stateBtns = document.querySelectorAll('.pop-state-btn');
+      const statusBadge = document.getElementById('pop-status-badge');
+      const statusDot = document.getElementById('pop-status-dot');
+      const statusText = document.getElementById('pop-status-text');
+      const explainIcon = document.getElementById('pop-explain-icon');
+      const explainTitle = document.getElementById('pop-explain-title');
+      const explainCopy = document.getElementById('pop-explain-copy');
+      const hostChip = document.getElementById('pop-host-chip');
+      const ringArc = document.getElementById('pop-ring-arc');
+      const ringKicker = document.getElementById('pop-ring-kicker');
+      const primaryIcon = document.getElementById('pop-primary-icon');
+      const primaryLabel = document.getElementById('pop-primary-label');
+
+      function applyPopState(state) {
+        stateBtns.forEach((b) => {
+          const active = b.dataset.popState === state;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('border-light-outline', active);
+          b.classList.toggle('bg-light-surface', !active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+          b.classList.toggle('border-light-outline-variant', !active);
+        });
+
+        if (state === 'waiting') {
+          statusBadge.className = 'inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface';
+          statusDot.className = 'signal-pulse inline-block w-2 h-2 bg-signal';
+          statusText.textContent = 'Waiting';
+          explainIcon.className = 'ph ph-lock-simple text-[16px] text-light-on-surface mt-xs shrink-0';
+          explainTitle.textContent = 'Budget waiting · Page locked';
+          explainCopy.textContent = 'Timer stopped while video.archive is locked in front. Resumes when you leave.';
+          hostChip.textContent = 'video.archive';
+          ringArc.setAttribute('stroke', '#FF2A00');
+          ringKicker.textContent = 'Waiting';
+          primaryIcon.className = 'ph ph-arrow-u-up-left text-[16px]';
+          primaryLabel.textContent = 'Return';
+        } else {
+          statusBadge.className = 'inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low border border-light-outline rounded-sm font-label text-label-sm text-light-on-surface';
+          statusDot.className = 'inline-block w-2 h-2 bg-light-primary';
+          statusText.textContent = 'Paused';
+          explainIcon.className = 'ph ph-pause text-[16px] text-light-on-surface mt-xs shrink-0';
+          explainTitle.textContent = 'Session paused · User hold';
+          explainCopy.textContent = 'Timer on hold. Sites you block stay locked while paused.';
+          hostChip.textContent = 'docs.google.com';
+          ringArc.setAttribute('stroke', 'currentColor');
+          ringKicker.textContent = 'On hold';
+          primaryIcon.className = 'ph ph-play text-[16px]';
+          primaryLabel.textContent = 'Resume';
+        }
+      }
+
+      stateBtns.forEach((b) => b.addEventListener('click', () => applyPopState(b.dataset.popState)));
+
+      const themeToggle = document.getElementById('workspace-theme-toggle');
+      const themeIcon = document.getElementById('workspace-theme-icon');
+      function syncThemeBtn() {
+        const dark = localStorage.getItem('intentlock_workspace_dark') === 'true';
+        themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        themeToggle.querySelector('span').textContent = dark ? 'Dark' : 'Light';
+        themeIcon.className = dark ? 'ph ph-sun text-[14px]' : 'ph ph-moon text-[14px]';
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', () => {
+        const next = localStorage.getItem('intentlock_workspace_dark') !== 'true';
+        window.dispatchEvent(new CustomEvent('intentlock:theme-toggle', { detail: { dark: next } }));
+        syncThemeBtn();
+      });
+
+      applyPopState('waiting');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — New Behaviour Workspace States (Gap 8)</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    html.workspace-dark .dither-25 {
+      background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-xl">
+      <!-- Top Controls: State Switcher + Workspace Theme -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+              Session &amp; Engine States
+            </h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">
+              Gap 8 · Budget waiting, AI fallback &amp; Paused
+            </span>
+          </div>
+          <button
+            id="workspace-theme-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 h-[36px] inline-flex items-center justify-center gap-xs px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap"
+          >
+            <i id="workspace-theme-icon" class="ph ph-moon text-[14px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Theme: Light</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-xs" role="group" aria-label="Preview Gap 8 workspace states">
+          <button type="button" data-nb-state="waiting" aria-pressed="true" class="nb-state-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">Budget waiting (locked)</button>
+          <button type="button" data-nb-state="ai-fallback" aria-pressed="false" class="nb-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">AI chosen vs in use</button>
+          <button type="button" data-nb-state="paused" aria-pressed="false" class="nb-state-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">Paused session</button>
+        </div>
+      </section>
+
+      <!-- VIEW A: Budget Waiting While a Page Is Locked (Item 2) -->
+      <div id="view-waiting" class="flex flex-col gap-lg">
+        <!-- Session Page Card -->
+        <section aria-label="Session page budget waiting" class="bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+          <header class="px-lg py-md bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface uppercase">
+                <span class="signal-pulse inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+                Waiting · Page locked
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Session page</span>
+            </div>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+              Draft the Q3 planning doc
+            </h2>
+          </header>
+
+          <div class="p-lg flex flex-col items-center gap-md">
+            <div class="relative w-[156px] h-[156px] flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156" fill="none" aria-hidden="true">
+                <circle cx="78" cy="78" r="68" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="4 4"/>
+                <circle cx="78" cy="78" r="58" stroke="#FF2A00" stroke-width="4" stroke-dasharray="364.4" stroke-dashoffset="180"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Waiting</span>
+                <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">31:00</span>
+              </div>
+            </div>
+
+            <div class="w-full p-md bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm">
+              <i class="ph ph-lock-simple text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                Time budget is waiting because <span class="font-title">video.archive</span> is locked in front. It resumes automatically when you leave that tab.
+              </p>
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-sm">
+              <button type="button" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+                <i class="ph ph-pause text-[16px]" aria-hidden="true"></i>
+                <span>Pause timer</span>
+              </button>
+              <button type="button" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+                <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+                <span>End session</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Console Telemetry Card -->
+        <section aria-label="Console budget waiting telemetry" class="bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Console // Orbital Core</span>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface uppercase">
+              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+              INTERCEPT · BUDGET WAITING
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Clock</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">31:00 · Lock hold</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Front tab</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">video.archive</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">User pause</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">No (Auto-wait)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lock Overlay Card (Dark-only Threshold) -->
+        <section aria-label="Lock overlay budget waiting" class="bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-dark-outline-variant pb-sm">
+            <div class="flex items-center gap-xs">
+              <img src="../../images/intentlock-icon-dark.svg" alt="" width="20" height="20" class="w-5 h-5 shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface uppercase">Lock overlay</span>
+            </div>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container-low border border-signal rounded-sm font-label text-label-sm text-dark-on-surface">
+              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+              Budget waiting · 31:00 left
+            </span>
+          </div>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">
+            This page is off-task for “Draft the Q3 planning doc”
+          </h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">
+            Your time budget is waiting while this lock is on screen. Return to your session tab to resume the clock.
+          </p>
+        </section>
+      </div>
+
+      <!-- VIEW B: AI Engine Chosen vs In Use (Item 3) -->
+      <div id="view-ai-fallback" hidden class="flex flex-col gap-lg">
+        <!-- Settings Panel: Collapsed -->
+        <section aria-label="Settings AI panel collapsed" class="bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-md">
+            <div class="flex items-center gap-sm min-w-0">
+              <i class="ph ph-cloud text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+              <div class="flex flex-col gap-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-xs">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Cloud AI</h2>
+                  <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface">
+                    <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+                    In use: Built-in rules
+                  </span>
+                </div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                  Chosen: Cloud AI (OpenAI) · Falling back to Built-in rules (no key saved)
+                </p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="shrink-0 px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant">Collapsed</span>
+          </div>
+        </section>
+
+        <!-- Settings Panel: Open -->
+        <section aria-label="Settings AI panel open" class="bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-md">
+            <div class="flex items-center gap-sm">
+              <i class="ph ph-cloud text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Cloud AI</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">OpenAI · gpt-4o-mini · Open panel</span>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface">
+              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+              Fallback active
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <div class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Chosen engine</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Cloud AI (OpenAI)</span>
+            </div>
+            <div class="p-sm bg-light-surface border border-signal rounded-sm flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Really in use</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Built-in rules</span>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            No API key is saved in session memory (or your AI limit was reached). Built-in domain and keyword rules are handling checks until Cloud AI is ready.
+          </p>
+        </section>
+
+        <!-- Console Engine Telemetry -->
+        <section aria-label="Console AI fallback telemetry" class="bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Console // Engine Status</span>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-signal rounded-sm font-label text-label-sm text-light-on-surface">
+              <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+              FALLBACK: RULES
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Chosen</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Cloud AI</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">In use</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Built-in rules</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Reason</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">No key / Limit</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW C: Paused Session (Item 4) -->
+      <div id="view-paused" hidden class="flex flex-col gap-lg">
+        <!-- Session Page Card -->
+        <section aria-label="Session page paused" class="bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+          <header class="px-lg py-md bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface border border-light-outline rounded-sm font-label text-label-sm text-light-on-surface uppercase">
+                <span class="inline-block w-2 h-2 bg-light-primary" aria-hidden="true"></span>
+                Paused · User hold
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Session page</span>
+            </div>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+              Draft the Q3 planning doc
+            </h2>
+          </header>
+
+          <div class="p-lg flex flex-col items-center gap-md">
+            <div class="relative w-[156px] h-[156px] flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156" fill="none" aria-hidden="true">
+                <circle cx="78" cy="78" r="68" stroke="currentColor" stroke-opacity="0.2" stroke-width="2"/>
+                <circle cx="78" cy="78" r="58" stroke="currentColor" stroke-width="4" stroke-dasharray="364.4" stroke-dashoffset="180"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Paused</span>
+                <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">24:00</span>
+              </div>
+            </div>
+
+            <div class="w-full p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex items-start gap-sm">
+              <i class="ph ph-shield-check text-[18px] text-light-on-surface mt-xs shrink-0" aria-hidden="true"></i>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                Timer on hold. Sites you block stay locked while paused.
+              </p>
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-sm">
+              <button type="button" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+                <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+                <span>Resume timer</span>
+              </button>
+              <button type="button" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+                <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+                <span>End session</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Console Telemetry Card -->
+        <section aria-label="Console paused telemetry" class="bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Console // Session Hold</span>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low border border-light-outline rounded-sm font-label text-label-sm text-light-on-surface uppercase">
+              PAUSED · BLOCKLIST ACTIVE
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Timer</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">24:00 (On hold)</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">AI checks</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Suspended</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Blocked sites</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Stay locked</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const stateBtns = document.querySelectorAll('.nb-state-btn');
+      const viewWaiting = document.getElementById('view-waiting');
+      const viewAi = document.getElementById('view-ai-fallback');
+      const viewPaused = document.getElementById('view-paused');
+
+      function applyState(state) {
+        stateBtns.forEach((b) => {
+          const active = b.dataset.nbState === state;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('border-light-outline', active);
+          b.classList.toggle('bg-light-surface', !active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+          b.classList.toggle('border-light-outline-variant', !active);
+        });
+        viewWaiting.hidden = state !== 'waiting';
+        viewAi.hidden = state !== 'ai-fallback';
+        viewPaused.hidden = state !== 'paused';
+      }
+
+      stateBtns.forEach((b) => b.addEventListener('click', () => applyState(b.dataset.nbState)));
+
+      const themeToggle = document.getElementById('workspace-theme-toggle');
+      const themeIcon = document.getElementById('workspace-theme-icon');
+      function syncThemeBtn() {
+        const dark = localStorage.getItem('intentlock_workspace_dark') === 'true';
+        themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        themeToggle.querySelector('span').textContent = dark ? 'Theme: Dark' : 'Theme: Light';
+        themeIcon.className = dark ? 'ph ph-sun text-[14px]' : 'ph ph-moon text-[14px]';
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', () => {
+        const next = localStorage.getItem('intentlock_workspace_dark') !== 'true';
+        window.dispatchEvent(new CustomEvent('intentlock:theme-toggle', { detail: { dark: next } }));
+        syncThemeBtn();
+      });
+
+      applyState('waiting');
+    })();
+  </script>
+</body>
+</html>

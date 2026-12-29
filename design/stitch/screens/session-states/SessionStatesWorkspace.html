@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Session States</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-bg {
+      background-image: radial-gradient(circle, rgba(0, 0, 0, 0.14) 0.75px, transparent 0.75px);
+      background-size: 8px 8px;
+    }
+    .cell-unsure {
+      background-image: radial-gradient(circle, currentColor 0.8px, transparent 0.8px);
+      background-size: 3px 3px;
+    }
+    html.workspace-dark body { background-color: #000000; color: #FFFFFF; }
+    html.workspace-dark .dither-bg {
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0.75px, transparent 0.75px);
+    }
+    html.workspace-dark .bg-light-surface { background-color: #000000 !important; }
+    html.workspace-dark .bg-light-surface-container-low { background-color: #121212 !important; }
+    html.workspace-dark .bg-light-surface-container { background-color: #1E1E1E !important; }
+    html.workspace-dark .text-light-on-surface { color: #FFFFFF !important; }
+    html.workspace-dark .text-light-on-surface-variant { color: #A3A3A3 !important; }
+    html.workspace-dark .border-light-outline { border-color: #FFFFFF !important; }
+    html.workspace-dark .border-light-outline-variant { border-color: #333333 !important; }
+    html.workspace-dark .bg-light-primary { background-color: #FFFFFF !important; }
+    html.workspace-dark .text-light-on-primary { color: #000000 !important; }
+    html.workspace-dark .brand-mark-light { display: none; }
+    html.workspace-dark .brand-mark-dark { display: block; }
+    .brand-mark-dark { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+  <!-- Shared App Shell Header -->
+  <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-md py-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-sm">
+      <div class="flex items-center gap-xs">
+        <img src="../../images/intentlock-icon-light.svg" alt="IntentLock" class="brand-mark-light w-6 h-6">
+        <img src="../../images/intentlock-icon-dark.svg" alt="IntentLock" class="brand-mark-dark w-6 h-6">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+      </div>
+      <nav aria-label="Main navigation" class="flex items-center gap-md">
+        <a href="../active-session/ActiveSession.html" class="font-label text-label-lg text-light-on-surface border-b-2 border-light-outline pb-xs">Session</a>
+        <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">Console</a>
+        <a href="../this-week/ThisWeek.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">History</a>
+        <a href="../settings/Settings.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">Settings</a>
+      </nav>
+      <div class="flex items-center gap-xs">
+        <button type="button" id="theme-toggle-btn" class="h-[28px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-outline">Dark</button>
+        <a href="../../html/Popup.html" class="h-[28px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm inline-flex items-center gap-xs hover:border-light-outline">
+          <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Popup</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Preview State Switcher -->
+  <div class="border-b border-light-outline-variant bg-light-surface-container-low px-md py-sm">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center gap-xs">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase mr-xs">Preview state</span>
+      <button type="button" data-ws-state="no-budget" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm">No budget</button>
+      <button type="button" data-ws-state="over-paused" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Over · Paused</button>
+      <button type="button" data-ws-state="long-hour" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Long (1:12:40)</button>
+      <button type="button" data-ws-state="tracking-off" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Tracking off</button>
+      <button type="button" data-ws-state="action-failed" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Action failed</button>
+      <button type="button" data-ws-state="load-delete" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Load / Delete</button>
+      <button type="button" data-ws-state="test-lock" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Test lock</button>
+      <button type="button" data-ws-state="console" class="ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Console states</button>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 dither-bg p-md sm:p-lg flex items-center justify-center">
+    <!-- SESSION PAGE CARD (Used for Session states 1-7) -->
+    <section id="session-card" class="w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col">
+      <!-- Card Header -->
+      <div class="p-lg bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs text-center">
+        <div class="flex items-center justify-center gap-xs">
+          <span id="sess-dot" class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="sess-status" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface uppercase">Locked in</span>
+        </div>
+        <h1 id="sess-intent" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface text-balance">
+          Draft the Q3 planning doc
+        </h1>
+      </div>
+
+      <!-- Sub-controls for specific session states -->
+      <div id="sess-subbar" class="hidden px-md py-xs bg-light-surface-container border-b border-light-outline-variant flex flex-wrap items-center justify-center gap-xs"></div>
+
+      <!-- Card Body -->
+      <div id="sess-body-normal" class="p-lg flex flex-col items-center gap-md">
+        <!-- Timer Dial -->
+        <div class="relative w-[164px] h-[164px] flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 164 164" fill="none" aria-hidden="true">
+            <circle cx="82" cy="82" r="72" stroke="currentColor" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="4 4"/>
+            <circle id="sess-ring" cx="82" cy="82" r="62" stroke="#FF2A00" stroke-width="3.5" stroke-dasharray="389.5" stroke-dashoffset="240"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-xs">
+            <span id="sess-dial-kicker" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">ELAPSED</span>
+            <span id="sess-dial-time" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">03:10</span>
+            <span id="sess-dial-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">NO BUDGET</span>
+          </div>
+        </div>
+
+        <!-- Focus Density (30 cells + Aligned / Unsure / Drift + 30-cell meaning) -->
+        <div class="w-full flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span id="density-left" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Open session</span>
+            <span id="density-right" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">No budget</span>
+          </div>
+          <div id="density-grid" class="grid grid-cols-15 gap-1" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+            <!-- 30 cells populated by JS -->
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block"></span>Drift
+              </span>
+            </div>
+            <span id="density-scale" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">30 cells · 1 cell = 1m</span>
+          </div>
+        </div>
+
+        <!-- Inline Alert / Result Strip -->
+        <div id="sess-alert" class="hidden w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <p id="sess-alert-text" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface"></p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="w-full flex flex-col gap-xs pt-xs border-t border-light-outline-variant">
+          <button id="sess-test-lock-btn" type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:opacity-85">
+            <i class="ph ph-lock-simple text-[16px]" aria-hidden="true"></i>
+            <span>Test lock</span>
+          </button>
+          <div class="grid grid-cols-2 gap-xs">
+            <button id="sess-pause-btn" type="button" class="min-h-[44px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+              <i id="sess-pause-icon" class="ph ph-pause text-[16px]" aria-hidden="true"></i>
+              <span id="sess-pause-label">Pause timer</span>
+            </button>
+            <button id="sess-end-btn" type="button" class="min-h-[44px] px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+              <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+              <span>End session</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Load Error / Deleting Body -->
+      <div id="sess-body-system" class="hidden p-lg flex flex-col items-center text-center gap-md">
+        <div id="sys-icon-wrap" class="w-12 h-12 border border-light-outline rounded-sm flex items-center justify-center bg-light-surface-container-low">
+          <i id="sys-icon" class="ph ph-warning-circle text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 id="sys-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Session data could not load.</h2>
+          <p id="sys-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Local storage did not respond in time. Reload to restore your session state.
+          </p>
+        </div>
+        <div id="sys-actions" class="w-full flex flex-col gap-xs">
+          <button type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg">Retry</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSOLE 3-COLUMN FUI VIEW (Shown when state = 'console') -->
+    <section id="console-view" class="hidden w-full max-w-5xl bg-light-surface border border-light-outline rounded-sm flex flex-col">
+      <!-- Console Sub-state Bar -->
+      <div class="px-md py-xs bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-xs">
+        <div class="flex flex-wrap items-center gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase mr-xs">Console mode:</span>
+          <button type="button" data-con-mode="paused" class="con-btn min-h-[24px] px-xs rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm">Paused</button>
+          <button type="button" data-con-mode="tracking-off" class="con-btn min-h-[24px] px-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Tracking off</button>
+          <button type="button" data-con-mode="cloud-ai" class="con-btn min-h-[24px] px-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Cloud AI in use</button>
+          <button type="button" data-con-mode="ai-offline" class="con-btn min-h-[24px] px-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">AI offline</button>
+          <button type="button" data-con-mode="no-budget-long" class="con-btn min-h-[24px] px-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">No budget (1:12:40)</button>
+        </div>
+      </div>
+
+      <!-- 3-Column Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-light-outline-variant">
+        <!-- Left Rail: Directive & Domain Matrix -->
+        <div class="lg:col-span-3 p-md flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">01 // DIRECTIVE</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">ID: 0x4F2A</span>
+          </div>
+          <div class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Active intent</span>
+            <p id="con-intent" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Draft the Q3 planning doc</p>
+            <div class="flex items-center justify-between pt-xs border-t border-light-outline-variant">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">STRICT</span>
+              <span id="con-ai-badge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">LOCAL</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs pt-xs border-t border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">02 // DOMAIN MATRIX</span>
+            <div class="flex items-center justify-between py-xs border-b border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface">docs.google.com</span>
+              <span class="px-xs py-xs border border-light-outline-variant font-label text-label-sm">ALIGNED</span>
+            </div>
+            <div class="flex items-center justify-between py-xs border-b border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface">news.ycombinator.com</span>
+              <span class="px-xs py-xs border border-light-outline-variant font-label text-label-sm">UNSURE</span>
+            </div>
+            <div class="flex items-center justify-between py-xs">
+              <span class="font-label text-label-sm text-light-on-surface">youtube.com</span>
+              <span class="px-xs py-xs border border-signal font-label text-label-sm">DRIFT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Telemetry Dial -->
+        <div class="lg:col-span-6 p-md flex flex-col items-center justify-between gap-md">
+          <div class="w-full flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">CORE TELEMETRY</span>
+            <span id="con-state-pill" class="px-sm py-xs border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm uppercase">HOLD</span>
+          </div>
+
+          <div class="relative w-[192px] h-[192px] flex items-center justify-center my-sm">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 192 192" fill="none" aria-hidden="true">
+              <circle cx="96" cy="96" r="86" stroke="currentColor" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="4 4"/>
+              <circle id="con-ring" cx="96" cy="96" r="74" stroke="#FF2A00" stroke-width="4" stroke-dasharray="465" stroke-dashoffset="190"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-sm">
+              <span id="con-dial-kicker" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">PAUSED // HOLD</span>
+              <span id="con-dial-time" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">18:42</span>
+              <span id="con-dial-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">30:00 BUDGET · 38%</span>
+            </div>
+          </div>
+
+          <!-- Agent Telemetry Strip -->
+          <div class="w-full p-sm bg-light-surface-container-low border border-light-outline rounded-sm flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+                <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+                <span>AGENT // INTENTLOCK</span>
+              </span>
+              <span id="con-agent-meta" class="font-label text-label-sm text-light-on-surface-variant">LOCAL · 14ms</span>
+            </div>
+            <p id="con-agent-msg" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Session on hold. Budget, time-based checks and check-ins wait until you resume.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Rail: Trace & Focus Density -->
+        <div class="lg:col-span-3 p-md flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">03 // TRACE LOG</span>
+              <span id="con-trace-status" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">ON HOLD</span>
+            </div>
+            <div class="flex flex-col gap-xs font-label text-label-sm">
+              <div class="pb-xs border-b border-light-outline-variant">
+                <span class="text-light-on-surface-variant">18:53 · EVAL 0.96</span>
+                <p class="text-light-on-surface">docs.google.com aligned.</p>
+              </div>
+              <div class="pb-xs border-b border-light-outline-variant">
+                <span class="text-light-on-surface-variant">18:51 · EVAL 0.48</span>
+                <p class="text-light-on-surface">news.ycombinator.com marked unsure.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04 // Focus Density -->
+          <div class="flex flex-col gap-xs pt-sm border-t border-light-outline-variant">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">04 // FOCUS DENSITY</span>
+              <span id="con-density-label" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">30 CELLS</span>
+            </div>
+            <div id="con-density-grid" class="grid gap-1" style="grid-template-columns: repeat(15, minmax(0, 1fr));"></div>
+            <div class="flex flex-wrap items-center gap-sm pt-xs font-label text-label-sm text-light-on-surface-variant">
+              <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 bg-light-primary inline-block"></span>Aligned</span>
+              <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 border border-light-outline-variant cell-unsure inline-block"></span>Unsure</span>
+              <span class="inline-flex items-center gap-xs"><span class="w-2 h-2 bg-signal inline-block"></span>Drift</span>
+            </div>
+            <span id="con-density-note" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Each cell = 1/30 of session</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Console Footer (Zero Cloud Telemetry vs Cloud AI Active) -->
+      <footer class="px-md py-xs bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+            <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+            <span id="con-footer-privacy">ZERO CLOUD TELEMETRY · ON-DEVICE ONLY</span>
+          </span>
+        </div>
+        <a href="../diagnostics/Diagnostics.html" class="font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 hover:text-light-on-surface">Diagnostics</a>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn.addEventListener('click', function () {
+        var dark = document.documentElement.classList.toggle('workspace-dark');
+        themeBtn.textContent = dark ? 'Light' : 'Dark';
+      });
+
+      function renderDensity(containerId, pattern) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (var i = 0; i < 30; i++) {
+          var cell = document.createElement('span');
+          var t = pattern[i] || 'empty';
+          if (t === 'aligned') cell.className = 'h-2.5 bg-light-primary rounded-[1px]';
+          else if (t === 'unsure') cell.className = 'h-2.5 border border-light-outline-variant cell-unsure rounded-[1px]';
+          else if (t === 'drift') cell.className = 'h-2.5 bg-signal rounded-[1px]';
+          else cell.className = 'h-2.5 bg-light-surface-container border border-light-outline-variant rounded-[1px]';
+          el.appendChild(cell);
+        }
+      }
+
+      var samplePattern = [
+        'aligned','aligned','unsure','aligned','drift','aligned','aligned','unsure','aligned','aligned',
+        'aligned','aligned','aligned','unsure','aligned','aligned','drift','aligned','aligned','aligned',
+        'empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'
+      ];
+      var longPattern = [
+        'aligned','aligned','unsure','aligned','aligned','drift','aligned','aligned','unsure','aligned',
+        'aligned','aligned','aligned','unsure','aligned','aligned','drift','aligned','aligned','aligned',
+        'aligned','unsure','aligned','aligned','aligned','empty','empty','empty','empty','empty'
+      ];
+
+      renderDensity('density-grid', samplePattern);
+      renderDensity('con-density-grid', samplePattern);
+
+      var sessionCard = document.getElementById('session-card');
+      var consoleView = document.getElementById('console-view');
+      var bodyNormal = document.getElementById('sess-body-normal');
+      var bodySystem = document.getElementById('sess-body-system');
+      var subbar = document.getElementById('sess-subbar');
+      var alertBox = document.getElementById('sess-alert');
+      var alertText = document.getElementById('sess-alert-text');
+
+      var currentNoBudgetPaused = false;
+      var currentFailAction = 'Start';
+      var currentSysMode = 'load-error';
+      var currentTestResult = 'tracking-off';
+
+      function showSessionState(key) {
+        var isConsole = key === 'console';
+        sessionCard.classList.toggle('hidden', isConsole);
+        consoleView.classList.toggle('hidden', !isConsole);
+
+        if (!isConsole) {
+          bodyNormal.classList.toggle('hidden', key === 'load-delete');
+          bodySystem.classList.toggle('hidden', key !== 'load-delete');
+          subbar.classList.add('hidden');
+          alertBox.classList.add('hidden');
+
+          var dot = document.getElementById('sess-dot');
+          var status = document.getElementById('sess-status');
+          var intent = document.getElementById('sess-intent');
+          var dialK = document.getElementById('sess-dial-kicker');
+          var dialT = document.getElementById('sess-dial-time');
+          var dialS = document.getElementById('sess-dial-sub');
+          var dLeft = document.getElementById('density-left');
+          var dRight = document.getElementById('density-right');
+          var dScale = document.getElementById('density-scale');
+          var pauseLabel = document.getElementById('sess-pause-label');
+          var pauseIcon = document.getElementById('sess-pause-icon');
+
+          if (key === 'no-budget') {
+            dot.className = currentNoBudgetPaused ? 'w-2 h-2 rounded-full bg-light-on-surface-variant' : 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = currentNoBudgetPaused ? 'Paused · No budget' : 'Locked in';
+            intent.textContent = 'Draft the Q3 planning doc';
+            dialK.textContent = currentNoBudgetPaused ? 'PAUSED · ELAPSED' : 'ELAPSED';
+            dialT.textContent = '03:10';
+            dialS.textContent = 'NO BUDGET';
+            dLeft.textContent = 'Open session';
+            dRight.textContent = 'No budget';
+            dScale.textContent = '30 cells · 1 cell = 1m';
+            pauseLabel.textContent = currentNoBudgetPaused ? 'Resume timer' : 'Pause timer';
+            pauseIcon.className = currentNoBudgetPaused ? 'ph ph-play text-[16px]' : 'ph ph-pause text-[16px]';
+            renderDensity('density-grid', samplePattern);
+            subbar.classList.remove('hidden');
+            subbar.innerHTML = '<button type="button" id="nb-active-btn" class="px-xs py-xs rounded-sm border font-label text-label-sm ' + (!currentNoBudgetPaused ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">Active</button>' +
+              '<button type="button" id="nb-paused-btn" class="px-xs py-xs rounded-sm border font-label text-label-sm ' + (currentNoBudgetPaused ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">Paused</button>';
+            document.getElementById('nb-active-btn').onclick = function () { currentNoBudgetPaused = false; showSessionState('no-budget'); };
+            document.getElementById('nb-paused-btn').onclick = function () { currentNoBudgetPaused = true; showSessionState('no-budget'); };
+          } else if (key === 'over-paused') {
+            dot.className = 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = 'Paused · Over budget';
+            intent.textContent = 'Draft the Q3 planning doc';
+            dialK.textContent = 'PAUSED · OVER BY';
+            dialT.textContent = '07:01';
+            dialS.textContent = '123% ELAPSED';
+            dLeft.textContent = '30:00 budget';
+            dRight.textContent = 'Over by 07:01';
+            dScale.textContent = '30 cells · 1 cell = 1.2m';
+            pauseLabel.textContent = 'Resume timer';
+            pauseIcon.className = 'ph ph-play text-[16px]';
+            alertBox.classList.remove('hidden');
+            alertText.textContent = 'Timer on hold while over budget. Sites you block stay locked.';
+          } else if (key === 'long-hour') {
+            dot.className = 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = 'Locked in';
+            intent.textContent = 'Draft the Q3 planning doc and align launch milestones with design';
+            dialK.textContent = 'ELAPSED';
+            dialT.textContent = '1:12:40';
+            dialS.textContent = '90 MIN BUDGET';
+            dLeft.textContent = '25 / 30 slices';
+            dRight.textContent = '17:20 left';
+            dScale.textContent = '30 cells · 1 cell = 3m (scaled)';
+            pauseLabel.textContent = 'Pause timer';
+            pauseIcon.className = 'ph ph-pause text-[16px]';
+            renderDensity('density-grid', longPattern);
+          } else if (key === 'tracking-off') {
+            dot.className = 'w-2 h-2 rounded-full bg-light-on-surface-variant';
+            status.textContent = 'Tracking turned off';
+            intent.textContent = 'Focus monitoring is paused in Settings';
+            dialK.textContent = 'TRACKING';
+            dialT.textContent = 'OFF';
+            dialS.textContent = 'NO TABS MONITORED';
+            alertBox.classList.remove('hidden');
+            alertText.textContent = 'Tracking is turned off. Turn it on in Settings before starting or testing locks.';
+          } else if (key === 'action-failed') {
+            dot.className = 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = 'Action failed';
+            intent.textContent = 'Draft the Q3 planning doc';
+            dialK.textContent = 'ELAPSED';
+            dialT.textContent = '18:42';
+            dialS.textContent = '30 MIN BUDGET';
+            var failMsgs = {
+              Start: 'Could not start session. Check your intent and try again.',
+              Pause: 'Could not pause timer. Try again in a moment.',
+              Extend: 'Could not extend budget by 15 min. Storage error.',
+              End: 'Could not end session cleanly. Retry ending session.'
+            };
+            alertBox.classList.remove('hidden');
+            alertText.textContent = failMsgs[currentFailAction];
+            subbar.classList.remove('hidden');
+            subbar.innerHTML = ['Start','Pause','Extend','End'].map(function (act) {
+              var on = act === currentFailAction;
+              return '<button type="button" data-fail="' + act + '" class="fail-btn px-xs py-xs rounded-sm border font-label text-label-sm ' + (on ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">' + act + ' failed</button>';
+            }).join('');
+            subbar.querySelectorAll('.fail-btn').forEach(function (b) {
+              b.onclick = function () { currentFailAction = b.getAttribute('data-fail'); showSessionState('action-failed'); };
+            });
+          } else if (key === 'load-delete') {
+            dot.className = 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = currentSysMode === 'load-error' ? 'Load error' : 'Deleting data';
+            intent.textContent = currentSysMode === 'load-error' ? 'Session unavailable' : 'Clearing local records';
+            subbar.classList.remove('hidden');
+            subbar.innerHTML = '<button type="button" id="sys-load-btn" class="px-xs py-xs rounded-sm border font-label text-label-sm ' + (currentSysMode === 'load-error' ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">Load error</button>' +
+              '<button type="button" id="sys-del-btn" class="px-xs py-xs rounded-sm border font-label text-label-sm ' + (currentSysMode === 'deleting' ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">Data deleting</button>';
+            document.getElementById('sys-load-btn').onclick = function () { currentSysMode = 'load-error'; showSessionState('load-delete'); };
+            document.getElementById('sys-del-btn').onclick = function () { currentSysMode = 'deleting'; showSessionState('load-delete'); };
+
+            if (currentSysMode === 'load-error') {
+              document.getElementById('sys-icon').className = 'ph ph-warning-circle text-[22px] text-light-on-surface';
+              document.getElementById('sys-title').textContent = 'Session data could not load.';
+              document.getElementById('sys-desc').textContent = 'Local storage did not respond in time. Retry to restore your session.';
+              document.getElementById('sys-actions').innerHTML = '<button type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg">Retry</button>';
+            } else {
+              document.getElementById('sys-icon').className = 'ph ph-trash text-[22px] text-light-on-surface';
+              document.getElementById('sys-title').textContent = 'Deleting session data...';
+              document.getElementById('sys-desc').textContent = 'Removing saved sessions and trace logs from this browser. Controls are locked until complete.';
+              document.getElementById('sys-actions').innerHTML = '<div class="w-full h-2 bg-light-surface-container border border-light-outline-variant rounded-sm overflow-hidden"><div class="h-full w-2/3 bg-light-primary"></div></div>';
+            }
+          } else if (key === 'test-lock') {
+            dot.className = 'w-2 h-2 rounded-full bg-signal';
+            status.textContent = 'Test lock';
+            intent.textContent = 'Draft the Q3 planning doc';
+            dialK.textContent = 'ELAPSED';
+            dialT.textContent = '12:04';
+            dialS.textContent = '30 MIN BUDGET';
+            var testMsgs = {
+              'tracking-off': 'Test lock skipped: Tracking is turned off in Settings.',
+              'no-tab': 'Test lock skipped: No website is open in the active tab.',
+              'failed': 'Test lock failed: Could not inject overlay on this browser page.',
+              'shown': 'Lock shown: Intervention overlay opened on the active tab.'
+            };
+            alertBox.classList.remove('hidden');
+            alertText.textContent = testMsgs[currentTestResult];
+            subbar.classList.remove('hidden');
+            subbar.innerHTML = [
+              ['tracking-off','Tracking off'],
+              ['no-tab','No website open'],
+              ['failed','Failed'],
+              ['shown','Lock shown']
+            ].map(function (pair) {
+              var on = pair[0] === currentTestResult;
+              return '<button type="button" data-tl="' + pair[0] + '" class="tl-btn px-xs py-xs rounded-sm border font-label text-label-sm ' + (on ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface') + '">' + pair[1] + '</button>';
+            }).join('');
+            subbar.querySelectorAll('.tl-btn').forEach(function (b) {
+              b.onclick = function () { currentTestResult = b.getAttribute('data-tl'); showSessionState('test-lock'); };
+            });
+          }
+        }
+
+        document.querySelectorAll('.ws-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-ws-state') === key;
+          btn.className = active
+            ? 'ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm'
+            : 'ws-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm';
+        });
+      }
+
+      var consoleModes = {
+        paused: {
+          pill: 'HOLD', kicker: 'PAUSED // HOLD', time: '18:42', sub: '30:00 BUDGET · 38%',
+          intent: 'Draft the Q3 planning doc', aiBadge: 'LOCAL', agentMeta: 'LOCAL · 14ms',
+          agentMsg: 'Session on hold. Budget, time-based checks and check-ins wait until you resume.',
+          trace: 'ON HOLD', privacy: 'ZERO CLOUD TELEMETRY · ON-DEVICE ONLY',
+          densityNote: 'Each cell = 1/30 of session (1m)'
+        },
+        'tracking-off': {
+          pill: 'OFF', kicker: 'TRACKING OFF', time: '--:--', sub: 'MONITORING PAUSED',
+          intent: 'Draft the Q3 planning doc', aiBadge: 'OFF', agentMeta: 'IDLE',
+          agentMsg: 'Tracking is turned off in Settings. Tab switches are not evaluated.',
+          trace: 'OFF', privacy: 'ZERO CLOUD TELEMETRY · ON-DEVICE ONLY',
+          densityNote: 'No cells recorded while off'
+        },
+        'cloud-ai': {
+          pill: 'ACTIVE', kicker: 'ACTIVE // CLOUD', time: '14:20', sub: '30:00 BUDGET · 48%',
+          intent: 'Draft the Q3 planning doc', aiBadge: 'CLOUD AI', agentMeta: 'OPENAI · 210ms',
+          agentMsg: 'Using your configured Cloud AI model for intent checks.',
+          trace: 'LIVE', privacy: 'CLOUD AI ACTIVE · MINIMAL PAGE CONTEXT ONLY',
+          densityNote: 'Each cell = 1/30 of session (1m)'
+        },
+        'ai-offline': {
+          pill: 'FALLBACK', kicker: 'AI OFFLINE', time: '19:05', sub: 'LOCAL RULES ONLY',
+          intent: 'Draft the Q3 planning doc', aiBadge: 'OFFLINE', agentMeta: 'FALLBACK',
+          agentMsg: 'AI model is offline. Enforcing your site allow and block lists locally.',
+          trace: 'FALLBACK', privacy: 'ZERO CLOUD TELEMETRY · ON-DEVICE ONLY',
+          densityNote: 'Each cell = 1/30 of session (1m)'
+        },
+        'no-budget-long': {
+          pill: 'ACTIVE', kicker: 'ELAPSED', time: '1:12:40', sub: 'NO BUDGET',
+          intent: 'Draft the Q3 planning doc and align launch milestones with design', aiBadge: 'LOCAL', agentMeta: 'LOCAL · 12ms',
+          agentMsg: 'Open session with no budget limit. Clock counts up continuously.',
+          trace: 'LIVE', privacy: 'ZERO CLOUD TELEMETRY · ON-DEVICE ONLY',
+          densityNote: '30 cells · 1 cell = 2.4m (scaled)'
+        }
+      };
+
+      function setConsoleMode(m) {
+        var c = consoleModes[m];
+        document.getElementById('con-state-pill').textContent = c.pill;
+        document.getElementById('con-dial-kicker').textContent = c.kicker;
+        document.getElementById('con-dial-time').textContent = c.time;
+        document.getElementById('con-dial-sub').textContent = c.sub;
+        document.getElementById('con-intent').textContent = c.intent;
+        document.getElementById('con-ai-badge').textContent = c.aiBadge;
+        document.getElementById('con-agent-meta').textContent = c.agentMeta;
+        document.getElementById('con-agent-msg').textContent = c.agentMsg;
+        document.getElementById('con-trace-status').textContent = c.trace;
+        document.getElementById('con-footer-privacy').textContent = c.privacy;
+        document.getElementById('con-density-note').textContent = c.densityNote;
+
+        document.querySelectorAll('.con-btn').forEach(function (b) {
+          var on = b.getAttribute('data-con-mode') === m;
+          b.className = on
+            ? 'con-btn min-h-[26px] px-xs rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm'
+            : 'con-btn min-h-[26px] px-xs rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm';
+        });
+      }
+
+      document.querySelectorAll('.ws-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showSessionState(btn.getAttribute('data-ws-state'));
+        });
+      });
+
+      document.querySelectorAll('.con-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setConsoleMode(btn.getAttribute('data-con-mode'));
+        });
+      });
+
+      showSessionState('no-budget');
+      setConsoleMode('paused');
+    })();
+  </script>
+</body>
+</html>
