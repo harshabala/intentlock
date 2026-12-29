@@ -20,6 +20,7 @@ The currently running session. Absent when no session is active.
   timeBudget: number | null,   // minutes; null = unlimited
   pausedAt?: number | null,    // set while the timer is paused (no budget, no dwell, no dwell locks)
   pausedMs?: number,           // total completed pause time; excluded from elapsed time and the budget
+  budgetAccepted?: number,     // the timeBudget the user chose to go past ("Continue anyway"); no budget lock while it equals timeBudget
   events: Array<{
     actionType: 'TAB_SWITCH' | 'PAGE_LOAD' | 'PAGE_DWELL'
               | 'SPA_NAVIGATION' | 'OVERRIDE',

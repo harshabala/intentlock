@@ -111,6 +111,8 @@ export function installInterventionPresent(s) {
       if (result.trackingEnabled === false) return null;
       const session = result.activeSession;
       if (!session?.isActive) return null;
+      // "Continue anyway" stands until the budget changes, so neither a pause nor a worker restart brings the lock back.
+      if (reason === BUDGET_REASON && session.budgetAccepted === session.timeBudget) return null;
 
       let targetTab;
       if (Number.isInteger(tabId)) {

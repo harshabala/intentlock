@@ -18,7 +18,7 @@
       heading: TIME_BUDGET_COPY,
       reason: 'Your time budget has run out. End the session when you are done.',
       hint: 'Continuing does not add time to your budget.',
-      tip: 'Continuing does not add time to your budget. It records your reason and lets you use this page. This lock can come back.',
+      tip: 'Continuing does not add time to your budget. It records your reason and stops this lock until you extend the budget or end the session.',
       tipLabel: 'About budget override',
       action: 'Continue anyway',
     },

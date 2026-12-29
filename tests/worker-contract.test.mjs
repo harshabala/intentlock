@@ -127,6 +127,32 @@ test('EXTEND_SESSION over budget counts from now and clears only the budget lock
   assert.ok(alarms.get(BUDGET_ALARM).when > Date.now() + 10 * MIN);
 });
 
+test('"Continue anyway" stops the budget lock everywhere until the budget is extended', async () => {
+  const session = await start({ timeBudget: 30, startTime: Date.now() - 42 * MIN });
+  tabs.set(6, { id: 6, url: 'https://second.example/', active: false });
+  tabs.set(7, { id: 7, url: 'https://drift.example/', active: false });
+  await lock('Time budget exceeded.');
+  await lock('Time budget exceeded.', 6);
+  await lock('Drift.', 7);
+  await settle();
+  const { nonce } = Object.values(h.local.interventionStates).find(state => state.originalTabId === 4);
+  const reply = await h.send({ type: 'INTERVENTION_TRANSITION', transition: 'override', sessionId: session.id, nonce, reflection: 'Two more minutes to finish the memo.' }, content(4, 'https://unrelated.example/'));
+  assert.equal(reply.ok, true, reply.error);
+  await settle();
+  assert.deepEqual(Object.values(h.local.interventionStates).map(state => state.kind), ['drift']);
+
+  await lock('Time budget exceeded.');
+  await mutate({ type: 'PAUSE_SESSION', sessionId: session.id, paused: true });
+  await mutate({ type: 'PAUSE_SESSION', sessionId: session.id, paused: false });
+  await settle();
+  assert.deepEqual(Object.values(h.local.interventionStates).map(state => state.kind), ['drift']);
+
+  await mutate({ type: 'EXTEND_SESSION', sessionId: session.id, minutes: 5 });
+  h.local.activeSession.startTime -= 10 * MIN;
+  await lock('Time budget exceeded.');
+  assert.ok(Object.values(h.local.interventionStates).some(state => state.kind === 'budget'), 'the extended budget locks again');
+});
+
 test('EXTEND_SESSION gives a replaced tab its page back', async () => {
   const session = await start({ timeBudget: 1, startTime: Date.now() - 2 * MIN });
   overlayShows = false;

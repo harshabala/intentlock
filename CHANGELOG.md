@@ -23,6 +23,7 @@
 - A session can be extended by 5 or 10 minutes, its intent refined, and a site allowed for 5 minutes from the console. A finished session can keep a short outcome note.
 - "Default work mode" in Settings applies when an intent is unclear.
 - Balanced warns for 30 seconds before a drift lock. Answering, or leaving the site, cancels it; reloading does not restart it. Sites you block still lock at once, and so does Strict.
+- "Continue anyway" on an over-budget lock lasts until you extend the budget or end the session. The lock used to return after a pause or a restart of the extension's worker.
 - The time budget waits while a lock is on the tab in front of you.
 - Leaving a page, or choosing "Return to session" on a lock, no longer brings the lock back when the page change is slow.
 - "Built-in rules" turns AI off without deleting the provider settings.
