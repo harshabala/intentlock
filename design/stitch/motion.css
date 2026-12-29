@@ -1,0 +1,564 @@
+/* IntentLock 2.0 — Visualize Value & Ordered Dither Motion System */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-snap: cubic-bezier(0.2, 1.4, 0.4, 1);
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile Mechanical Switch Physics (Zero Size Deformation) */
+button,
+[role="button"],
+[data-component-type="button"] {
+  position: relative;
+  transition:
+    transform 110ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 130ms ease-out,
+    color 130ms ease-out,
+    border-color 130ms ease-out,
+    box-shadow 110ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+button:not(.seg-btn):not(.history-filter-btn):not(.preset-btn):not([data-component-variant="icon"]):not(:disabled),
+[data-component-type="button"]:not([data-component-variant="icon"]):not(:disabled) {
+  box-shadow: 0 2px 0 0 #000000;
+}
+
+html.dark button:not(.seg-btn):not(.history-filter-btn):not(.preset-btn):not([data-component-variant="icon"]):not(:disabled),
+html.dark [data-component-type="button"]:not([data-component-variant="icon"]):not(:disabled),
+html.workspace-dark button:not(.seg-btn):not(.history-filter-btn):not(.preset-btn):not([data-component-variant="icon"]):not(:disabled),
+html.workspace-dark [data-component-type="button"]:not([data-component-variant="icon"]):not(:disabled) {
+  box-shadow: 0 2px 0 0 #FFFFFF;
+}
+
+button:not(.seg-btn):not(.history-filter-btn):not(.preset-btn):not([data-component-variant="icon"]):active:not(:disabled),
+[data-component-type="button"]:not([data-component-variant="icon"]):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 transparent !important;
+}
+
+.seg-btn:active:not(:disabled),
+.history-filter-btn:active:not(:disabled),
+.preset-btn:active:not(:disabled),
+[data-component-variant="icon"]:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Continuous Fluid Dither Drift (for active fields, traces & progress) */
+.dither-drift {
+  animation: dither-drift-anim 18s linear infinite;
+}
+
+@keyframes dither-drift-anim {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 24px 24px;
+  }
+}
+
+/* Active Dither Bar Shimmer (for live timers, confidence meters & budgets) */
+.dither-bar-live {
+  position: relative;
+  overflow: hidden;
+  transition: width 480ms var(--ease-spring);
+}
+
+.dither-bar-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0.75px, transparent 0.75px);
+  background-size: 4px 4px;
+  animation: dither-bar-flow 2.4s linear infinite;
+  pointer-events: none;
+}
+
+html.dark .dither-bar-live::after {
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.35) 0.75px, transparent 0.75px);
+}
+
+@keyframes dither-bar-flow {
+  0% {
+    transform: translateX(-8px);
+  }
+  100% {
+    transform: translateX(8px);
+  }
+}
+
+/* Breathing Dither Pulse (for live status dots & threshold backdrops) */
+.dither-pulse {
+  animation: dither-pulse-anim 2.6s var(--ease-fluid) infinite;
+}
+
+@keyframes dither-pulse-anim {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+
+/* Bouncy Spring Card & Surface Entrance */
+.spring-enter {
+  animation: spring-enter-anim 460ms var(--ease-spring) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+@keyframes spring-enter-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Progressive Disclosure & Modal Load / Unload Choreography */
+.disclosure-enter {
+  animation: disclosure-enter-anim 200ms var(--ease-fluid) both;
+}
+
+@keyframes disclosure-enter-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-enter {
+  animation: modal-fade-in 180ms ease-out both;
+}
+
+@keyframes modal-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.surface-exit {
+  animation: surface-exit-anim 150ms ease-in forwards;
+}
+
+@keyframes surface-exit-anim {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+
+/* Snappy Pop for Selected Chips, Toggles & Dynamic Updates */
+.spring-pop {
+  animation: spring-pop-anim 340ms var(--ease-spring);
+}
+
+@keyframes spring-pop-anim {
+  0% {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Visualize Value 1px SVG Flow & Orbit Animations */
+.vv-flow-dash {
+  stroke-dasharray: 4 4;
+  animation: vv-flow-dash-anim 1.6s linear infinite;
+}
+
+@keyframes vv-flow-dash-anim {
+  0% {
+    stroke-dashoffset: 16;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.vv-orbit-spin {
+  transform-origin: center;
+  animation: vv-orbit-spin-anim 16s linear infinite;
+}
+
+@keyframes vv-orbit-spin-anim {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.vv-pulse-node {
+  transform-origin: center;
+  animation: vv-pulse-node-anim 2.4s var(--ease-spring) infinite;
+}
+
+@keyframes vv-pulse-node-anim {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* Interactive Card Hover Lift */
+.card-interactive {
+  transition:
+    transform 280ms var(--ease-spring),
+    border-color 140ms ease-out,
+    background-color 140ms ease-out;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+}
+
+.card-interactive:active {
+  transform: scale(0.985) translateY(0);
+}
+
+/* White Button Click Contrast Guarantee (black fill + white text on press) */
+button.bg-light-surface:active:not(:disabled),
+[data-component-type="button"].bg-light-surface:active:not(:disabled) {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border-color: #000000 !important;
+}
+
+html.dark button.bg-dark-surface:active:not(:disabled),
+html.dark [data-component-type="button"].bg-dark-surface:active:not(:disabled) {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  border-color: #FFFFFF !important;
+}
+
+/* System 2 / Samaritan Signal Pulse */
+.signal-pulse {
+  animation: signal-pulse-anim 2s var(--ease-fluid) infinite;
+}
+
+@keyframes signal-pulse-anim {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(255, 42, 0, 0.45);
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow: 0 0 0 5px rgba(255, 42, 0, 0);
+  }
+}
+
+/* Photosensitive / Epilepsy Safe Mode */
+html[data-reduce-dither="true"] *,
+html[data-reduce-dither="true"] *::before,
+html[data-reduce-dither="true"] *::after {
+  animation: none !important;
+  transition-duration: 0ms !important;
+}
+
+html[data-reduce-dither="true"] .dither-12,
+html[data-reduce-dither="true"] .dither-25,
+html[data-reduce-dither="true"] .dither-50,
+html[data-reduce-dither="true"] .dither-75,
+html[data-reduce-dither="true"] .dither-bar-live::after {
+  background-image: none !important;
+}
+
+html[data-reduce-dither="true"] .dither-gravity-canvas {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Workspace Dark Mode (System 2 Monochrome Inversion) */
+html.workspace-dark,
+html.workspace-dark body,
+html.workspace-dark .bg-light-surface {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+html.workspace-dark .bg-light-surface-container-low {
+  background-color: #121212 !important;
+}
+
+html.workspace-dark .bg-light-surface-container {
+  background-color: #1E1E1E !important;
+}
+
+html.workspace-dark .bg-light-primary {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+}
+
+html.workspace-dark .text-light-on-surface {
+  color: #FFFFFF !important;
+}
+
+html.workspace-dark .text-light-on-surface-variant {
+  color: #A3A3A3 !important;
+}
+
+html.workspace-dark .text-light-on-primary {
+  color: #000000 !important;
+}
+
+html.workspace-dark .border-light-outline {
+  border-color: #FFFFFF !important;
+}
+
+html.workspace-dark .border-light-outline-variant,
+html.workspace-dark .divide-light-outline-variant > :not([hidden]) ~ :not([hidden]) {
+  border-color: #333333 !important;
+}
+
+html.workspace-dark button.bg-light-surface:active:not(:disabled),
+html.workspace-dark [data-component-type="button"].bg-light-surface:active:not(:disabled) {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  border-color: #FFFFFF !important;
+}
+
+html.workspace-dark .dither-12,
+html.workspace-dark .dither-25 {
+  background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px) !important;
+}
+
+html.workspace-dark .dither-50 {
+  background-image:
+    linear-gradient(45deg, #FFFFFF 25%, transparent 25%),
+    linear-gradient(-45deg, #FFFFFF 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #FFFFFF 75%),
+    linear-gradient(-45deg, transparent 75%, #FFFFFF 75%) !important;
+}
+
+html.workspace-dark input,
+html.workspace-dark select,
+html.workspace-dark textarea {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border-color: #333333 !important;
+}
+
+/* Info Tooltip (Hover + Focus-Within, Monochrome Swiss-Brutalist) */
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  cursor: help;
+  color: #525252;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.info-tip-btn:hover,
+.info-tip-btn:focus-visible {
+  color: #000000;
+  background-color: #F5F5F5;
+}
+
+html.dark .info-tip-btn,
+html.workspace-dark .info-tip-btn {
+  color: #A3A3A3;
+}
+
+html.dark .info-tip-btn:hover,
+html.dark .info-tip-btn:focus-visible,
+html.workspace-dark .info-tip-btn:hover,
+html.workspace-dark .info-tip-btn:focus-visible {
+  color: #FFFFFF;
+  background-color: #1E1E1E;
+}
+
+.info-tip-panel {
+  display: none;
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 240px;
+  max-width: calc(100vw - 48px);
+  padding: 8px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  border-radius: 2px;
+  background-color: #000000;
+  color: #FFFFFF;
+  border: 1px solid #000000;
+  pointer-events: none;
+}
+
+.info-tip-panel.tip-right {
+  left: auto;
+  right: 0;
+}
+
+.info-tip-panel.tip-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.info-tip-panel.tip-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+html.dark .info-tip-panel,
+html.workspace-dark .info-tip-panel {
+  background-color: #FFFFFF;
+  color: #000000;
+  border-color: #FFFFFF;
+}
+
+.info-tip-wrap:hover .info-tip-panel,
+.info-tip-wrap:focus-within .info-tip-panel {
+  display: block;
+}
+
+body[data-tip-portal="1"] .info-tip-panel {
+  display: none !important;
+}
+
+.il-tooltip-portal {
+  position: fixed;
+  z-index: 9999;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 8px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  border-radius: 2px;
+  background-color: #000000;
+  color: #FFFFFF;
+  border: 1px solid #000000;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.il-tooltip-portal[data-open="true"] {
+  animation: disclosure-enter-anim 140ms var(--ease-fluid) both;
+}
+
+html.dark .il-tooltip-portal,
+html.workspace-dark .il-tooltip-portal,
+.il-tooltip-portal[data-tip-dark="1"] {
+  background-color: #FFFFFF;
+  color: #000000;
+  border-color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Unified Hover States Across Light & Dark Interactive Surfaces */
+button.bg-light-surface:hover:not(:disabled),
+[data-component-type="button"].bg-light-surface:hover:not(:disabled) {
+  background-color: #F5F5F5;
+  border-color: #000000;
+  color: #000000;
+}
+
+button.bg-light-primary:hover:not(:disabled),
+[data-component-type="button"].bg-light-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+button.bg-dark-surface:hover:not(:disabled),
+[data-component-type="button"].bg-dark-surface:hover:not(:disabled),
+html.dark button.bg-dark-surface:hover:not(:disabled),
+html.dark [data-component-type="button"].bg-dark-surface:hover:not(:disabled),
+html.workspace-dark button.bg-light-surface:hover:not(:disabled),
+html.workspace-dark [data-component-type="button"].bg-light-surface:hover:not(:disabled) {
+  background-color: #1E1E1E !important;
+  border-color: #FFFFFF !important;
+  color: #FFFFFF !important;
+}
+
+button.bg-dark-primary:hover:not(:disabled),
+[data-component-type="button"].bg-dark-primary:hover:not(:disabled),
+html.dark button.bg-dark-primary:hover:not(:disabled),
+html.dark [data-component-type="button"].bg-dark-primary:hover:not(:disabled),
+html.workspace-dark button.bg-light-primary:hover:not(:disabled),
+html.workspace-dark [data-component-type="button"].bg-light-primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.seg-btn:hover:not(:disabled),
+.history-filter-btn:hover:not(:disabled),
+.preset-btn:hover:not(:disabled) {
+  border-color: #000000;
+}
+
+html.dark .seg-btn:hover:not(:disabled),
+html.workspace-dark .seg-btn:hover:not(:disabled),
+html.workspace-dark .history-filter-btn:hover:not(:disabled),
+html.workspace-dark .preset-btn:hover:not(:disabled) {
+  border-color: #FFFFFF !important;
+}
+
+/* Reduced Motion Respect (FUI rings, scan lines, dither drift, spring choreography) */
+@media (prefers-reduced-motion: reduce) {
+  .fui-ring-cw,
+  .fui-ring-ccw,
+  .fui-scan-line,
+  .dither-drift,
+  .dither-bar-live::after,
+  .dither-pulse,
+  .vv-flow-dash,
+  .vv-orbit-spin,
+  .signal-pulse,
+  .spring-enter,
+  .disclosure-enter,
+  .modal-enter,
+  .surface-exit,
+  .spring-pop,
+  .il-tooltip-portal[data-open="true"] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

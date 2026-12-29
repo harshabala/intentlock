@@ -10,7 +10,7 @@ async function startWithBudget(home, minutes) {
   await home.locator('#intent-input').fill('Draft quarterly report');
   await home.locator('#time-budget').fill(String(minutes));
   await expect(home.locator('#effective-rules')).toContainText(`${minutes}-minute budget`);
-  await home.getByRole('button', { name: 'Lock in', exact: true }).click();
+  await home.locator('#start-btn').click();
   await expect(home.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
   return (await pageStorage(home)).activeSession;
 }
@@ -34,7 +34,8 @@ test('a lock and a paused timer survive a service-worker restart', async ({ jour
 
   await home.bringToFront();
   await home.getByRole('button', { name: 'Pause timer', exact: true }).click();
-  await expect(home.getByRole('button', { name: 'Resume timer', exact: true })).toBeVisible();
+  await home.locator('#confirm-pause').click();
+  await expect(home.getByRole('button', { name: 'Resume session', exact: true })).toBeVisible();
   const paused = (await pageStorage(home)).activeSession;
   expect(Number.isFinite(paused.pausedAt)).toBe(true);
   expect(await budgetAlarm(home)).toBeUndefined();
@@ -64,8 +65,8 @@ test('a lock and a paused timer survive a service-worker restart', async ({ jour
   expect(await budgetAlarm(home)).toBeUndefined();
 
   await home.bringToFront();
-  await home.getByRole('button', { name: 'Resume timer', exact: true }).click();
-  await expect(home.getByRole('button', { name: 'Pause timer', exact: true })).toBeVisible();
+  await home.getByRole('button', { name: 'Resume session', exact: true }).click();
+  await expect(home.getByRole('button', { name: 'Pause session', exact: true })).toBeVisible();
   const resumed = (await pageStorage(home)).activeSession;
   expect(resumed.pausedAt).toBeNull();
   expect(resumed.pausedMs).toBeGreaterThan(0);
@@ -93,9 +94,9 @@ test('the same URL in two tabs locks independently and deletion unlocks both', a
   expect(new Set(states.map(state => state.nonce)).size).toBe(2);
 
   await options.bringToFront();
-  await options.getByRole('button', { name: 'Delete all data', exact: true }).click();
-  await options.getByRole('button', { name: 'Confirm delete', exact: true }).click();
-  await expect(options.locator('#data-status')).toHaveText('All data deleted.');
+  await options.getByRole('button', { name: 'Clear data', exact: true }).click();
+  await options.getByRole('button', { name: 'Confirm clear?', exact: true }).click();
+  await expect(options.getByRole('heading', { name: 'Local data cleared' })).toBeVisible();
   for (const page of [first, second]) {
     await expect(page.locator(lockHost)).not.toBeVisible();
     await expect(page.locator('#document')).toBeEditable();

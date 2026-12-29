@@ -1,0 +1,138 @@
+<template id="view-declare">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="elevated"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <div class="p-xl flex flex-col gap-lg">
+        <header class="flex flex-col gap-sm">
+          <!-- Visualize Value 1px Geometric Focus Mark + Signal Reticle -->
+          <div class="flex items-center justify-between pb-sm border-b border-light-outline-variant">
+            <svg width="40" height="40" viewBox="0 0 44 44" fill="none" class="text-light-on-surface" aria-hidden="true">
+              <circle cx="22" cy="22" r="20" stroke="currentColor" stroke-width="1"/>
+              <circle class="vv-orbit-spin" cx="22" cy="22" r="11" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+              <circle class="vv-pulse-node" cx="22" cy="22" r="2.5" fill="#FF2A00"/>
+              <line x1="22" y1="0" x2="22" y2="8" stroke="currentColor" stroke-width="1"/>
+              <line x1="22" y1="36" x2="22" y2="44" stroke="currentColor" stroke-width="1"/>
+              <line x1="0" y1="22" x2="8" y2="22" stroke="currentColor" stroke-width="1"/>
+              <line x1="36" y1="22" x2="44" y2="22" stroke="currentColor" stroke-width="1"/>
+            </svg>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider tabular-nums">01 · Declare</span>
+          </div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">
+            What are you trying to achieve?
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Declare your intent before browsing. Drift locks the tab until you reflect or return.
+          </p>
+        </header>
+
+        <form id="intent-form" class="flex flex-col gap-lg" novalidate>
+          <div class="flex flex-col gap-sm">
+            <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-xs">
+                  <label for="intent-input" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</label>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About intent declaration">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Describe your goal in plain words. IntentLock uses this to judge whether open tabs stay on track.</span>
+                  </span>
+                </div>
+                <span id="intent-error" hidden role="alert" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+                  <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                  <span>Required</span>
+                </span>
+              </div>
+              <textarea
+                id="intent-input"
+                rows="3"
+                maxlength="250"
+                required
+                placeholder="Draft the Q3 planning doc"
+                autofocus
+                class="w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+              ></textarea>
+            </div>
+
+            <!-- Quick Intent Templates -->
+            <div class="flex flex-wrap items-center gap-xs" id="intent-templates" role="group" aria-label="Quick intent templates"></div>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-xs">
+                  <label for="time-budget" class="font-label text-label-sm text-light-on-surface-variant uppercase">Time budget (minutes)</label>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About time budget">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Sets your session countdown. When time runs out, IntentLock nudges you to wrap up or extend.</span>
+                  </span>
+                </div>
+                <span id="budget-error" hidden role="alert" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+                  <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                  <span>1 to 480 whole minutes</span>
+                </span>
+                <span id="budget-readout" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+              </div>
+              <input
+                id="time-budget"
+                type="number"
+                min="1"
+                max="480"
+                value="30"
+                placeholder="30"
+                class="min-h-[44px] w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+              >
+            </div>
+
+            <div class="grid grid-cols-4 gap-xs" role="group" aria-label="Preset budgets">
+              <button type="button" data-preset="25" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                <span>25m</span>
+              </button>
+              <button type="button" data-preset="30" class="preset-btn min-h-[36px] bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm transition-colors duration-state-change">
+                <span>30m</span>
+              </button>
+              <button type="button" data-preset="45" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                <span>45m</span>
+              </button>
+              <button type="button" data-preset="" class="preset-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm tracking-tight sm:tracking-[0.04em] whitespace-nowrap hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                <span>No limit</span>
+              </button>
+            </div>
+
+            <!-- 30-Cell Focus Budget Preview Matrix -->
+            <div class="pt-xs flex flex-col gap-xs">
+              <div id="budget-matrix" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <button
+            id="start-btn"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="submit"
+            class="w-full inline-flex items-center justify-between min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <span class="inline-flex items-center gap-xs">
+              <i class="ph ph-lock-simple text-[16px]" aria-hidden="true"></i>
+              <span>Lock in</span>
+            </span>
+            <span class="font-label text-label-sm opacity-75">Enter ↵</span>
+          </button>
+          <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+            <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+            <span></span>
+          </p>
+          <p id="effective-rules" hidden aria-hidden="true"></p>
+        </form>
+      </div>
+    </article>
+  </main>
+</template>

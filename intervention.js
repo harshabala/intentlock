@@ -1,8 +1,12 @@
-// intervention.js — Fallback intervention page
+// intervention.js — the lock as an extension page, for pages that cannot host the overlay.
+// The card and its behaviour are intervention-overlay.js; this file talks to the worker and the tab.
+
+const { buildOverlayStyles, createLockView, registerOverlayFonts } = globalThis.IntentLock.interventionOverlay;
 
 let interventionState = null;
 let currentTabId = null;
 let privacyRevision = 0;
+let view = null;
 
 function sendRuntimeMessage(message) {
   return new Promise((resolve) => {
@@ -13,99 +17,81 @@ function sendRuntimeMessage(message) {
   });
 }
 
-function setError(message) {
-  const error = document.getElementById('transition-error');
-  if (error) error.textContent = message || 'Unable to update the lock.';
-}
-
-function replaceWithMessage(title, body) {
-  const container = document.querySelector('.lock-container');
-  if (!container) return null;
-  container.textContent = '';
-  container.setAttribute('aria-labelledby', 'intervention-title');
-  container.setAttribute('aria-describedby', 'reason-text');
-  const header = document.createElement('div');
-  header.className = 'header';
-  const h1 = document.createElement('h1');
-  h1.id = 'intervention-title';
-  h1.textContent = title;
-  const p = document.createElement('p');
-  p.id = 'reason-text';
-  p.textContent = body;
-  header.append(h1, p);
-  container.appendChild(header);
-  const error = document.createElement('p');
-  error.id = 'transition-error';
-  error.className = 'transition-error';
-  error.setAttribute('role', 'alert');
-  error.setAttribute('aria-live', 'polite');
-  container.appendChild(error);
-  return container;
-}
-
-const actionContainers = new WeakSet();
-
-function addActionButton(container, label, onClick) {
-  if (!container) return null;
-  const button = document.createElement('button');
-  button.type = 'button';
-  const first = !actionContainers.has(container);
-  actionContainers.add(container);
-  button.className = first ? 'primary-btn' : 'btn--ghost';
-  button.textContent = label;
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try { await onClick(); } finally { button.disabled = false; }
-  });
-  container.appendChild(button);
-  if (first) button.focus?.();
-  return button;
-}
-
-function closeCurrentTab(onFailure = setError) {
-  return new Promise((resolve) => chrome.tabs.getCurrent((tab) => {
-    if (chrome.runtime.lastError || !tab?.id) {
-      onFailure(chrome.runtime.lastError?.message || 'The lock was updated. Close this tab to continue.');
-      resolve(false);
-      return;
-    }
-    chrome.tabs.remove(tab.id, () => {
-      if (chrome.runtime.lastError) {
-        onFailure(chrome.runtime.lastError.message);
-        resolve(false);
+function closeCurrentTab() {
+  return new Promise((resolve, reject) => {
+    chrome.tabs.getCurrent((tab) => {
+      if (chrome.runtime.lastError || !tab?.id) {
+        reject(new Error(chrome.runtime.lastError?.message || 'The lock was updated. Close this tab to continue.'));
         return;
       }
-      resolve(true);
+      chrome.tabs.remove(tab.id, () => {
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+        else resolve();
+      });
     });
-  }));
+  });
 }
 
-function dismissFallbackLock(message) {
-  privacyRevision++;
+function showMessage(message) {
+  view.showMessage(message);
+  view.startMotion();
+}
+
+function openSession() {
+  globalThis.location.href = chrome.runtime.getURL('newtab.html');
+}
+
+const sessionAction = (session) => ({ label: session?.isActive ? 'Return to session' : 'Start a new session', onClick: openSession });
+const closeAction = { label: 'Close this tab', onClick: closeCurrentTab };
+const SESSION_ENDED = { badge: 'Session ended', heading: 'Your focus session has ended.', body: 'This lock is cleared. Start a new session when you are ready.' };
+const TURNED_OFF = { badge: 'Lock turned off', heading: 'Locking is turned off.' };
+const pageUrl = (state) => (/^https?:\/\//i.test(state?.originalUrl || '') ? state.originalUrl : null);
+
+function showEnded() {
+  showMessage({ ...SESSION_ENDED, actions: [closeAction, { label: 'Start a new session', onClick: openSession }] });
+}
+
+function closeAfterMessage() {
+  closeCurrentTab().catch((error) => view.setError(error.message));
+}
+
+// The worker dismisses this lock when the data is deleted, tracking is turned off or the session ends.
+function dismissFallbackLock(deleting) {
+  const revision = ++privacyRevision;
+  const url = pageUrl(interventionState);
   interventionState = null;
-  replaceWithMessage('Lock disabled', message);
-  void closeCurrentTab((error) => setError(error));
+  if (!view) return;
+  if (deleting) {
+    showMessage({ ...TURNED_OFF, body: 'Your IntentLock data is being deleted. This tab will close.', actions: [closeAction] });
+    closeAfterMessage();
+    return;
+  }
+  chrome.storage.local.get(['activeSession', 'trackingEnabled'], (result) => {
+    if (revision !== privacyRevision) return;
+    if (result?.trackingEnabled !== false && !result?.activeSession?.isActive) {
+      showEnded();
+    } else {
+      const open = url ? [{ label: 'Open page now', onClick: () => { globalThis.location.href = url; } }] : [];
+      showMessage({ ...TURNED_OFF, body: 'This page is no longer locked.', actions: [...open, sessionAction(result?.activeSession)] });
+    }
+    closeAfterMessage();
+  });
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'HIDE_INTERVENTION' || message?.type === 'DATA_DELETION_STARTED') {
-    dismissFallbackLock(
-      message.type === 'DATA_DELETION_STARTED'
-        ? 'Your IntentLock data is being deleted. This tab will close.'
-        : 'Tracking is disabled. This lock is no longer active.',
-    );
+    dismissFallbackLock(message.type === 'DATA_DELETION_STARTED');
     sendResponse?.({ hidden: true });
     return true;
   }
   return false;
 });
 
+// Resolves with the worker's reply, or null when the data was deleted meanwhile. Rejects with what to show.
 async function submitTransition(transition, details = {}) {
   if (!interventionState?.sessionId || !interventionState?.nonce) {
-    setError('This intervention is no longer active. Reload the tab to re-check.');
-    return null;
+    throw new Error('This intervention is no longer active. Reload the tab to re-check.');
   }
-
   const revision = privacyRevision;
   const result = await sendRuntimeMessage({
     type: 'INTERVENTION_TRANSITION',
@@ -117,295 +103,145 @@ async function submitTransition(transition, details = {}) {
   });
   if (revision !== privacyRevision) return null;
   if (!result.response?.ok) {
-    setError(result.response?.error || result.error?.message || 'Unable to update the lock.');
-    return null;
+    throw new Error(result.response?.error || result.error?.message || 'Unable to update the lock.');
   }
   return result.response;
 }
 
-function applyLoadedVowItalic(element) {
-  if (!element || !document.fonts) return;
-  const apply = () => {
-    let loaded = false;
-    for (const face of document.fonts) {
-      const family = String(face.family || '').replace(/["']/g, '');
-      if (face.style === 'italic' && family.includes('Source Serif') && face.status === 'loaded') loaded = true;
-    }
-    if (!loaded) return;
-    element.style.fontStyle = 'italic';
-    element.style.fontSynthesis = 'none';
-  };
-  apply();
-  document.fonts.ready.then(apply).catch(() => {});
+async function closeTab() {
+  if (await submitTransition('close-tab')) {
+    showMessage({ badge: 'Tab closed', heading: 'Tab closed.', body: 'The locked tab was closed.' });
+  }
+}
+
+async function returnToSession() {
+  let result;
+  try {
+    result = await submitTransition('return-to-session');
+  } catch {
+    result = await submitTransition('close-tab');
+  }
+  if (result) openSession();
+}
+
+async function endSession() {
+  const result = await submitTransition('end-session');
+  if (!result) return;
+  if (!result.closeTab) {
+    showEnded();
+    return;
+  }
+  try {
+    await closeCurrentTab();
+  } catch {
+    showMessage({
+      ...SESSION_ENDED,
+      body: 'Your session has been recorded. Close this tab to finish.',
+      actions: [closeAction, { label: 'Start a new session', onClick: openSession }],
+    });
+    view.setError('The tab could not be closed automatically.');
+  }
+}
+
+async function override({ reflection, markRelated }) {
+  const state = interventionState;
+  const originalUrl = state?.originalUrl;
+  if (!await submitTransition('override', { reflection, markRelated })) return;
+  const { sanitizeUrl } = await import('./privacy-utils.js');
+  const accepted = { badge: 'Override accepted', heading: 'Override accepted.' };
+  if (!sanitizeUrl(originalUrl)) {
+    showMessage({ ...accepted, body: 'You may continue your session.', actions: [{ label: 'Return to session', onClick: openSession }] });
+    return;
+  }
+  const budget = state.kind === 'budget' || state.reason === 'Time budget exceeded.';
+  const open = () => { window.location.href = originalUrl; };
+  let body = 'Returning you to the page. Your 5-minute grace window is now active.';
+  if (budget) body = 'Returning you to the page. Continuing does not add time to your budget.';
+  else if (markRelated) body = 'Returning you to the page. You marked this site as related to your intent.';
+  showMessage({
+    ...accepted,
+    meta: budget || markRelated ? '' : '5 min grace',
+    body,
+    actions: [{ label: 'Open page now', onClick: open }, { label: 'Return to session', onClick: openSession }],
+  });
+  open();
+}
+
+function mountLock() {
+  const host = document.getElementById('lock-root');
+  const shadow = host.attachShadow({ mode: 'open' });
+  registerOverlayFonts(document);
+  const style = document.createElement('style');
+  style.textContent = buildOverlayStyles();
+  view = createLockView({
+    onOverride: override,
+    onCloseTab: closeTab,
+    onEndSession: endSession,
+    onReturn: returnToSession,
+    onEditPolicies: () => new Promise((resolve, reject) => {
+      chrome.tabs.create({ url: chrome.runtime.getURL('options.html#sites') }, () => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve();
+      });
+    }),
+  });
+  shadow.append(style, view.el);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const reasonText = document.getElementById('reason-text');
-  const currentIntent = document.getElementById('current-intent');
-  const reflectionInput = document.getElementById('reflection-input');
-  const returnBtn = document.getElementById('return-btn');
-  const overrideBtn = document.getElementById('override-btn');
-  const endSessionBtn = document.getElementById('end-session-btn');
-  const reflectionForm = document.getElementById('reflection-form');
-  const markRelated = document.getElementById('intentlock-mark-related');
-  const dialog = document.querySelector('.lock-container');
-  let transitionInFlight = false;
-
-  function syncContinueEnabled() {
-    const hasWhy = Boolean(reflectionInput?.value.trim());
-    if (overrideBtn) {
-      overrideBtn.disabled = transitionInFlight;
-      // Do not set aria-disabled. A faded button that still runs is a lie.
-      // Empty why stays clickable so the error can be shown; in-flight sets disabled.
-      if (!hasWhy) {
-        overrideBtn.setAttribute('aria-describedby', 'continue-hint');
-      } else {
-        overrideBtn.removeAttribute('aria-describedby');
-      }
-      overrideBtn.removeAttribute('aria-disabled');
+  mountLock();
+  const revision = privacyRevision;
+  chrome.storage?.local.get(['reduceDither'], (result) => {
+    globalThis.IntentLock.dither?.setSafeMode(result?.reduceDither === true);
+    view.syncSafeMode();
+  });
+  chrome.storage?.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes.reduceDither) {
+      globalThis.IntentLock.dither?.setSafeMode(changes.reduceDither.newValue === true);
+      view.syncSafeMode();
     }
-  }
-
-  function setTransitionBusy(busy) {
-    transitionInFlight = busy;
-    [returnBtn, endSessionBtn].forEach((button) => {
-      if (button) button.disabled = busy;
-    });
-    if (reflectionForm) reflectionForm.setAttribute('aria-busy', String(busy));
-    if (reflectionInput) reflectionInput.disabled = busy;
-    if (markRelated) markRelated.disabled = busy;
-    syncContinueEnabled();
-  }
-
-  function getFocusableElements() {
-    return Array.from(dialog?.querySelectorAll('button, textarea, input, [href], [tabindex]:not([tabindex="-1"])') || [])
-      .filter((element) => !element.disabled && element.offsetParent !== null);
-  }
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab') return;
-    const focusable = getFocusableElements();
-    if (focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    if (changes.activeSession?.newValue?.isActive && interventionState) view.setSession(changes.activeSession.newValue);
   });
 
-  const revision = privacyRevision;
-  const tabResult = await new Promise((resolve) => chrome.tabs.getCurrent(resolve));
-  currentTabId = tabResult?.id ?? null;
-
+  const tab = await new Promise((resolve) => { chrome.tabs.getCurrent(resolve); });
+  currentTabId = tab?.id ?? null;
   const [sessionResult, stateResult] = await Promise.all([
     sendRuntimeMessage({ type: 'GET_SESSION' }),
     sendRuntimeMessage({ type: 'GET_INTERVENTION_STATE', tabId: currentTabId }),
   ]);
-
   if (revision !== privacyRevision) return;
   const session = sessionResult.response?.session;
   interventionState = stateResult.response?.state || null;
-  const intent = session?.intent || interventionState?.intent || '';
-  if (intent) {
-    currentIntent.textContent = intent;
-  } else if (session?.isActive) {
-    currentIntent.textContent = 'No active session intent.';
-  } else {
-    currentIntent.textContent = 'No active session found.';
-  }
-  applyLoadedVowItalic(currentIntent);
-  const title = document.getElementById('intervention-title');
-  if (interventionState?.reason === 'Time budget exceeded.') {
-    if (title) title.textContent = 'Time budget exceeded.';
-    const explanation = document.getElementById('lock-explanation');
-    if (explanation) explanation.textContent = 'Your time budget has run out. Continuing does not add time; end the session when you are done.';
-    if (reasonText) {
-      reasonText.textContent = '';
-      reasonText.hidden = true;
-    }
-  } else if (interventionState?.reason) {
-    reasonText.textContent = interventionState.reason;
-  }
+
   // A failed lookup is not an expired lock: offer a retry, not a dead end.
-  const lookupFailed = Boolean(stateResult.error) || stateResult.response?.ok !== true;
-  if (lookupFailed) {
-    const failed = replaceWithMessage('Could not load this lock',
-      'IntentLock could not read this lock. Try again, or close this tab.');
-    addActionButton(failed, 'Try again', () => globalThis.location.reload());
-    addActionButton(failed, 'Close this tab', () => closeCurrentTab((error) => setError(error)));
-    setError(stateResult.error?.message || stateResult.response?.error || 'The lock lookup failed.');
+  if (stateResult.error || stateResult.response?.ok !== true) {
+    showMessage({
+      badge: 'Load failed',
+      heading: 'Lock details could not load.',
+      body: `The page state is unavailable right now. Reload this tab or ${session?.isActive ? 'return to your session' : 'close it'}.`,
+      alert: true,
+      actions: [
+        { label: 'Reload this tab', onClick: () => globalThis.location.reload() },
+        session?.isActive ? sessionAction(session) : closeAction,
+      ],
+    });
+    view.setError(stateResult.error?.message || stateResult.response?.error || 'The lock lookup failed.');
     return;
   }
   if (!interventionState) {
-    const expired = replaceWithMessage('This lock is no longer active',
-      'The session ended or this lock was already resolved.');
-    addActionButton(expired, 'Close this tab', () => closeCurrentTab((error) => setError(error)));
-    addActionButton(expired, 'Start a new session', () => {
-      globalThis.location.href = chrome.runtime.getURL('newtab.html');
+    showMessage({
+      badge: 'Lock expired',
+      heading: 'This lock is no longer active.',
+      body: 'The session ended or this lock was already resolved.',
+      actions: [closeAction, sessionAction(session)],
     });
     return;
   }
-  reflectionInput.addEventListener('input', () => {
-    const error = document.getElementById('transition-error');
-    if (error && error.textContent === 'Write why, or close this tab.') error.textContent = '';
-    if (reflectionInput.value.trim()) {
-      reflectionInput.setAttribute('aria-invalid', 'false');
-    }
-    syncContinueEnabled();
-  });
-  syncContinueEnabled();
-  reflectionInput.focus();
 
-  returnBtn.addEventListener('click', async () => {
-    if (transitionInFlight) return;
-    setTransitionBusy(true);
-    try {
-      const result = await submitTransition('close-tab');
-      if (result?.ok) replaceWithMessage('Tab closed', 'The locked tab was closed.');
-    } finally {
-      setTransitionBusy(false);
-    }
-  });
-
-  function sessionEndCopy(active) {
-    if (!active) return 'End this session?';
-    const now = Date.now();
-    const end = Number.isFinite(active.pausedAt) ? active.pausedAt : now;
-    const pausedMs = Number.isFinite(active.pausedMs) && active.pausedMs > 0 ? active.pausedMs : 0;
-    const elapsed = Number.isFinite(active.startTime)
-      ? Math.max(0, Math.round((end - active.startTime - pausedMs) / 60000))
-      : 0;
-    const events = Array.isArray(active.events) ? active.events : [];
-    const overrides = typeof active.overrideCount === 'number'
-      ? active.overrideCount
-      : events.filter((event) => event?.actionType === 'OVERRIDE').length;
-    return `${elapsed} minutes. ${overrides} override${overrides !== 1 ? 's' : ''}. End this session?`;
-  }
-
-  function confirmEndSession(trigger, onConfirm) {
-    if (document.querySelector('.confirm-overlay')) return;
-    const overlay = document.createElement('div');
-    overlay.className = 'confirm-overlay';
-    const dialog = document.createElement('div');
-    dialog.className = 'confirm-dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    const heading = document.createElement('h3');
-    heading.id = 'lock-end-title';
-    heading.textContent = 'End session?';
-    dialog.setAttribute('aria-labelledby', heading.id);
-    const copy = document.createElement('p');
-    copy.textContent = sessionEndCopy(session);
-    const actions = document.createElement('div');
-    actions.className = 'confirm-actions';
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'complete-btn';
-    cancelBtn.textContent = 'Cancel';
-    const confirmBtn = document.createElement('button');
-    confirmBtn.type = 'button';
-    confirmBtn.textContent = 'End session';
-    function closeDialog() {
-      document.removeEventListener('keydown', onKeydown, true);
-      overlay.remove();
-      if (trigger && typeof trigger.focus === 'function') trigger.focus();
-    }
-    function onKeydown(event) {
-      if (!overlay.isConnected) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        closeDialog();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusable = [cancelBtn, confirmBtn].filter((button) => !button.disabled);
-      const index = focusable.indexOf(document.activeElement);
-      event.preventDefault();
-      const next = event.shiftKey
-        ? focusable[(index <= 0 ? focusable.length : index) - 1]
-        : focusable[(index + 1) % focusable.length];
-      next?.focus();
-    }
-    document.addEventListener('keydown', onKeydown, true);
-    cancelBtn.addEventListener('click', () => closeDialog());
-    confirmBtn.addEventListener('click', () => {
-      closeDialog();
-      onConfirm();
-    });
-    actions.append(cancelBtn, confirmBtn);
-    dialog.append(heading, copy, actions);
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => overlay.classList.add('is-open'));
-    else overlay.classList.add('is-open');
-    cancelBtn.focus();
-  }
-
-  endSessionBtn.addEventListener('click', () => {
-    if (transitionInFlight) return;
-    confirmEndSession(endSessionBtn, async () => {
-      if (transitionInFlight) return;
-      setTransitionBusy(true);
-      try {
-        const result = await submitTransition('end-session');
-        if (!result) return;
-        if (result.closeTab) {
-          const closed = await closeCurrentTab((error) => setError(error));
-          if (!closed) {
-            const endedContainer = replaceWithMessage('Session ended', 'Your session has been recorded. Close this tab to finish.');
-            const retryButton = document.createElement('button');
-            retryButton.type = 'button';
-            retryButton.className = 'primary-btn';
-            retryButton.textContent = 'Close tab';
-            retryButton.addEventListener('click', async () => {
-              retryButton.disabled = true;
-              const retryClosed = await closeCurrentTab((error) => setError(error));
-              if (!retryClosed) retryButton.disabled = false;
-            });
-            endedContainer?.appendChild(retryButton);
-            setError('The tab could not be closed automatically.');
-          }
-        } else {
-          replaceWithMessage('Session ended', 'Your session has been recorded.');
-        }
-      } finally {
-        setTransitionBusy(false);
-      }
-    });
-  });
-
-  reflectionForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (transitionInFlight) return;
-    const reflection = reflectionInput.value.trim();
-    if (!reflection) {
-      reflectionInput.setAttribute('aria-invalid', 'true');
-      setError('Write why, or close this tab.');
-      reflectionInput.focus();
-      return;
-    }
-
-    setTransitionBusy(true);
-    try {
-      const result = await submitTransition('override', {
-        reflection,
-        markRelated: Boolean(markRelated?.checked),
-      });
-      if (!result) return;
-
-      const { sanitizeUrl } = await import('./privacy-utils.js');
-      if (sanitizeUrl(interventionState.originalUrl)) {
-        window.location.href = interventionState.originalUrl;
-      } else {
-        replaceWithMessage('Override accepted', 'You may continue your session.');
-      }
-    } finally {
-      setTransitionBusy(false);
-    }
-  });
+  const intent = session?.intent || interventionState?.intent || '';
+  view.show({ reason: interventionState.reason, intent, state: interventionState, session: session || null });
+  view.startMotion();
+  view.focus();
 });

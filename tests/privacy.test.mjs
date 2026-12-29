@@ -24,7 +24,7 @@ test('provider context URL minimization removes path, query, and fragment', () =
 test('fallback restore sets location.href only when sanitizeUrl(originalUrl) is non-null', async () => {
   const source = await readFile(new URL('../intervention.js', import.meta.url), 'utf8');
   assert.match(source, /sanitizeUrl\(/);
-  assert.match(source, /sanitizeUrl\(\s*(?:interventionState\.)?originalUrl/);
+  assert.match(source, /sanitizeUrl\(\s*(?:interventionState\??\.)?originalUrl/);
   assert.doesNotMatch(
     source,
     /if\s*\(\s*interventionState\.originalUrl\s*\)\s*\{\s*window\.location\.href/,
@@ -145,4 +145,33 @@ test('history summaries keep only known fields', () => {
     'onIntentRatio', 'overrideCount', 'overrides', 'reportViewed', 'startTime', 'timeBudget', 'topDomains',
     'totalEvents',
   ]);
+});
+
+test('history keeps a valid minute string and a bounded note, and drops malformed ones', async () => {
+  const { sanitizeHistoryEntry } = await import('../privacy-utils.js');
+  const kept = sanitizeHistoryEntry({ id: 's', minutes: 'aald', outcome: ` done token=abc123 ${'x'.repeat(400)}` });
+  assert.equal(kept.minutes, 'aald');
+  assert.equal('pausedMs' in kept || 'budgetLockCount' in kept, false, 'unknown on older entries');
+  assert.deepEqual(sanitizeHistoryEntry({ id: 's', pausedMs: 0, budgetLockCount: 2 }), { id: 's', pausedMs: 0, budgetLockCount: 2 });
+  assert.equal(kept.outcome.length, 280);
+  assert.ok(kept.outcome.startsWith('done token=[redacted]'));
+  for (const bad of [{ minutes: 'xyz' }, { minutes: 'a'.repeat(481) }, { minutes: 5 }, { outcome: { a: 1 } }, { outcome: '  ' },
+    { pausedMs: -1 }, { pausedMs: '5' }, { budgetLockCount: 1.5 }, { budgetLockCount: -1 }, { budgetLockCount: null }]) {
+    assert.deepEqual(sanitizeHistoryEntry({ id: 's', ...bad }), { id: 's' });
+  }
+});
+
+test('trace entries keep known fields, hostnames and redacted text only', async () => {
+  const { sanitizeTraceEntry } = await import('../privacy-utils.js');
+  const entry = sanitizeTraceEntry({ id: 't', at: 5, type: 'api', host: 'https://www.a.example/path?q=1', score: 7, verdict: 'odd', engine: 'cloud', ms: 'x',
+    message: 'Failed at https://api.example/v1/x?key=synthetic with sk-synthetic-secret', extra: 'dropped',
+    payload: { apiKey: 'synthetic', url: 'https://b.example/private', nested: { a: 1 }, status: 500 } });
+  const text = JSON.stringify(entry);
+  for (const leaked of ['/path', '/v1', 'synthetic', '/private', 'dropped', 'nested']) assert.equal(text.includes(leaked), false, leaked);
+  assert.equal(entry.host, 'a.example');
+  assert.equal(entry.verdict, null);
+  assert.equal(entry.ms, null);
+  assert.equal(entry.payload.status, 500);
+  assert.ok(entry.score === null || entry.score <= 1);
+  for (const bad of [null, [], { type: 'other', at: 1 }, { type: 'api', at: 'x' }]) assert.equal(sanitizeTraceEntry(bad), null);
 });

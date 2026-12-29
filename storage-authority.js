@@ -1,6 +1,6 @@
 import { assertStorageCommit, runStorageMutation, storageCall } from './storage-queue.js';
-import { buildDefaultPolicy } from './heuristic-policy.js';
-import { DEFAULT_PROVIDER_ID, PROVIDERS, validateProviderConfig } from './providers.js';
+import { INTENT_CATEGORIES, STRICTNESS_PRESETS, buildDefaultPolicy } from './heuristic-policy.js';
+import { providerDestination, validateProviderConfig } from './providers.js';
 import { ERROR_LOG_RETENTION_MS, MAX_ERROR_LOG_ENTRIES, pruneByRetention, redactSecrets } from './privacy-utils.js';
 
 export const SESSION_UNAVAILABLE = 'Session storage is unavailable, so an AI key cannot be saved. The local lock still works.';
@@ -9,7 +9,7 @@ export function isExtensionPage(sender) {
   if (sender?.id && sender.id !== chrome.runtime.id) return false;
   const base = chrome.runtime.getURL('');
   const url = sender?.url || '';
-  return ['newtab.html', 'options.html', 'diagnostics.html', 'history.html', 'analytics.html', 'popup.html', 'intervention.html']
+  return ['newtab.html', 'console.html', 'options.html', 'diagnostics.html', 'history.html', 'popup.html', 'intervention.html']
     .some(page => url === base + page || url.startsWith(base + page + '?') || url.startsWith(base + page + '#'));
 }
 
@@ -35,6 +35,21 @@ function policyFields(policy) {
   }
 }
 
+// Moves the site rules to the preset of the new strictness. A rule that differs from the old preset was
+// changed by hand, so it stays, as do the user's own domains.
+function withLockStrength(current, { intentCategoryId = current.intentCategoryId, strictness = current.strictness }) {
+  const before = STRICTNESS_PRESETS[current.strictness] || STRICTNESS_PRESETS.balanced;
+  const after = STRICTNESS_PRESETS[strictness] ? strictness : 'balanced';
+  const categoryPolicies = { ...STRICTNESS_PRESETS[after] };
+  let kept = 0;
+  for (const [id, rule] of Object.entries(current.categoryPolicies || {})) {
+    if (rule === before[id] || !['allow', 'block', 'warn'].includes(rule)) continue;
+    categoryPolicies[id] = rule;
+    kept++;
+  }
+  return { policy: { ...current, intentCategoryId, strictness: after, categoryPolicies, setupCompleted: true }, kept };
+}
+
 export function applyStorageCommand(command, payload, epoch) {
   return runStorageMutation(async () => {
     switch (command) {
@@ -54,7 +69,7 @@ export function applyStorageCommand(command, payload, epoch) {
         const keyCleared = !payload.key &&
           providerDestination(previous.llmProviderConfig) !== providerDestination(payload.config);
         if (keyCleared) await removeAllKeyAliases();
-        await write('local', 'set', { llmProviderConfig: payload.config });
+        await write('local', 'set', { llmProviderConfig: payload.config, aiDisabled: false });
         if (payload.key) await write('session', 'set', { llmApiKey: payload.key });
         return { keyCleared };
       }
@@ -62,6 +77,36 @@ export function applyStorageCommand(command, payload, epoch) {
         fields(payload, []);
         await removeAllKeyAliases();
         return;
+      case 'rulesOnly': {
+        fields(payload, []);
+        const { aiDisabled } = await storageCall('local', 'get', ['aiDisabled']);
+        const { llmApiKey } = chrome.storage.session ? await storageCall('session', 'get', ['llmApiKey']) : {};
+        await write('local', 'set', { aiDisabled: true });
+        try {
+          await removeAllKeyAliases();
+        } catch (error) {
+          // Two storage areas cannot change at once, so a half-done change is undone.
+          if (aiDisabled === undefined) await write('local', 'remove', ['aiDisabled']);
+          else await write('local', 'set', { aiDisabled });
+          if (llmApiKey) await write('session', 'set', { llmApiKey });
+          throw error;
+        }
+        return { aiDisabled: true };
+      }
+      case 'lockStrength': {
+        fields(payload, ['intentCategoryId', 'strictness']);
+        const { intentCategoryId, strictness } = payload;
+        if ((intentCategoryId === undefined && strictness === undefined) ||
+            (intentCategoryId != null && !INTENT_CATEGORIES.some(category => category.id === intentCategoryId)) ||
+            (strictness !== undefined && !Object.hasOwn(STRICTNESS_PRESETS, strictness))) {
+          throw new Error('Invalid lock strength.');
+        }
+        const data = await storageCall('local', 'get', ['heuristicPolicy']);
+        const current = data.heuristicPolicy?.version === 1 ? data.heuristicPolicy : buildDefaultPolicy('deep_work', 'balanced');
+        const result = withLockStrength(current, payload);
+        await write('local', 'set', { heuristicPolicy: result.policy });
+        return result;
+      }
       case 'saveSites': {
         policyFields(payload);
         const data = await storageCall('local', 'get', ['heuristicPolicy']);
@@ -87,6 +132,11 @@ export function applyStorageCommand(command, payload, epoch) {
         if (!['auto', 'dark', 'light'].includes(payload.theme)) throw new Error('Invalid theme.');
         await write('local', 'set', payload);
         return;
+      case 'reduceDither':
+        fields(payload, ['enabled']);
+        if (typeof payload.enabled !== 'boolean') throw new Error('Invalid motion preference.');
+        await write('local', 'set', { reduceDither: payload.enabled });
+        return;
       case 'appendError':
       case 'readErrors':
       case 'clearErrors': {
@@ -104,14 +154,6 @@ export function applyStorageCommand(command, payload, epoch) {
       default: throw new Error('Unknown storage mutation.');
     }
   }, epoch);
-}
-
-function providerDestination(config) {
-  const stored = config && typeof config === 'object' ? config : {};
-  const provider = PROVIDERS[stored.providerId] ? stored.providerId : DEFAULT_PROVIDER_ID;
-  if (provider !== 'custom') return provider; // Built-in endpoints are fixed.
-  return JSON.stringify([provider, String(stored.baseUrl || '').trim(),
-    stored.authType || PROVIDERS.custom.authType, stored.apiStyle || PROVIDERS.custom.apiStyle]);
 }
 
 async function removeAllKeyAliases() {

@@ -2,11 +2,15 @@ import {
   computeOnIntentRatio,
   ensureMetrics,
   qualifiesForActivation,
+  sessionPausedMs,
+  MAX_HISTORY_DOMAINS,
   topDomains,
 } from '../session-metrics.js';
 import {
+  MAX_OUTCOME_LENGTH,
   MAX_SESSION_HISTORY,
   SESSION_RETENTION_MS,
+  redactSecrets,
   sanitizeSessionHistory,
 } from '../privacy-utils.js';
 
@@ -30,12 +34,15 @@ export function installHistory(s) {
       driftCount: overrides.length,
       totalEvents: events.length,
       overrides,
+      pausedMs: sessionPausedMs(session),
       activeMs: metrics.activeMs || 0,
       alignedActiveMs: metrics.alignedActiveMs || 0,
       onIntentRatio: computeOnIntentRatio(metrics),
       interventionCount: metrics.interventionCount || 0,
+      ...(Number.isFinite(metrics.budgetLockCount) ? { budgetLockCount: metrics.budgetLockCount } : {}),
       overrideCount: metrics.overrideCount || overrides.length,
-      topDomains: topDomains(metrics, 5),
+      topDomains: topDomains(metrics, MAX_HISTORY_DOMAINS),
+      minutes: metrics.minutes,
       reportViewed: false,
     };
   };
@@ -71,6 +78,22 @@ export function installHistory(s) {
     operation.then((response) => sendResponse?.(response), () => {
       sendResponse?.({ status: 'error', message: 'Unable to update the session report.' });
     });
+  };
+
+  s.saveOutcome = function saveOutcome({ sessionId, outcome }, epoch) {
+    if (typeof sessionId !== 'string' || !sessionId || typeof outcome !== 'string' || outcome.trim().length > MAX_OUTCOME_LENGTH) {
+      return Promise.reject(new Error(`The note must be at most ${MAX_OUTCOME_LENGTH} characters.`));
+    }
+    return s.enqueueSessionMutation(async () => {
+      const { sessionHistory } = await s.storageGet(['sessionHistory']);
+      const history = sanitizeSessionHistory(Array.isArray(sessionHistory) ? sessionHistory : []);
+      const entry = history.find(candidate => candidate.id === sessionId);
+      if (!entry) throw new Error('This session is no longer in your history.');
+      const note = redactSecrets(outcome.trim());
+      if (note) entry.outcome = note;
+      else delete entry.outcome;
+      await s.storageSet({ sessionHistory: history });
+    }, epoch);
   };
 
   s.openSessionReportTab = function openSessionReportTab() {

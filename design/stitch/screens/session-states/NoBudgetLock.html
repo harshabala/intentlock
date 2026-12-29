@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — No-Budget Lock</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased min-h-screen flex items-center justify-center p-md sm:p-lg relative">
+  <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+  <article class="spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-lg sm:p-xl flex flex-col gap-lg">
+    <header class="flex flex-col gap-sm">
+      <div class="flex items-center justify-between gap-sm">
+        <span role="status" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">Drift detected · No budget</span>
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+          1:12:40 elapsed
+        </span>
+      </div>
+
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface text-balance">
+        You are drifting from your intent.
+      </h1>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-balance">
+        Open session with no time limit. This page looks off-track from your stated goal.
+      </p>
+    </header>
+
+    <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">
+      <svg class="w-full h-[56px]" viewBox="0 0 400 56" fill="none" aria-hidden="true">
+        <circle cx="12" cy="18" r="3" fill="#FFFFFF"/>
+        <line x1="15" y1="18" x2="360" y2="18" stroke="#FFFFFF" stroke-width="1"/>
+        <text x="366" y="21" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">INTENT</text>
+        <path class="vv-flow-dash" d="M 12 18 Q 160 18 290 44" stroke="#FF2A00" stroke-width="1.25" stroke-dasharray="3 3"/>
+        <circle class="vv-pulse-node" cx="290" cy="44" r="3.5" fill="#000000" stroke="#FF2A00" stroke-width="1.5"/>
+        <text x="300" y="47" fill="#FF2A00" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">DRIFT</text>
+      </svg>
+      <div class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Your intent</span>
+        <p data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">
+          Draft the Q3 planning doc and align launch milestones with design
+        </p>
+      </div>
+    </div>
+
+    <form class="flex flex-col gap-md" onsubmit="event.preventDefault();">
+      <div class="flex flex-col gap-xs">
+        <label for="why-nb-input" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+        <textarea
+          id="why-nb-input"
+          rows="3"
+          placeholder="Write why this page supports your intent..."
+          class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-dark-outline"
+        ></textarea>
+      </div>
+
+      <label class="inline-flex items-center gap-sm cursor-pointer select-none">
+        <input type="checkbox" class="w-md h-md rounded-sm border-dark-outline bg-dark-surface text-dark-primary focus:ring-dark-outline">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">This site is related to my intent</span>
+      </label>
+
+      <footer class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85">
+            <i class="ph ph-x-circle text-[16px]" aria-hidden="true"></i>
+            <span>Close this tab</span>
+          </button>
+          <button type="submit" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low">
+            <i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>Continue 5 min</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-center">
+          <button type="button" class="min-h-[36px] px-md rounded-sm text-dark-on-surface-variant underline underline-offset-4 font-label text-label-sm hover:text-dark-on-surface">
+            <span>End session</span>
+          </button>
+        </div>
+      </footer>
+    </form>
+  </article>
+</body>
+</html>

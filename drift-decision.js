@@ -201,7 +201,7 @@ function decideInner({
   const isAuth = AUTH_HOST.test(p.host) || AUTH_PATH.test(p.path) || /[?&]authMode=/i.test(p.search);
   const hostPolicy = cat ? (safePolicy.categoryPolicies?.[cat.categoryId] || 'neutral') : 'neutral';
   const workCapable = hostMatches(p.host, WORK_CAPABLE);
-  const classified = Boolean(intentCategoryId) && terms.length > 0;
+  const classified = Boolean(intentCategoryId) && safePolicy.intentCategoryAssumed !== true && terms.length > 0;
   const pathText = `${p.path} ${p.search}`.toLowerCase();
 
   // 3. Alignment evidence.
@@ -298,4 +298,31 @@ function decideInner({
   if (pageSignals.video) return kind('video', "You're watching a video that doesn't look related to your task.", 'video_unrelated');
   if (dwell >= NEUTRAL_UNRELATED_MS) return kind('long_stay', "You've been on this page a while and it doesn't mention your task.", 'extended_unrelated_dwell');
   return silent('low_confidence');
+}
+
+// ── The result as an alignment score ──────────────────────────────────
+// Silent outcomes that rest on evidence or on the user's own word that the site belongs to the task.
+const ALIGNED_REASONS = new Set(['aligned', 'topic_aligned', 'related_correction', 'explicit_allow', 'session_aligned', 'scholar_research']);
+
+/**
+ * Maps a rules decision to the stored check result: alignment is 1 - drift score.
+ * A silent outcome also covers pages the rules could not judge; those have no score.
+ * @returns {{verdict:'aligned'|'uncertain'|'drift'|'blocked', score:number|null}}
+ */
+export function alignmentOf(decision) {
+  const score = Math.round((1 - decision.score) * 100) / 100;
+  if (decision.outcome === 'lock' && decision.reason === 'blocked_category') return { verdict: 'blocked', score };
+  if (decision.outcome === 'lock' || decision.reason === 'repeat_drift') return { verdict: 'drift', score };
+  if (decision.outcome === 'checkin') return { verdict: 'uncertain', score };
+  if (ALIGNED_REASONS.has(decision.reason)) return { verdict: 'aligned', score };
+  // The policy permits the site, which says nothing about how close it is to the intent.
+  if (decision.reason === 'allowed_category') return { verdict: 'aligned', score: null };
+  return { verdict: 'uncertain', score: null };
+}
+
+/** The same for an AI answer: its confidence counts toward or against alignment. */
+export function alignmentOfModel({ isAligned, confidence }, threshold) {
+  const score = Math.round((isAligned ? confidence : 1 - confidence) * 100) / 100;
+  if (confidence < threshold) return { verdict: 'uncertain', score };
+  return { verdict: isAligned ? 'aligned' : 'drift', score };
 }

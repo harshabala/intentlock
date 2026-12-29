@@ -1,0 +1,199 @@
+<template id="view-session-complete">
+  <main id="session-complete" class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="seal-card-enter relative z-10 w-full max-w-[560px] bg-light-surface border border-light-outline rounded-sm p-xl flex flex-col gap-lg"
+    >
+      <header class="flex flex-wrap items-center justify-between gap-sm">
+        <span
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0"
+        >
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="complete-badge">Intent completed</span>
+        </span>
+
+        <button
+          id="replay-seal-btn"
+          type="button"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap shrink-0"
+        >
+          <i class="ph ph-arrows-clockwise text-[14px]" aria-hidden="true"></i>
+          <span>Replay seal</span>
+        </button>
+      </header>
+
+      <section class="relative border border-light-outline-variant rounded-sm bg-light-surface-container-low overflow-hidden flex flex-col items-center text-center">
+        <div class="h-sm w-full dither-25 border-b border-light-outline-variant" aria-hidden="true"></div>
+        <div class="p-lg flex flex-col items-center gap-md w-full">
+
+        <div class="relative z-10 w-[144px] h-[144px] flex items-center justify-center">
+          <svg id="completion-seal-svg" class="flow-svg w-[144px] h-[144px]" viewBox="0 0 144 144" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="seal-dither-halo" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.25" height="1.25" class="fill-ink" opacity="0.22"/>
+                <rect x="2" y="2" width="1.25" height="1.25" class="fill-ink" opacity="0.22"/>
+              </pattern>
+            </defs>
+
+            <circle cx="72" cy="72" r="64" stroke="url(#seal-dither-halo)" stroke-width="8"/>
+
+            <circle id="seal-wave-ring" class="seal-wave stroke-ink" cx="72" cy="72" r="54" stroke-width="1" style="transform-box: fill-box; transform-origin: center;"/>
+            <circle id="seal-wave-ring-2" class="seal-wave-dither stroke-ink" cx="72" cy="72" r="54" stroke-width="1" stroke-dasharray="1.5 3.5" style="transform-box: fill-box; transform-origin: center;"/>
+
+            <g class="seal-orbit" style="transform-box: fill-box; transform-origin: center;">
+              <circle cx="72" cy="72" r="60" class="stroke-ink" stroke-width="1" stroke-dasharray="2 6"/>
+            </g>
+
+            <circle
+              id="seal-progress-arc"
+              class="seal-arc-animate stroke-ink"
+              cx="72"
+              cy="72"
+              r="54"
+              stroke-width="3.5"
+              transform="rotate(-90 72 72)"
+            />
+
+            <g class="seal-orbit-ccw" style="transform-box: fill-box; transform-origin: center;">
+              <circle cx="72" cy="72" r="40" class="stroke-rule" stroke-width="1" stroke-dasharray="4 4"/>
+            </g>
+            <line x1="72" y1="12" x2="72" y2="24" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="72" y1="120" x2="72" y2="132" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="12" y1="72" x2="24" y2="72" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="120" y1="72" x2="132" y2="72" class="stroke-ink" stroke-width="1.5"/>
+
+            <polygon id="seal-chevron" class="seal-chevron-snap" points="72,4 68,10 76,10" fill="#FF2A00" style="transform-box: fill-box; transform-origin: center;"/>
+          </svg>
+
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span id="seal-score-value" class="font-headline text-headline-lg text-light-on-surface tabular-nums leading-none" aria-hidden="true">100%</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase mt-1" id="seal-label" aria-hidden="true">Locked</span>
+          </div>
+        </div>
+
+        <div class="relative z-10 flex flex-col gap-xs max-w-md w-full min-w-0">
+          <h1 id="complete-heading" class="font-headline text-headline-lg text-light-on-surface text-balance">
+            Goal achieved with zero drift.
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            <span id="complete-lead">You stayed aligned for the entire session:</span> <span id="complete-intent" class="text-light-on-surface font-medium break-words"></span>.
+          </p>
+        </div>
+        </div>
+      </section>
+
+      <dl class="grid grid-cols-2 sm:grid-cols-4 gap-md border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Aligned</dt>
+          <dd id="stat-aligned" class="font-title text-title-md text-light-on-surface tabular-nums whitespace-nowrap">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Budget</dt>
+          <dd id="stat-budget" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="inline-flex items-center gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Drifts</span>
+            <span class="info-tip-wrap">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About drift count">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span id="drift-tip" role="tooltip" class="info-tip-panel tip-right">Zero off-intent tabs or override requests were recorded during this session.</span>
+            </span>
+          </dt>
+          <dd id="stat-drifts" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Streak</dt>
+          <dd id="stat-streak" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+      </dl>
+
+      <div id="density-block" class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <span id="density-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus density</span>
+          <span id="density-status" class="font-label text-label-sm text-light-on-surface tabular-nums whitespace-nowrap"></span>
+        </div>
+        <div id="complete-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+      </div>
+
+      <form id="completion-note-form" class="flex flex-col gap-xs">
+        <label for="completion-note" class="font-label text-label-sm text-light-on-surface-variant uppercase">
+          Log outcome (optional)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-sm">
+          <input
+            id="completion-note"
+            data-component-type="input"
+            data-component-variant="text"
+            type="text"
+              maxlength="280"
+              autocomplete="off"
+              aria-describedby="note-saved-msg note-error-msg"
+              placeholder="e.g. Sent Q3 draft for review"
+            class="flex-1 min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded-sm font-body text-body-md focus:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+          <button
+            id="save-note-btn"
+            type="submit"
+            class="keycap-secondary shrink-0 inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+          >
+            <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+            <span id="save-note-label">Save note</span>
+          </button>
+        </div>
+        <p id="note-saved-msg" role="status" hidden class="font-label text-label-sm text-light-on-surface-variant">
+          Outcome saved to local session history.
+        </p>
+          <p id="note-error-msg" role="alert" hidden class="font-label text-label-sm text-light-on-surface border-l-2 border-signal pl-sm break-words"></p>
+      </form>
+
+      <div id="domains-block" class="border-t border-light-outline-variant pt-md flex flex-col gap-sm">
+        <button
+          id="domains-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="domains-breakdown"
+          class="w-full flex items-center justify-between gap-md text-left hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span id="domains-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Domain breakdown</span>
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+            <span id="domains-toggle-label">Inspect</span>
+            <i id="domains-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+          </span>
+        </button>
+        <ul id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs"></ul>
+      </div>
+
+      <footer class="pt-md border-t border-light-outline-variant flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-sm">
+        <a
+          id="view-report-link"
+            href="history.html"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <i class="ph ph-chart-bar text-[16px]" aria-hidden="true"></i>
+          <span>View full report</span>
+        </a>
+
+        <a
+          id="start-new-link"
+            href="newtab.html"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+          <span>Start new session</span>
+        </a>
+      </footer>
+    </article>
+  </main>
+</template>

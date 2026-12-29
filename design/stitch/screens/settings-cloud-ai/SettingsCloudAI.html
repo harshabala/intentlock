@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Settings (Cloud AI &amp; Provider Setup)</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../new-tab/NewTab.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <header class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Settings</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          Policy, AI engine, visual comfort, and device data.
+        </p>
+      </header>
+
+      <!-- Section 1: Lock Strength -->
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md" style="--stagger: 1;">
+        <div class="flex items-center gap-xs">
+          <i class="ph ph-sliders text-[18px] text-light-on-surface" aria-hidden="true"></i>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Lock strength</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="inline-flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Default work mode</span>
+              <span class="info-tip-wrap">
+                <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About work modes">
+                  <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                </button>
+                <span role="tooltip" class="info-tip-panel">Deep Work blocks distracting sites immediately. Research allows broader reading before intervening.</span>
+              </span>
+            </div>
+            <div class="seg-group grid grid-cols-2 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn min-h-[44px] px-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">Deep Work</span>
+              </button>
+              <button type="button" class="seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Research</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="inline-flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intervention strictness</span>
+              <span class="info-tip-wrap">
+                <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About intervention strictness">
+                  <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                </button>
+                <span role="tooltip" class="info-tip-panel tip-right">Controls how quickly IntentLock intervenes when a tab drifts from your declared intent.</span>
+              </span>
+            </div>
+            <div class="seg-group grid grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn min-h-[44px] px-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">Gentle</span>
+              </button>
+              <button type="button" class="seg-btn min-h-[44px] px-xs bg-light-primary text-light-on-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">Balanced</span>
+              </button>
+              <button type="button" class="seg-btn min-h-[44px] px-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">Strict</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Extended AI Engine (Built-in rules / Local AI / Cloud AI + Custom Provider) -->
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm flex flex-col" style="--stagger: 2;">
+        <button
+          id="ai-disclosure-btn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="ai-submenu"
+          class="w-full p-lg flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <div class="flex items-center gap-sm min-w-0">
+            <i id="ai-header-icon" class="ph ph-cloud text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 id="ai-panel-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface truncate">Cloud AI</h2>
+              <span id="ai-summary-label" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">OpenAI · gpt-4o-mini · No key saved</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="inline-flex items-center justify-center gap-xs w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">
+              <span id="ai-header-dot" class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+              <span>Configure</span>
+            </span>
+            <i id="ai-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" style="transform: rotate(180deg);" aria-hidden="true"></i>
+          </div>
+        </button>
+
+        <div id="ai-submenu" class="px-lg pb-lg pt-md border-t border-light-outline-variant flex flex-col gap-md">
+          <!-- 1. Engine Choice (Built-in rules / Local AI / Cloud AI) -->
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Engine</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About AI engines">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Only one engine is active at a time. Built-in rules run deterministically without any model.</span>
+                </span>
+              </div>
+              <span id="engine-mode-badge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Active: Cloud AI</span>
+            </div>
+            <div id="engine-seg-group" class="grid grid-cols-1 sm:grid-cols-3 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" data-engine="rules" class="engine-btn seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Built-in rules</span>
+              </button>
+              <button type="button" data-engine="local" class="engine-btn seg-btn min-h-[44px] px-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Local AI</span>
+              </button>
+              <button type="button" data-engine="cloud" class="engine-btn seg-btn min-h-[44px] px-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+                <span data-design-text-token="label-sm">Cloud AI</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Built-in Rules Only Notice -->
+          <div id="rules-only-panel" hidden class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <i class="ph ph-shield-check text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Built-in rules active (AI off)</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Site policies and domain keyword matching guard every session locally. No model or API key is required.
+            </p>
+          </div>
+
+          <!-- AI Provider Configuration Body (Local AI or Cloud AI) -->
+          <div id="ai-config-body" class="flex flex-col gap-md">
+            <!-- 2. Provider List + 3. API Key -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <!-- Provider Dropdown -->
+              <div class="flex flex-col gap-xs relative" id="provider-dropdown">
+                <div class="inline-flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider</span>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About providers">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Choose a Cloud provider (OpenAI, Google Gemini, xAI Grok), Local runtime (Ollama, LM Studio), or Custom provider.</span>
+                  </span>
+                </div>
+                <button
+                  id="provider-trigger"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  class="seg-btn min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md flex items-center justify-between gap-sm focus:outline-none focus:ring-2 focus:ring-light-outline"
+                >
+                  <span id="provider-value" class="truncate">OpenAI</span>
+                  <i class="ph ph-caret-down text-[16px] shrink-0" aria-hidden="true"></i>
+                </button>
+                <ul
+                  id="provider-menu"
+                  role="listbox"
+                  hidden
+                  class="absolute left-0 right-0 top-full mt-xs z-30 bg-light-surface border border-light-outline rounded-sm divide-y divide-light-outline-variant max-h-[280px] overflow-y-auto"
+                >
+                  <li role="option" data-provider="openai" data-engine="cloud" data-label="OpenAI" data-model="gpt-4o-mini" data-endpoint="https://api.openai.com/v1/chat/completions" aria-selected="true" class="provider-opt cursor-pointer px-md py-sm bg-light-primary text-light-on-primary font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>OpenAI</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-80">Cloud</span>
+                  </li>
+                  <li role="option" data-provider="gemini" data-engine="cloud" data-label="Google Gemini" data-model="gemini-2.5-flash" data-endpoint="https://generativelanguage.googleapis.com/v1beta/models" aria-selected="false" class="provider-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>Google Gemini</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-70">Cloud</span>
+                  </li>
+                  <li role="option" data-provider="grok" data-engine="cloud" data-label="xAI Grok" data-model="grok-3-mini" data-endpoint="https://api.x.ai/v1/chat/completions" aria-selected="false" class="provider-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>xAI Grok</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-70">Cloud</span>
+                  </li>
+                  <li role="option" data-provider="ollama" data-engine="local" data-label="Ollama" data-model="llama3.2:3b" data-endpoint="http://localhost:11434/api/chat" aria-selected="false" class="provider-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>Ollama</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-70">Local</span>
+                  </li>
+                  <li role="option" data-provider="lmstudio" data-engine="local" data-label="LM Studio" data-model="local-model" data-endpoint="http://localhost:1234/v1/chat/completions" aria-selected="false" class="provider-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>LM Studio</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-70">Local</span>
+                  </li>
+                  <li role="option" data-provider="custom" data-engine="custom" data-label="Custom provider" data-model="custom-model" data-endpoint="https://api.example.com/v1/chat/completions" aria-selected="false" class="provider-opt cursor-pointer px-md py-sm bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md flex items-center justify-between gap-sm">
+                    <span>Custom provider</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-70">Custom</span>
+                  </li>
+                </ul>
+              </div>
+
+              <!-- 3. Masked API Key Field -->
+              <div id="api-key-group" class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-xs">
+                  <label for="api-key-input" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">API key</label>
+                  <span id="key-saved-pill" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface uppercase">Saved · Masked</span>
+                </div>
+                <div class="relative flex items-center">
+                  <input
+                    id="api-key-input"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="sk-..."
+                    class="min-h-[44px] w-full pl-md pr-xl bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                  <i id="api-key-lock-icon" class="ph ph-lock-key text-[16px] text-light-on-surface-variant absolute right-3 pointer-events-none" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Session Memory Note (under API key) -->
+            <p id="api-key-note" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant -mt-xs">
+              Kept in session memory and cleared when the browser closes.
+            </p>
+
+            <!-- 5. Custom Provider Fields (shown when Custom provider is active) -->
+            <div id="custom-provider-fields" hidden class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface uppercase">Custom provider configuration</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Custom</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider name</span>
+                  <input
+                    id="custom-name-input"
+                    type="text"
+                    value=""
+                    placeholder="My Gateway"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">API format</span>
+                  <select
+                    id="custom-format-select"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                    <option value="openai">OpenAI-compatible</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="ollama">Ollama</option>
+                  </select>
+                </label>
+
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Authentication</span>
+                  <select
+                    id="custom-auth-select"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                    <option value="bearer">Bearer token</option>
+                    <option value="header">API key header</option>
+                    <option value="query">Query parameter</option>
+                    <option value="none">None</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- 4. Advanced (Collapsed by default): Model & API endpoint -->
+            <div class="border border-light-outline-variant rounded-sm flex flex-col">
+              <button
+                id="advanced-disclosure-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="advanced-submenu"
+                class="w-full px-md py-sm min-h-[44px] flex items-center justify-between gap-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
+              >
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Advanced</span>
+                <div class="flex items-center gap-xs">
+                  <span id="advanced-summary" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Model &amp; endpoint</span>
+                  <i id="advanced-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
+                </div>
+              </button>
+
+              <div id="advanced-submenu" hidden class="px-md pb-md pt-sm border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Model</span>
+                  <input
+                    id="model-input"
+                    type="text"
+                    value="gpt-4o-mini"
+                    placeholder="gpt-4o-mini"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">API endpoint</span>
+                  <input
+                    id="endpoint-input"
+                    type="url"
+                    value="https://api.openai.com/v1/chat/completions"
+                    placeholder="https://api.openai.com/v1/chat/completions"
+                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+                  >
+                </label>
+              </div>
+            </div>
+
+            <!-- 7. Plain Privacy Line (shown only for Cloud AI) -->
+            <p id="cloud-privacy-line" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Your intent and the site's address (never the full page address or contents) are sent directly to your chosen provider.
+            </p>
+          </div>
+
+          <!-- Status Banner (All 8 Lifecycle States) -->
+          <div id="ai-status-box" role="status" class="p-sm px-md border border-light-outline-variant bg-light-surface-container-low rounded-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-light-on-surface-variant shrink-0" aria-hidden="true"></span>
+              <span id="ai-status-text" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface truncate">Nothing set up · Enter an API key or switch to Local AI.</span>
+            </div>
+            <span id="ai-status-meta" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap shrink-0">IDLE</span>
+          </div>
+
+          <!-- 6. Actions: Save, Test connection, Remove key (uniform rail) -->
+          <div id="ai-actions-row" class="pt-sm border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-sm">
+            <button
+              id="save-ai-btn"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap"
+            >
+              <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Save</span>
+            </button>
+            <button
+              id="test-ai-btn"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap hover:bg-light-surface-container-low"
+            >
+              <i class="ph ph-plugs-connected text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Test connection</span>
+            </button>
+            <button
+              id="remove-key-btn"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-lg whitespace-nowrap hover:border-light-outline hover:bg-light-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i class="ph ph-key text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Remove key</span>
+            </button>
+          </div>
+
+          <!-- Interactive State Inspector (All 8 Gap-1 States) -->
+          <div class="pt-sm border-t border-light-outline-variant flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Preview state</span>
+            <div class="flex flex-wrap gap-xs">
+              <button type="button" data-sim-state="empty" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Nothing set up</button>
+              <button type="button" data-sim-state="saved" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Key saved</button>
+              <button type="button" data-sim-state="testing" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Testing</button>
+              <button type="button" data-sim-state="connected" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Connected</button>
+              <button type="button" data-sim-state="rejected" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Key missing / rejected</button>
+              <button type="button" data-sim-state="unreachable" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Unreachable</button>
+              <button type="button" data-sim-state="saving" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Saving</button>
+              <button type="button" data-sim-state="save_failed" class="sim-state-btn seg-btn px-sm py-xs border border-light-outline-variant rounded-sm bg-light-surface text-light-on-surface-variant font-label text-label-sm">Save failed</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Appearance & Visual Safety -->
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col divide-y divide-light-outline-variant" style="--stagger: 3;">
+        <div class="pb-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm min-w-0 flex-1">
+            <i class="ph ph-eye text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Photosensitive safe mode</h2>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Disable animated dithering and burst flashes.
+              </p>
+            </div>
+          </div>
+          <button
+            id="dither-safety-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 w-[136px] min-h-[44px] inline-flex items-center justify-center px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-lg">Dither: On</span>
+          </button>
+        </div>
+
+        <div class="pt-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm min-w-0 flex-1">
+            <i class="ph ph-circle-half text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Workspace theme</h2>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Toggle light paper and dark mode.
+              </p>
+            </div>
+          </div>
+          <button
+            id="workspace-theme-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 w-[136px] min-h-[44px] inline-flex items-center justify-center px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-lg">Theme: Light</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 4: Site Policies (Progressive Disclosure Submenu) -->
+      <section class="spring-enter bg-light-surface border border-light-outline rounded-sm flex flex-col" style="--stagger: 4;">
+        <button
+          id="policies-disclosure-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="policies-submenu"
+          class="w-full p-lg flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <div class="flex items-center gap-sm">
+            <i class="ph ph-globe text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Site policies</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">4 categories · 3 blocked, 1 warn</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="inline-flex items-center justify-center w-[112px] px-sm py-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface">Edit rules</span>
+            <i id="policies-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
+          </div>
+        </button>
+
+        <div id="policies-submenu" hidden class="px-lg pb-lg flex flex-col divide-y divide-light-outline-variant border-t border-light-outline-variant">
+          <div class="py-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Social Media</span>
+            <div class="seg-group grid grid-cols-3 w-[216px] shrink-0 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn px-md py-xs bg-light-primary text-light-on-primary font-label text-label-sm">block</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">warn</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">allow</button>
+            </div>
+          </div>
+
+          <div class="py-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Short Video &amp; YouTube</span>
+            <div class="seg-group grid grid-cols-3 w-[216px] shrink-0 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn px-md py-xs bg-light-primary text-light-on-primary font-label text-label-sm">block</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">warn</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">allow</button>
+            </div>
+          </div>
+
+          <div class="py-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">News &amp; Forums</span>
+            <div class="seg-group grid grid-cols-3 w-[216px] shrink-0 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">block</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-primary text-light-on-primary font-label text-label-sm">warn</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">allow</button>
+            </div>
+          </div>
+
+          <div class="py-sm flex items-center justify-between gap-md">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Gaming &amp; Streaming</span>
+            <div class="seg-group grid grid-cols-3 w-[216px] shrink-0 border border-light-outline rounded-sm overflow-hidden">
+              <button type="button" class="seg-btn px-md py-xs bg-light-primary text-light-on-primary font-label text-label-sm">block</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">warn</button>
+              <button type="button" class="seg-btn px-md py-xs bg-light-surface text-light-on-surface-variant font-label text-label-sm">allow</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Keyboard Shortcuts -->
+      <section class="spring-enter border border-light-outline-variant rounded-sm p-lg flex flex-col gap-md" style="--stagger: 5;">
+        <div class="flex items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <i class="ph ph-keyboard text-[18px] text-light-on-surface" aria-hidden="true"></i>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Global keys across session, intervention, and settings views.</p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm text-light-on-surface-variant whitespace-nowrap shrink-0">? anywhere</span>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+          <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Start / submit intent</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Enter</dd>
+          </div>
+          <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Pause / resume session</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Space</dd>
+          </div>
+          <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Check-in HUD quick actions</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">1 / 2 / 3</dd>
+          </div>
+          <div class="flex items-center justify-between gap-sm p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Close dialog / cancel</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface border border-light-outline-variant rounded-sm text-light-on-surface shrink-0">Esc</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Section 6: Data & Diagnostics -->
+      <section class="spring-enter border border-light-outline-variant rounded-sm p-lg flex flex-col sm:flex-row sm:items-center justify-between gap-md" style="--stagger: 6;">
+        <div class="flex flex-col gap-xs">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Diagnostics &amp; local data</h2>
+          <p id="clear-data-note" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">All logs stay on this device.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-sm shrink-0 w-full sm:w-auto">
+          <a href="../diagnostics/Diagnostics.html" data-component-type="button" class="inline-flex items-center justify-center gap-xs w-full sm:w-[144px] min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap shrink-0 hover:bg-light-surface-container-low">
+            <i class="ph ph-terminal-window text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">View log</span>
+          </a>
+          <button id="clear-data-btn" type="button" class="inline-flex items-center justify-center gap-xs w-full sm:w-[144px] min-h-[44px] px-md bg-light-surface text-light-on-surface border-2 border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap shrink-0 transition-colors duration-state-change hover:bg-light-primary hover:text-light-on-primary">
+            <i class="ph ph-trash text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Clear data</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-light-outline-variant pb-sm">
+        <h2 id="shortcuts-title" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+        <button id="close-shortcuts" type="button" data-component-variant="icon" aria-label="Close" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+        </button>
+      </header>
+      <dl class="flex flex-col gap-sm text-body-md">
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Open shortcuts</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">?</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Close dialog</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Esc</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      const reducedMotion = () =>
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.getAttribute('data-reduce-dither') === 'true';
+
+      function bindDisclosure(btnId, panelId, caretId) {
+        const btn = document.getElementById(btnId);
+        const panel = document.getElementById(panelId);
+        const caret = document.getElementById(caretId);
+        if (!btn || !panel) return;
+        btn.addEventListener('click', () => {
+          const open = panel.hidden;
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (caret) caret.style.transform = open ? 'rotate(180deg)' : '';
+          if (open) {
+            panel.classList.remove('surface-exit');
+            panel.hidden = false;
+            if (!reducedMotion()) panel.classList.add('disclosure-enter');
+          } else {
+            panel.classList.remove('disclosure-enter');
+            if (reducedMotion()) {
+              panel.hidden = true;
+            } else {
+              panel.classList.add('surface-exit');
+              window.setTimeout(() => {
+                if (panel.classList.contains('surface-exit')) {
+                  panel.hidden = true;
+                  panel.classList.remove('surface-exit');
+                }
+              }, 150);
+            }
+          }
+        });
+      }
+      bindDisclosure('ai-disclosure-btn', 'ai-submenu', 'ai-caret');
+      bindDisclosure('advanced-disclosure-btn', 'advanced-submenu', 'advanced-caret');
+      bindDisclosure('policies-disclosure-btn', 'policies-submenu', 'policies-caret');
+
+      // Generic segmented controls (Lock strength + Site policies)
+      document.querySelectorAll('.seg-group').forEach((group) => {
+        const btns = group.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            btns.forEach((b) => {
+              b.classList.remove('bg-light-primary', 'text-light-on-primary');
+              b.classList.add('bg-light-surface', 'text-light-on-surface-variant');
+            });
+            btn.classList.remove('bg-light-surface', 'text-light-on-surface', 'text-light-on-surface-variant');
+            btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          });
+        });
+      });
+
+      // --- Cloud AI / Local AI / Built-in Rules Controller ---
+      const panelTitle = document.getElementById('ai-panel-title');
+      const summaryLabel = document.getElementById('ai-summary-label');
+      const headerIcon = document.getElementById('ai-header-icon');
+      const headerDot = document.getElementById('ai-header-dot');
+      const engineModeBadge = document.getElementById('engine-mode-badge');
+      const engineBtns = document.querySelectorAll('.engine-btn');
+      const rulesOnlyPanel = document.getElementById('rules-only-panel');
+      const aiConfigBody = document.getElementById('ai-config-body');
+      const providerTrigger = document.getElementById('provider-trigger');
+      const providerMenu = document.getElementById('provider-menu');
+      const providerValue = document.getElementById('provider-value');
+      const providerOpts = document.querySelectorAll('.provider-opt');
+      const apiKeyGroup = document.getElementById('api-key-group');
+      const apiKeyInput = document.getElementById('api-key-input');
+      const apiKeyNote = document.getElementById('api-key-note');
+      const keySavedPill = document.getElementById('key-saved-pill');
+      const customFields = document.getElementById('custom-provider-fields');
+      const customNameInput = document.getElementById('custom-name-input');
+      const customAuthSelect = document.getElementById('custom-auth-select');
+      const modelInput = document.getElementById('model-input');
+      const endpointInput = document.getElementById('endpoint-input');
+      const cloudPrivacyLine = document.getElementById('cloud-privacy-line');
+      const statusBox = document.getElementById('ai-status-box');
+      const statusDot = document.getElementById('ai-status-dot');
+      const statusText = document.getElementById('ai-status-text');
+      const statusMeta = document.getElementById('ai-status-meta');
+      const saveBtn = document.getElementById('save-ai-btn');
+      const testBtn = document.getElementById('test-ai-btn');
+      const removeKeyBtn = document.getElementById('remove-key-btn');
+      const simStateBtns = document.querySelectorAll('.sim-state-btn');
+
+      let activeEngine = 'cloud'; // 'rules' | 'local' | 'cloud'
+      let activeProvider = 'openai'; // 'openai' | 'gemini' | 'grok' | 'ollama' | 'lmstudio' | 'custom'
+      let keySaved = false;
+      let currentState = 'empty';
+
+      function getProviderDisplayName() {
+        if (activeProvider === 'custom') {
+          return (customNameInput.value || '').trim() || 'Custom provider';
+        }
+        const opt = document.querySelector('.provider-opt[data-provider="' + activeProvider + '"]');
+        return opt ? opt.dataset.label : 'OpenAI';
+      }
+
+      function needsApiKey() {
+        if (activeEngine === 'rules') return false;
+        if (activeProvider === 'custom') return customAuthSelect.value !== 'none';
+        return activeEngine === 'cloud';
+      }
+
+      function updateHeaderSummary() {
+        if (activeEngine === 'rules') {
+          panelTitle.textContent = 'Built-in rules';
+          summaryLabel.textContent = 'No AI · Deterministic domain & keyword matching';
+          headerIcon.className = 'ph ph-shield-check text-[18px] text-light-on-surface shrink-0';
+          engineModeBadge.textContent = 'Active: Built-in rules';
+          return;
+        }
+        if (activeEngine === 'local') {
+          panelTitle.textContent = 'Local AI';
+          headerIcon.className = 'ph ph-cpu text-[18px] text-light-on-surface shrink-0';
+          engineModeBadge.textContent = 'Active: Local AI';
+          summaryLabel.textContent = getProviderDisplayName() + ' · ' + (modelInput.value || 'default');
+          return;
+        }
+        panelTitle.textContent = 'Cloud AI';
+        headerIcon.className = 'ph ph-cloud text-[18px] text-light-on-surface shrink-0';
+        engineModeBadge.textContent = 'Active: Cloud AI';
+        const keyNote = needsApiKey() ? (keySaved ? 'Key saved' : 'No key saved') : 'No auth';
+        summaryLabel.textContent = getProviderDisplayName() + ' · ' + (modelInput.value || 'gpt-4o-mini') + ' · ' + keyNote;
+      }
+
+      function syncVisibility() {
+        const isRules = activeEngine === 'rules';
+        rulesOnlyPanel.hidden = !isRules;
+        aiConfigBody.hidden = isRules;
+
+        const showCustom = !isRules && activeProvider === 'custom';
+        customFields.hidden = !showCustom;
+
+        const showKey = needsApiKey();
+        apiKeyGroup.hidden = !showKey;
+        apiKeyNote.hidden = !showKey;
+        keySavedPill.hidden = !(showKey && keySaved);
+
+        cloudPrivacyLine.hidden = activeEngine !== 'cloud';
+        removeKeyBtn.disabled = !showKey || !keySaved;
+        testBtn.disabled = isRules;
+
+        updateHeaderSummary();
+      }
+
+      function setStatus(stateKey) {
+        currentState = stateKey;
+        simStateBtns.forEach((b) => {
+          const active = b.dataset.simState === stateKey;
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('border-light-outline', active);
+          b.classList.toggle('bg-light-surface', !active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+          b.classList.toggle('border-light-outline-variant', !active);
+        });
+
+        statusBox.classList.remove('border-signal', 'border-light-outline', 'border-light-outline-variant');
+        statusDot.className = 'w-2 h-2 rounded-full shrink-0';
+        headerDot.className = 'w-2 h-2 rounded-full shrink-0';
+
+        if (stateKey === 'empty') {
+          keySaved = false;
+          apiKeyInput.value = '';
+          apiKeyInput.placeholder = 'sk-...';
+          statusBox.classList.add('border-light-outline-variant');
+          statusDot.classList.add('bg-light-on-surface-variant');
+          headerDot.classList.add('bg-signal');
+          statusText.textContent = 'Nothing set up · Enter an API key or switch to Local AI.';
+          statusMeta.textContent = 'IDLE';
+        } else if (stateKey === 'saved') {
+          keySaved = true;
+          apiKeyInput.value = '';
+          apiKeyInput.placeholder = '•••••••••••••••• (saved in session)';
+          statusBox.classList.add('border-light-outline');
+          statusDot.classList.add('bg-light-primary');
+          headerDot.classList.add('bg-light-primary');
+          statusText.textContent = 'Key saved in session memory · Ready to test connection.';
+          statusMeta.textContent = 'SAVED';
+        } else if (stateKey === 'testing') {
+          statusBox.classList.add('border-light-outline');
+          statusDot.classList.add('bg-light-primary', 'signal-pulse');
+          headerDot.classList.add('bg-light-primary');
+          statusText.textContent = 'Testing connection to ' + getProviderDisplayName() + '...';
+          statusMeta.textContent = 'PING';
+        } else if (stateKey === 'connected') {
+          keySaved = needsApiKey() ? true : keySaved;
+          if (keySaved) {
+            apiKeyInput.value = '';
+            apiKeyInput.placeholder = '•••••••••••••••• (saved in session)';
+          }
+          statusBox.classList.add('border-light-outline');
+          statusDot.classList.add('bg-light-primary');
+          headerDot.classList.add('bg-light-primary');
+          statusText.textContent = 'Connected to ' + getProviderDisplayName() + ' · Model responded cleanly.';
+          statusMeta.textContent = '142 MS';
+        } else if (stateKey === 'rejected') {
+          statusBox.classList.add('border-signal');
+          statusDot.classList.add('bg-signal');
+          headerDot.classList.add('bg-signal');
+          statusText.textContent = 'API key missing or rejected (HTTP 401). Check your key and try again.';
+          statusMeta.textContent = '401 ERR';
+        } else if (stateKey === 'unreachable') {
+          statusBox.classList.add('border-signal');
+          statusDot.classList.add('bg-signal');
+          headerDot.classList.add('bg-signal');
+          statusText.textContent = 'Provider unreachable at ' + (endpointInput.value || 'endpoint') + '.';
+          statusMeta.textContent = 'NET ERR';
+        } else if (stateKey === 'saving') {
+          statusBox.classList.add('border-light-outline');
+          statusDot.classList.add('bg-light-primary', 'signal-pulse');
+          headerDot.classList.add('bg-light-primary');
+          statusText.textContent = 'Saving provider configuration to session memory...';
+          statusMeta.textContent = 'SAVING';
+        } else if (stateKey === 'save_failed') {
+          statusBox.classList.add('border-signal');
+          statusDot.classList.add('bg-signal');
+          headerDot.classList.add('bg-signal');
+          statusText.textContent = 'Save failed · Extension session storage did not respond.';
+          statusMeta.textContent = 'SAVE ERR';
+        }
+
+        syncVisibility();
+        if (window.ilAnnounce) window.ilAnnounce(statusText.textContent);
+      }
+
+      function selectEngine(nextEngine) {
+        activeEngine = nextEngine;
+        engineBtns.forEach((b) => {
+          const active = b.dataset.engine === nextEngine;
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('bg-light-surface', !active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+        });
+
+        if (nextEngine === 'cloud' && (activeProvider === 'ollama' || activeProvider === 'lmstudio')) {
+          selectProvider('openai', false);
+        } else if (nextEngine === 'local' && (activeProvider === 'openai' || activeProvider === 'gemini' || activeProvider === 'grok')) {
+          selectProvider('ollama', false);
+        }
+        syncVisibility();
+      }
+
+      function selectProvider(providerId, syncEngine = true) {
+        const opt = document.querySelector('.provider-opt[data-provider="' + providerId + '"]');
+        if (!opt) return;
+        activeProvider = providerId;
+        providerValue.textContent = opt.dataset.label;
+        modelInput.value = opt.dataset.model;
+        endpointInput.value = opt.dataset.endpoint;
+
+        providerOpts.forEach((o) => {
+          const selected = o.dataset.provider === providerId;
+          o.setAttribute('aria-selected', selected ? 'true' : 'false');
+          o.classList.toggle('bg-light-primary', selected);
+          o.classList.toggle('text-light-on-primary', selected);
+          o.classList.toggle('bg-light-surface', !selected);
+          o.classList.toggle('text-light-on-surface', !selected);
+        });
+
+        if (syncEngine) {
+          if (opt.dataset.engine === 'local') selectEngine('local');
+          else if (opt.dataset.engine === 'cloud') selectEngine('cloud');
+          else if (activeEngine === 'rules') selectEngine('cloud');
+        }
+        syncVisibility();
+      }
+
+      engineBtns.forEach((b) => b.addEventListener('click', () => selectEngine(b.dataset.engine)));
+
+      providerTrigger.addEventListener('click', () => {
+        const open = !providerMenu.hidden;
+        providerMenu.hidden = open;
+        providerTrigger.setAttribute('aria-expanded', open ? 'false' : 'true');
+      });
+
+      providerOpts.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          selectProvider(opt.dataset.provider, true);
+          providerMenu.hidden = true;
+          providerTrigger.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('provider-dropdown').contains(e.target)) {
+          providerMenu.hidden = true;
+          providerTrigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      customNameInput.addEventListener('input', updateHeaderSummary);
+      customAuthSelect.addEventListener('change', syncVisibility);
+      modelInput.addEventListener('input', updateHeaderSummary);
+
+      saveBtn.addEventListener('click', () => {
+        if (activeEngine === 'rules') {
+          setStatus('saving');
+          setTimeout(() => {
+            statusText.textContent = 'Built-in rules saved · AI disabled.';
+            statusMeta.textContent = 'SAVED';
+            syncVisibility();
+          }, 350);
+          return;
+        }
+        const typedKey = (apiKeyInput.value || '').trim();
+        if (needsApiKey() && !typedKey && !keySaved) {
+          setStatus('rejected');
+          return;
+        }
+        setStatus('saving');
+        setTimeout(() => {
+          if (needsApiKey() && typedKey) {
+            keySaved = true;
+            apiKeyInput.value = '';
+          }
+          setStatus('saved');
+        }, 400);
+      });
+
+      testBtn.addEventListener('click', () => {
+        if (needsApiKey() && !keySaved && !(apiKeyInput.value || '').trim()) {
+          setStatus('rejected');
+          return;
+        }
+        setStatus('testing');
+        setTimeout(() => setStatus('connected'), 550);
+      });
+
+      removeKeyBtn.addEventListener('click', () => {
+        keySaved = false;
+        apiKeyInput.value = '';
+        setStatus('empty');
+      });
+
+      simStateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (activeEngine === 'rules') selectEngine('cloud');
+          setStatus(btn.dataset.simState);
+        });
+      });
+
+      // Initialize default view
+      setStatus('empty');
+
+      // Section 6: Clear data
+      const clearBtn = document.getElementById('clear-data-btn');
+      const clearNote = document.getElementById('clear-data-note');
+      let clearArmed = false;
+      clearBtn.addEventListener('click', () => {
+        if (!clearArmed) {
+          clearArmed = true;
+          clearBtn.querySelector('span').textContent = 'Confirm clear?';
+          clearNote.textContent = 'Click again to purge local session logs.';
+        } else {
+          clearArmed = false;
+          clearBtn.querySelector('span').textContent = 'Cleared';
+          clearNote.textContent = 'Local logs cleared on this device.';
+          setTimeout(() => { clearBtn.querySelector('span').textContent = 'Clear data'; }, 1600);
+        }
+      });
+
+      // Dither & Workspace Theme toggles
+      const ditherToggle = document.getElementById('dither-safety-toggle');
+      function syncDitherBtn() {
+        const reduced = localStorage.getItem('intentlock_reduce_dither') === 'true';
+        ditherToggle.setAttribute('aria-pressed', reduced ? 'true' : 'false');
+        ditherToggle.querySelector('span').textContent = reduced ? 'Safe mode: On' : 'Dither: On';
+        ditherToggle.classList.toggle('bg-light-primary', reduced);
+        ditherToggle.classList.toggle('text-light-on-primary', reduced);
+        ditherToggle.classList.toggle('bg-light-surface', !reduced);
+        ditherToggle.classList.toggle('text-light-on-surface', !reduced);
+      }
+      syncDitherBtn();
+      ditherToggle.addEventListener('click', () => {
+        const next = localStorage.getItem('intentlock_reduce_dither') !== 'true';
+        window.dispatchEvent(new CustomEvent('intentlock:dither-toggle', { detail: { reduced: next } }));
+        syncDitherBtn();
+      });
+
+      const themeToggle = document.getElementById('workspace-theme-toggle');
+      function syncThemeBtn() {
+        const dark = localStorage.getItem('intentlock_workspace_dark') === 'true';
+        themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        themeToggle.querySelector('span').textContent = dark ? 'Theme: Dark' : 'Theme: Light';
+        themeToggle.classList.toggle('bg-light-primary', dark);
+        themeToggle.classList.toggle('text-light-on-primary', dark);
+        themeToggle.classList.toggle('bg-light-surface', !dark);
+        themeToggle.classList.toggle('text-light-on-surface', !dark);
+      }
+      syncThemeBtn();
+      themeToggle.addEventListener('click', () => {
+        const next = localStorage.getItem('intentlock_workspace_dark') !== 'true';
+        window.dispatchEvent(new CustomEvent('intentlock:theme-toggle', { detail: { dark: next } }));
+        syncThemeBtn();
+      });
+
+      // Shortcuts modal
+      const sModal = document.getElementById('shortcuts-modal');
+      const sCloseBtn = document.getElementById('close-shortcuts');
+      if (sCloseBtn && sModal) {
+        sCloseBtn.addEventListener('click', () => { sModal.hidden = true; });
+        sModal.addEventListener('click', (e) => { if (e.target === sModal) sModal.hidden = true; });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && sModal) {
+          sModal.hidden = !sModal.hidden;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

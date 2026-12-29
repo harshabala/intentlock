@@ -1,0 +1,99 @@
+<template id="view-session-empty">
+  <main class="flex-1 max-w-2xl mx-auto w-full px-lg py-xl flex flex-col justify-center gap-lg">
+    <!-- STATE 1: No Active Session -->
+    <article id="panel-empty" class="spring-enter bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+      <div class="relative p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col items-center text-center gap-md">
+        <div class="dither-12 absolute inset-0 opacity-10 pointer-events-none" aria-hidden="true"></div>
+        <div class="relative z-10 w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center">
+          <i class="ph ph-lock-open text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 flex flex-col gap-xs max-w-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Standby</span>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">
+            No active focus session
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Your browser is currently unlocked. Set a clear intent and optional time budget to start tracking tabs against your goal.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-lg flex flex-col gap-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <a
+            href="newtab.html"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+          >
+            <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+            <span>Start a session</span>
+          </a>
+          <a
+            href="history.html"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <i class="ph ph-clock-counter-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>View past sessions</span>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- STATE 2: Lock Check Failed / Restricted Tab Error -->
+    <article id="panel-error" hidden class="spring-enter bg-light-surface border border-signal rounded-sm overflow-hidden flex flex-col">
+      <div class="p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+            <span class="w-2 h-2 shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+            <span>Lock check failed</span>
+          </span>
+          <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" id="lock-error-code"></span>
+        </div>
+        <h1 id="lock-error-title" class="font-headline text-headline-lg text-light-on-surface">
+          Could not verify this page
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" id="lock-error-text">
+          Chrome restricts extensions from inspecting internal browser pages such as settings or extension panels. Your active lock is still running on regular web tabs.
+        </p>
+      </div>
+
+      <div class="p-lg flex flex-col gap-md">
+        <div class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex items-start gap-sm">
+          <i class="ph ph-info text-[18px] text-light-on-surface shrink-0 mt-1" aria-hidden="true"></i>
+          <p class="font-label text-label-sm text-light-on-surface-variant" id="lock-error-hint">
+            Switch back to a standard website tab or retry the check if you just reloaded the extension.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="retry-lock-btn"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+          >
+            <i class="ph ph-arrows-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>Retry lock check</span>
+          </button>
+          <a
+            id="back-to-session"
+            href="newtab.html"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+            <span>Back to session</span>
+          </a>
+        </div>
+        <p id="retry-feedback" hidden role="status" class="font-label text-label-sm text-light-on-surface-variant">
+          Checking active tab permissions...
+        </p>
+      </div>
+    </article>
+  </main>
+</template>

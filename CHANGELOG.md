@@ -2,9 +2,38 @@
 
 ## [Unreleased] — production hardening
 
+### Design
+- IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.
+- New: Agent Console, completion screen for sessions without drift, token-limit screen, site-block screen, empty and error screens, workspace theme (light, dark, auto) and photosensitive safe mode.
+- "This week" opens History: the 7-day average, each session's score, and the report of the one you pick. Sessions without a score are listed but left out of the average.
+- The 30 second warning shows its own countdown next to the time left in the session, offers Retry when an answer cannot be saved, and has a still version.
+- Every lock has its own screen: over budget, a site on your list, a session without a budget, and what follows a lock (expired, session ended, override accepted, turned off).
+- While a lock stops the time budget, the session page, popup, console and lock say so and name the site.
+- Ending a session with a score shows a result card (on intent, drifts, budget) that leads to the full report.
+- Setup has a work mode step. Settings lists all 12 work modes and all 21 site categories, and the theme is a Light, Dark, Auto switch.
+- When the chosen AI engine cannot be used, Settings shows the chosen engine and the one really in use.
+- Focus density shows aligned, unsure and drift minutes, and says how much time one cell covers.
+- A session report has its date, the saved outcome note, and up to 20 sites (was five).
+- Clearing the diagnostics log takes a 1.5 second hold.
+- Settings has one AI panel for built-in rules, local AI and cloud AI. It says which engine is in use, whether a key is saved, and why a connection failed.
+- Chrome 127 or newer is now required (the header's Popup button opens the toolbar popup).
+- Styles are compiled with Tailwind from the design's own configuration (`npm run design:build`). Nothing is loaded from the network.
+
+### Changed
+- A session can be extended by 5 or 10 minutes, its intent refined, and a site allowed for 5 minutes from the console. A finished session can keep a short outcome note.
+- "Default work mode" in Settings applies when an intent is unclear.
+- Balanced warns for 30 seconds before a drift lock. Answering, or leaving the site, cancels it; reloading does not restart it. Sites you block still lock at once, and so does Strict.
+- "Continue anyway" on an over-budget lock lasts until you extend the budget or end the session. The lock used to return after a pause or a restart of the extension's worker.
+- The time budget waits while a lock is on the tab in front of you.
+- Leaving a page, or choosing "Return to session" on a lock, no longer brings the lock back when the page change is slow.
+- "Built-in rules" turns AI off without deleting the provider settings.
+- Sites you block no longer offer an override on the lock: return to the session or edit the policy.
+- Diagnostics shows each decision with its real score and time. Only site names are stored, never page addresses or titles.
+- Pauses no longer count towards a session's duration in history, and trying the lock no longer counts as a drift.
+
 ### Security
 - API keys live only in `chrome.storage.session`; no local-storage fallback is written or read. Without session storage a key cannot be saved and AI stays off.
-- A saved key is removed when the provider, custom endpoint, auth placement or API style changes without a new key, so it is never sent to a new destination.
+- A saved key is removed when a change of the provider, custom endpoint, auth placement or API style is saved without a new key, so it is never sent to a new destination.
 - AI verdicts must be a plain object with a boolean verdict and a 0–1 confidence; anything else cannot lock.
 
 ### Privacy

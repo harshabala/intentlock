@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Diagnostics &amp; AI Traces</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-12 {
+      background-image: radial-gradient(circle, #000000 0.75px, transparent 0.75px);
+      background-size: 6px 6px;
+    }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../new-tab/NewTab.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="../session-report/SessionReport.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <!-- Breadcrumb & Title -->
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-md">
+          <a href="../settings/Settings.html" data-design-text-token="label-sm" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface underline underline-offset-4">
+            <i class="ph ph-arrow-left text-[14px]" aria-hidden="true"></i>
+            <span>Back to Settings</span>
+          </a>
+          <span id="event-count" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            4 local events
+          </span>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+          Diagnostics &amp; AI traces
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          Local decision log: alignment checks, blocks, overrides, and runtime events.
+        </p>
+      </header>
+
+      <!-- Progressive Disclosure: Decision Pipeline Diagram -->
+      <section class="spring-enter border border-light-outline rounded-sm bg-light-surface flex flex-col">
+        <button
+          id="pipeline-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="pipeline-panel"
+          class="w-full px-md py-sm flex items-center justify-between gap-md text-left hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <div class="flex items-center gap-xs">
+            <i class="ph ph-git-branch text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface uppercase">Decision pipeline · 310ms avg</span>
+          </div>
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+            <span id="pipeline-toggle-label">Inspect</span>
+            <i id="pipeline-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+          </span>
+        </button>
+        <div id="pipeline-panel" hidden class="px-md pb-md pt-xs border-t border-light-outline-variant">
+          <svg class="w-full h-[48px]" viewBox="0 0 600 48" fill="none" aria-hidden="true">
+            <circle class="vv-pulse-node" cx="24" cy="24" r="5" fill="#000000"/>
+            <line class="vv-flow-dash" x1="29" y1="24" x2="180" y2="24" stroke="#000000" stroke-width="1"/>
+            <rect x="180" y="12" width="120" height="24" rx="2" fill="#FFFFFF" stroke="#000000" stroke-width="1"/>
+            <text x="240" y="28" text-anchor="middle" fill="#000000" font-family="IBM Plex Mono, monospace" font-size="10">LOCAL RULES</text>
+            <line class="vv-flow-dash" x1="300" y1="24" x2="360" y2="24" stroke="#000000" stroke-width="1" stroke-dasharray="2 2"/>
+            <rect x="360" y="12" width="120" height="24" rx="2" fill="#FFFFFF" stroke="#000000" stroke-width="1"/>
+            <text x="420" y="28" text-anchor="middle" fill="#000000" font-family="IBM Plex Mono, monospace" font-size="10">LOCAL AI</text>
+            <line class="vv-flow-dash" x1="480" y1="24" x2="564" y2="24" stroke="#FF2A00" stroke-width="1"/>
+            <circle cx="570" cy="24" r="6" fill="#FFFFFF" stroke="#FF2A00" stroke-width="1.5"/>
+            <circle class="vv-pulse-node" cx="570" cy="24" r="2.5" fill="#FF2A00"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Actions & Filters -->
+      <section class="flex flex-col gap-md">
+        <div class="grid grid-cols-2 gap-sm">
+          <button
+            id="copy-log-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change"
+          >
+            <i class="ph ph-copy text-[16px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Copy log</span>
+          </button>
+          <button
+            id="clear-log-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="relative overflow-hidden inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
+          >
+            <span id="clear-progress" class="absolute inset-y-0 left-0 bg-signal/20 pointer-events-none" style="width: 0%;"></span>
+            <i class="ph ph-trash text-[16px] relative z-10" aria-hidden="true"></i>
+            <span class="relative z-10" data-design-text-token="label-lg">Hold to clear</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-xs" role="tablist" aria-label="Filter trace events">
+          <button type="button" data-filter="all" class="filter-btn preset-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+            <span data-design-text-token="label-sm">All</span>
+          </button>
+          <button type="button" data-filter="ai" class="filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span data-design-text-token="label-sm">AI Trace</span>
+          </button>
+          <button type="button" data-filter="screen" class="filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span data-design-text-token="label-sm">Screen Block</span>
+          </button>
+          <button type="button" data-filter="user" class="filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span data-design-text-token="label-sm">User Block</span>
+          </button>
+          <button type="button" data-filter="api" class="filter-btn preset-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+            <span data-design-text-token="label-sm">API</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Trace Log Cards -->
+      <section id="trace-list" class="flex flex-col gap-md" aria-label="Trace entries">
+        <!-- Entry 1: AI Trace Output -->
+        <article class="trace-entry spring-enter card-interactive border border-light-outline rounded-sm bg-light-surface p-md flex flex-col gap-sm" style="--stagger: 1;" data-category="ai">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+              12/27/2026, 12:38:04 PM · ai_trace · llama3.2:3b
+            </span>
+            <div class="inline-flex items-center gap-xs shrink-0">
+              <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs font-label text-label-sm px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm">
+                <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+                <span>DRIFT · 0.14</span>
+              </span>
+              <span class="info-tip-wrap">
+                <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About alignment score">
+                  <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                </button>
+                <span role="tooltip" class="info-tip-panel tip-right">Alignment score from 0.00 (off-intent) to 1.00 (on-intent). Scores below threshold trigger an intervention.</span>
+              </span>
+            </div>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+            Evaluated tab against “Draft the Q3 planning doc” → triggered Lock Intervention.
+          </p>
+          <div class="flex flex-col gap-xs">
+            <div class="h-sm w-full border border-light-outline-variant bg-light-surface flex overflow-hidden">
+              <div class="h-full bg-light-primary dither-bar-live" style="width: 14%;"></div>
+              <div class="h-full dither-25 dither-drift" style="width: 86%;"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Alignment score: 14% · 340ms</span>
+              <button
+                id="payload-toggle-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="trace-payload-1"
+                class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface hover:underline underline-offset-4"
+              >
+                <i class="ph ph-code text-[14px]" aria-hidden="true"></i>
+                <span>Payload</span>
+              </button>
+            </div>
+          </div>
+          <pre id="trace-payload-1" hidden class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm font-body text-body-md text-light-on-surface overflow-x-auto">{
+  "url": "youtube.com/shorts/...",
+  "intentMatch": 0.14,
+  "verdict": "drift",
+  "action": "screen_block"
+}</pre>
+        </article>
+
+        <!-- Entry 2: Screen Block -->
+        <article class="trace-entry spring-enter card-interactive border border-light-outline-variant rounded-sm bg-light-surface p-md flex flex-col gap-sm" style="--stagger: 2;" data-category="screen">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+              12/27/2026, 12:35:19 PM · screen_block · policy
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface text-light-on-surface border-2 border-light-outline rounded-sm">
+              BLOCKED
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+            Hard screen block enforced for Social Media category (x.com).
+          </p>
+          <div class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden">
+            <div class="h-full dither-50 dither-drift" style="width: 100%;"></div>
+          </div>
+        </article>
+
+        <!-- Entry 3: User Block / Override -->
+        <article class="trace-entry spring-enter card-interactive border border-light-outline-variant rounded-sm bg-light-surface p-md flex flex-col gap-sm" style="--stagger: 3;" data-category="user">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+              12/27/2026, 12:22:50 PM · user_block · reflection
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm">
+              +5M GRACE
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+            User submitted reflection: “Checking Q3 benchmark thread for planning doc.”
+          </p>
+        </article>
+
+        <!-- Entry 4: Local Rules Active -->
+        <article class="trace-entry spring-enter card-interactive border border-light-outline-variant rounded-sm bg-light-surface p-md flex flex-col gap-sm" style="--stagger: 4;" data-category="api">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+              12/27/2026, 12:10:12 PM · local_ai · status
+            </span>
+            <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs font-label text-label-sm px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm">
+              <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+              <span>LOCAL RULES</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+            Ollama daemon unreachable (127.0.0.1:11434). Domain rules active.
+          </p>
+        </article>
+      </section>
+
+      <!-- Empty State after Clear -->
+      <section id="trace-empty" hidden class="border border-light-outline-variant rounded-sm p-xl text-center flex flex-col items-center gap-md bg-light-surface-container-low">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Local diagnostics log cleared</span>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">All local decision traces have been purged from this device.</p>
+        <button id="restore-traces-btn" type="button" class="min-h-[40px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm">
+          Restore sample traces
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function toggleDisclosure(panel, open) {
+        if (open) {
+          panel.classList.remove('surface-exit');
+          panel.hidden = false;
+          if (!reducedMotion()) panel.classList.add('disclosure-enter');
+        } else {
+          panel.classList.remove('disclosure-enter');
+          if (reducedMotion()) {
+            panel.hidden = true;
+          } else {
+            panel.classList.add('surface-exit');
+            window.setTimeout(() => {
+              if (panel.classList.contains('surface-exit')) {
+                panel.hidden = true;
+                panel.classList.remove('surface-exit');
+              }
+            }, 150);
+          }
+        }
+      }
+      function setModalOpen(modal, open) {
+        if (!modal) return;
+        if (open) {
+          modal.classList.remove('surface-exit');
+          modal.hidden = false;
+          if (!reducedMotion()) modal.classList.add('modal-enter');
+        } else {
+          modal.classList.remove('modal-enter');
+          if (reducedMotion()) {
+            modal.hidden = true;
+          } else {
+            modal.classList.add('surface-exit');
+            window.setTimeout(() => {
+              if (modal.classList.contains('surface-exit')) {
+                modal.hidden = true;
+                modal.classList.remove('surface-exit');
+              }
+            }, 150);
+          }
+        }
+      }
+
+      const pipeBtn = document.getElementById('pipeline-toggle-btn');
+      const pipePanel = document.getElementById('pipeline-panel');
+      const pipeCaret = document.getElementById('pipeline-caret');
+      const pipeLabel = document.getElementById('pipeline-toggle-label');
+      if (pipeBtn && pipePanel) {
+        pipeBtn.addEventListener('click', () => {
+          const open = pipePanel.hidden;
+          toggleDisclosure(pipePanel, open);
+          pipeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (pipeCaret) pipeCaret.style.transform = open ? 'rotate(180deg)' : '';
+          if (pipeLabel) pipeLabel.textContent = open ? 'Hide' : 'Inspect';
+        });
+      }
+
+      const payloadBtn = document.getElementById('payload-toggle-btn');
+      const payloadPre = document.getElementById('trace-payload-1');
+      if (payloadBtn && payloadPre) {
+        payloadBtn.addEventListener('click', () => {
+          const open = payloadPre.hidden;
+          toggleDisclosure(payloadPre, open);
+          payloadBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const entries = document.querySelectorAll('.trace-entry');
+      const eventCount = document.getElementById('event-count');
+      const traceList = document.getElementById('trace-list');
+      const traceEmpty = document.getElementById('trace-empty');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const f = btn.dataset.filter;
+          filterBtns.forEach((b) => {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary', 'border-light-outline');
+            b.classList.add('bg-light-surface', 'text-light-on-surface-variant', 'border-light-outline-variant');
+          });
+          btn.classList.remove('bg-light-surface', 'text-light-on-surface', 'text-light-on-surface-variant', 'border-light-outline-variant');
+          btn.classList.add('bg-light-primary', 'text-light-on-primary', 'border-light-outline');
+          let shown = 0;
+          entries.forEach((el) => {
+            const show = f === 'all' || el.dataset.category === f;
+            el.hidden = !show;
+            if (show) shown++;
+          });
+          eventCount.textContent = shown + ' local event' + (shown === 1 ? '' : 's');
+        });
+      });
+
+      const copyBtn = document.getElementById('copy-log-btn');
+      copyBtn.addEventListener('click', () => {
+        copyBtn.querySelector('span').textContent = 'Copied to clipboard';
+        setTimeout(() => { copyBtn.querySelector('span').textContent = 'Copy log'; }, 1500);
+      });
+
+      const clearBtn = document.getElementById('clear-log-btn');
+      const clearProgress = document.getElementById('clear-progress');
+      const restoreBtn = document.getElementById('restore-traces-btn');
+      let holdTimer = null;
+      let holdStart = 0;
+
+      function cancelHold() {
+        if (holdTimer) {
+          cancelAnimationFrame(holdTimer);
+          holdTimer = null;
+        }
+        clearProgress.style.width = '0%';
+      }
+
+      function stepHold(ts) {
+        if (!holdStart) holdStart = ts;
+        const pct = Math.min(100, ((ts - holdStart) / 1200) * 100);
+        clearProgress.style.width = pct + '%';
+        if (pct >= 100) {
+          cancelHold();
+          traceList.hidden = true;
+          traceEmpty.hidden = false;
+          eventCount.textContent = '0 local events';
+          return;
+        }
+        holdTimer = requestAnimationFrame(stepHold);
+      }
+
+      clearBtn.addEventListener('pointerdown', () => {
+        holdStart = 0;
+        holdTimer = requestAnimationFrame(stepHold);
+      });
+      clearBtn.addEventListener('pointerup', cancelHold);
+      clearBtn.addEventListener('pointerleave', cancelHold);
+      clearBtn.addEventListener('pointercancel', cancelHold);
+
+      restoreBtn.addEventListener('click', () => {
+        traceList.hidden = false;
+        traceEmpty.hidden = true;
+        eventCount.textContent = entries.length + ' local events';
+      });
+
+      const sModal = document.getElementById('shortcuts-modal');
+      const sOpenBtn = document.getElementById('shortcuts-btn');
+      const sCloseBtn = document.getElementById('close-shortcuts');
+      if (sOpenBtn && sModal) {
+        sOpenBtn.addEventListener('click', () => setModalOpen(sModal, true));
+        sCloseBtn.addEventListener('click', () => setModalOpen(sModal, false));
+        sModal.addEventListener('click', (e) => { if (e.target === sModal) setModalOpen(sModal, false); });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sModal && !sModal.hidden) setModalOpen(sModal, false);
+        if (e.key === '?' && sModal) setModalOpen(sModal, sModal.hidden);
+      });
+    })();
+  </script>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" hidden class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-light-outline-variant pb-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+        <button id="close-shortcuts" type="button" data-component-variant="icon" aria-label="Close" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+        </button>
+      </header>
+      <dl class="flex flex-col gap-sm text-body-md">
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Open shortcuts</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">?</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Close dialog</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Esc</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+</body>
+</html>

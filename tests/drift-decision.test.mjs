@@ -138,3 +138,32 @@ test('naming a site does not cover its feed when the category also matches', () 
   assert.equal(feed.outcome, 'checkin');
   assert.equal(feed.checkinKind, 'feed');
 });
+
+test('a decision maps to an alignment score only when one is honest', async () => {
+  const { alignmentOf, alignmentOfModel } = await import('../drift-decision.js');
+  const rows = [
+    [{ outcome: 'silent', reason: 'aligned', score: 0 }, 'aligned', 1],
+    [{ outcome: 'silent', reason: 'allowed_category', score: 0 }, 'aligned', null],
+    [{ outcome: 'silent', reason: 'low_confidence', score: 0 }, 'uncertain', null],
+    [{ outcome: 'checkin', reason: 'side_topic', score: 0.5 }, 'uncertain', 0.5],
+    [{ outcome: 'checkin', reason: 'blocked_category', score: 0.5 }, 'uncertain', 0.5],
+    [{ outcome: 'lock', reason: 'repeat_drift', score: 0.9 }, 'drift', 0.1],
+    [{ outcome: 'lock', reason: 'blocked_category', score: 0.95 }, 'blocked', 0.05],
+  ];
+  for (const [decision, verdict, score] of rows) assert.deepEqual(alignmentOf(decision), { verdict, score }, decision.reason);
+  assert.deepEqual(alignmentOfModel({ isAligned: true, confidence: 0.9 }, 0.7), { verdict: 'aligned', score: 0.9 });
+  assert.deepEqual(alignmentOfModel({ isAligned: false, confidence: 0.86 }, 0.7), { verdict: 'drift', score: 0.14 });
+  assert.deepEqual(alignmentOfModel({ isAligned: false, confidence: 0.6 }, 0.7), { verdict: 'uncertain', score: 0.4 });
+});
+
+test('a work mode stands in for an unclear intent without gaining the power to lock', () => {
+  const unclear = 'xylophone zebra';
+  const stored = mergePolicyWithIntent(unclear, buildDefaultPolicy('coding', 'balanced'));
+  const none = mergePolicyWithIntent(unclear, buildDefaultPolicy(null, 'balanced'));
+  const judge = (policy, url) => decideDrift({ intent: unclear, url, policy, now });
+  assert.equal(judge(stored, 'https://github.com/a/b').reason, 'aligned', 'sites that suit the mode are fine');
+  assert.notEqual(judge(none, 'https://github.com/a/b').reason, 'aligned');
+  assert.equal(judge(stored, 'https://www.netflix.com/browse').outcome, 'checkin');
+  assert.equal(judge(none, 'https://www.netflix.com/browse').outcome, 'checkin');
+  assert.equal(judge({ ...stored, customBlockDomains: ['netflix.com'] }, 'https://www.netflix.com/browse').outcome, 'lock', 'an explicit rule still locks');
+});

@@ -133,6 +133,8 @@ globalThis.chrome = {
 
 // Helper functions to trigger background listeners
 function triggerTabUpdate(tabId, changeInfo, tab) {
+  // As in Chrome, asking for the tab returns the page it just loaded.
+  tabsGetMock = (id) => ({ ...tab, id });
   for (const listener of tabUpdatedListeners) {
     listener(tabId, changeInfo, tab);
   }
@@ -256,6 +258,45 @@ test('Cooldown Bypass avoids triggering interventions during active cooldown', a
   triggerTabActivated({ tabId: 1, windowId: 1 });
   await sleep(20);
   assert.equal(tabsUpdateCalls.length, 0, 'With cooldown, intervention should not be triggered on tab activation');
+});
+
+test('a late drift check never locks the page the tab has moved on to', async () => {
+  storageData = {
+    activeSession: { id: 'session-123', intent: 'writing code', isActive: true, startTime: Date.now(), events: [] },
+    heuristicPolicy: { ...buildDefaultPolicy('coding', 'balanced'), customBlockDomains: ['facebook.com'], setupCompleted: true },
+    trackingEnabled: true
+  };
+  await reloadConfig();
+  getInMemoryState().overrideCooldowns.clear();
+
+  tabsUpdateCalls = [];
+  triggerTabUpdate(1, { status: 'complete' }, { url: 'https://www.facebook.com/profile' });
+  tabsGetMock = (id) => ({ id, url: 'chrome-extension://synthetic/newtab.html' });
+  await sleep(20);
+  assert.equal(tabsUpdateCalls.length, 0);
+  assert.equal(storageData.interventionStates && Object.keys(storageData.interventionStates).length || 0, 0);
+  assert.equal(storageData.activeSession.metrics?.interventionCount || 0, 0);
+});
+
+// A page reports its last dwell while it unloads, when Chrome still gives its address as the tab's current one.
+test('a check started by a page that is being left never locks the tab', async () => {
+  for (const strictness of ['balanced', 'strict']) {
+    storageData = {
+      activeSession: { id: 'session-123', intent: 'writing code', isActive: true, startTime: Date.now(), events: [] },
+      heuristicPolicy: { ...buildDefaultPolicy('coding', strictness), customBlockDomains: ['facebook.com'], setupCompleted: true },
+      trackingEnabled: true
+    };
+    await reloadConfig();
+    getInMemoryState().overrideCooldowns.clear();
+
+    tabsUpdateCalls = [];
+    // Its own address, so the repeat-check pause cannot hide a lock.
+    triggerTabUpdate(1, { status: 'complete' }, { url: `https://www.facebook.com/${strictness}` });
+    tabsGetMock = (id) => ({ id, url: 'https://www.facebook.com/profile', pendingUrl: 'chrome-extension://synthetic/newtab.html' });
+    await sleep(20);
+    assert.equal(tabsUpdateCalls.length, 0, strictness);
+    assert.equal(storageData.activeSession.metrics?.interventionCount || 0, 0, strictness);
+  }
 });
 
 test('Subdomain Matching matches subdomains bidirectionally', async () => {

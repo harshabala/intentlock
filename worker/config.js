@@ -3,6 +3,7 @@ import {
   migrateLegacyDistractionSites,
 } from '../heuristic-policy.js';
 import { getEffectiveDistractionSites, DEFAULT_DISTRACTION_SITES } from '../distraction-sites.js';
+import { BUDGET_REASON } from './constants.js';
 import { clearDriftCache } from '../drift-cache.js';
 import { clearLlmBackoff, setQuotaBackoff } from '../llm-backoff.js';
 import { ensureMetrics } from '../session-metrics.js';
@@ -17,8 +18,8 @@ export function installConfig(s) {
       chrome.storage.local.get([
         'activeSession', 'trackingEnabled', 'customDistractionSites',
         'sessionTabGroupId', 'isCurrentlyIdle', 'lastIdleTime',
-        'overrideCooldowns', 'heuristicPolicy', 'llmBackoffUntil',
-        'relatedDomainMarks', 'sessionHistory'
+        'overrideCooldowns', 'heuristicPolicy', 'llmBackoffUntil', 'llmBackoffKind',
+        'relatedDomainMarks', 'sessionHistory', 'iconDark'
       ], (result) => {
         const data = result || {};
         if (generation !== getStorageGeneration() || isStorageDeletionActive()) {
@@ -40,11 +41,13 @@ export function installConfig(s) {
           // Restore the budget alarm from persisted state. A corrupted budget
           // is ignored and a paused timer has no alarm.
           if (s.scheduleBudgetAlarm(s.currentSession)) {
-            s.triggerIntervention("Time budget exceeded.");
+            s.triggerIntervention(BUDGET_REASON);
           }
         } else {
           s.currentSession = null;
         }
+        // Chrome forgets a changed toolbar icon when the browser restarts.
+        if (typeof data.iconDark === 'boolean') s.applyIcon(data.iconDark);
         s.trackingEnabled = data.trackingEnabled !== undefined ? data.trackingEnabled : true;
         s.customDistractionSites = getEffectiveDistractionSites(data.customDistractionSites);
         if (data.heuristicPolicy && data.heuristicPolicy.version === 1) {
@@ -72,7 +75,7 @@ export function installConfig(s) {
           s.overrideCooldowns.clear();
         }
         if (data.llmBackoffUntil && data.llmBackoffUntil > Date.now()) {
-          setQuotaBackoff({ retryAfterMs: data.llmBackoffUntil - Date.now() });
+          setQuotaBackoff({ retryAfterMs: data.llmBackoffUntil - Date.now(), kind: data.llmBackoffKind });
         }
         s.relatedDomainMarks = (data.relatedDomainMarks && typeof data.relatedDomainMarks === 'object')
           ? data.relatedDomainMarks
@@ -87,6 +90,23 @@ export function installConfig(s) {
   s.reloadConfig = function reloadConfig() {
     s.configPromise = null;
     return s.loadConfig();
+  };
+
+  s.applyIcon = function applyIcon(dark) {
+    if (s.iconDark === dark || typeof chrome.action?.setIcon !== 'function') return;
+    s.iconDark = dark;
+    const folder = `icons/${dark ? 'dark' : 'light'}`;
+    chrome.action.setIcon({ path: { 16: `${folder}/16.png`, 32: `${folder}/32.png`, 48: `${folder}/48.png`, 128: `${folder}/128.png` } },
+      () => { void chrome.runtime.lastError; });
+  };
+
+  s.setIconTheme = async function setIconTheme(dark, epoch) {
+    if (typeof dark !== 'boolean') throw new Error('Invalid icon theme.');
+    s.applyIcon(dark);
+    // Every page reports this when it opens; only a change is worth a write.
+    await s.enqueueSessionMutation(async () => {
+      if ((await s.storageGet(['iconDark'])).iconDark !== dark) await s.storageSet({ iconDark: dark });
+    }, epoch);
   };
 
   s.fencePrivateState = function fencePrivateState() {

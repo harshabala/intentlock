@@ -13,10 +13,13 @@ const HANDLED_MESSAGES = new Set([
   'CONFIG_UPDATED', 'SESSION_CLEARED', 'DELETE_ALL_DATA', 'END_ACTIVE_SESSION', 'LOG_ERROR',
   'CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION',
   'TEST_INTERVENTION', 'REPORT_VIEWED', 'STORAGE_MUTATION', 'PAUSE_SESSION', 'CHECKIN_ANSWER',
+  'EXTEND_SESSION', 'REFINE_INTENT', 'GRANT_EXCEPTION', 'SAVE_OUTCOME', 'GET_TRACE', 'CLEAR_TRACE',
+  'GET_ENGINE_STATUS', 'TEST_ENGINE', 'ICON_THEME', 'OPEN_SITE_POLICIES',
 ]);
-const CONTENT_MESSAGES = new Set(['CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION', 'LOG_ERROR', 'CHECKIN_ANSWER']);
+const CONTENT_MESSAGES = new Set(['CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION', 'LOG_ERROR', 'CHECKIN_ANSWER', 'OPEN_SITE_POLICIES']);
 const MUTATION_MESSAGES = new Set([
   'STORAGE_MUTATION', 'SESSION_STARTED', 'END_ACTIVE_SESSION', 'SESSION_CLEARED', 'OVERRIDE_INTERVENTION', 'PAUSE_SESSION',
+  'EXTEND_SESSION', 'REFINE_INTENT', 'GRANT_EXCEPTION', 'SAVE_OUTCOME', 'CLEAR_TRACE',
 ]);
 
 function replyOk(sendResponse, extra = {}) {
@@ -28,6 +31,27 @@ function replyError(sendResponse, error, fallback) {
 }
 
 export function installMessages(s) {
+  // From one of our own tabs the active tab is that page, which cannot show the lock. The last used
+  // website tab of the window stands in for it, if its content script answers.
+  async function testLockTab(sender) {
+    const active = await s.queryTabs({ active: true, currentWindow: true });
+    const current = active.find((tab) => tab.id && tab.url && s.isTrackableUrl(tab.url));
+    if (current) return current;
+    // A new tab reports chrome://newtab/ as its address, so the sender's tab id is checked too.
+    const ownPage = sender?.tab && active.find((tab) => (
+      tab.id === sender.tab.id || tab.url?.startsWith(chrome.runtime.getURL(''))
+    ));
+    if (!ownPage) return null;
+    const tabs = await s.queryTabs(Number.isInteger(ownPage.windowId) ? { windowId: ownPage.windowId } : { currentWindow: true });
+    const [recent] = tabs
+      .filter((tab) => Number.isInteger(tab.id) && !tab.incognito && s.isTrackableUrl(tab.url))
+      .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    if (!recent) return null;
+    // The lock replaces any check-in prompt, so hiding one is a harmless way to see if the page answers.
+    const { response, error } = await s.sendTabMessage(recent.id, { type: 'HIDE_CHECKIN' });
+    return !error && response ? { ...recent, bringForward: true } : null;
+  }
+
   const messageHandlers = {
     STORAGE_MUTATION(message, _sender, sendResponse, epoch) {
       applyStorageCommand(message.command, message.payload, epoch).then(
@@ -109,6 +133,71 @@ export function installMessages(s) {
         (error) => replyError(sendResponse, error, 'Unable to change the session timer.'),
       );
     },
+    EXTEND_SESSION(message, _sender, sendResponse, epoch) {
+      s.extendSession(message, epoch).then(
+        session => replyOk(sendResponse, { session }),
+        (error) => replyError(sendResponse, error, 'Unable to extend the session.'),
+      );
+    },
+    REFINE_INTENT(message, _sender, sendResponse, epoch) {
+      s.refineIntent(message, epoch).then(
+        session => replyOk(sendResponse, { session }),
+        (error) => replyError(sendResponse, error, 'Unable to change the intent.'),
+      );
+    },
+    GRANT_EXCEPTION(message, _sender, sendResponse, epoch) {
+      s.grantException(message, epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to allow this site.'),
+      );
+    },
+    SAVE_OUTCOME(message, _sender, sendResponse, epoch) {
+      s.saveOutcome(message, epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to save the note.'),
+      );
+    },
+    GET_TRACE(_message, _sender, sendResponse, epoch) {
+      s.readTrace().then((entries) => {
+        assertStorageEpoch(epoch);
+        replyOk(sendResponse, { entries });
+      }).catch((error) => replyError(sendResponse, error, 'Unable to read the decision trace.'));
+    },
+    CLEAR_TRACE(_message, _sender, sendResponse, epoch) {
+      s.clearTrace(epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to clear the decision trace.'),
+      );
+    },
+    GET_ENGINE_STATUS(_message, _sender, sendResponse, epoch) {
+      s.getEngineStatus().then((status) => {
+        assertStorageEpoch(epoch);
+        sendResponse(status);
+      }).catch((error) => replyError(sendResponse, error, 'Unable to read the engine status.'));
+    },
+    TEST_ENGINE(message, _sender, sendResponse, epoch) {
+      s.testEngine(message.config, epoch).then(
+        sendResponse,
+        (error) => replyError(sendResponse, error, 'The connection could not be tested.'),
+      );
+    },
+    ICON_THEME(message, _sender, sendResponse, epoch) {
+      s.setIconTheme(message.dark, epoch).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to change the toolbar icon.'),
+      );
+    },
+    // Only a tab that is locked right now may ask, so no other page can make tabs appear.
+    OPEN_SITE_POLICIES(_message, sender, sendResponse, epoch) {
+      s.getInterventionStateForTab(sender?.tab?.id, epoch).then((state) => {
+        assertStorageEpoch(epoch);
+        if (!state) throw new Error('This tab has no active lock.');
+        return s.createTab({ url: chrome.runtime.getURL('options.html#sites') });
+      }).then(
+        () => replyOk(sendResponse),
+        (error) => replyError(sendResponse, error, 'Unable to open the site policies.'),
+      );
+    },
     REPORT_VIEWED(message, _sender, sendResponse) {
       s.handleReportViewed(message.sessionId, sendResponse);
     },
@@ -125,30 +214,41 @@ export function installMessages(s) {
       });
     },
     INTERVENTION_TRANSITION(message, sender, sendResponse) {
-      s.handleInterventionTransition(message, sender).then(sendResponse, (error) => {
+      s.handleInterventionTransition(message, sender).then((result) => {
+        sendResponse(result);
+        void s.syncLockClock();
+      }, (error) => {
         sendResponse({ ok: false, error: error.message || 'Intervention transition failed.' });
       });
     },
-    TEST_INTERVENTION(_message, _sender, sendResponse) {
+    TEST_INTERVENTION(_message, sender, sendResponse, epoch) {
       chrome.storage.local.get(['activeSession', 'trackingEnabled'], (result) => {
         if (result.trackingEnabled === false) {
-          sendResponse({ ok: false, error: 'Tracking is disabled.' });
+          sendResponse({ ok: false, code: 'ERR_TRACKING_OFF', error: 'Tracking is disabled.' });
           return;
         }
         const session = result.activeSession;
         if (!session?.isActive) {
-          sendResponse({ ok: false, error: 'Start a session first (Lock in on the new tab).' });
+          sendResponse({ ok: false, code: 'ERR_NO_SESSION', error: 'Start a session first (Lock in on the new tab).' });
           return;
         }
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-          const activeTab = tabs.find((tab) => tab.id && tab.url && s.isTrackableUrl(tab.url));
-          if (!activeTab) {
-            sendResponse({ ok: false, error: 'Open a website first, then try the lock.' });
+        const restricted = { ok: false, code: 'ERR_TAB_RESTRICTED', error: 'Open a website first, then try the lock.' };
+        testLockTab(sender).then(async (tab) => {
+          if (epoch !== getStorageGeneration() || isStorageDeletionActive()) throw new Error('Data changed.');
+          if (!tab) {
+            sendResponse(restricted);
             return;
           }
-          s.triggerIntervention('Test intervention — drift detection is working.', activeTab.id);
+          const lock = s.triggerIntervention('Test intervention — drift detection is working.', tab.id, { test: true });
+          if (tab.bringForward) {
+            if (!(await lock)?.displayed) {
+              sendResponse(restricted);
+              return;
+            }
+            await s.updateTab(tab.id, { active: true });
+          }
           sendResponse({ ok: true });
-        });
+        }).catch(() => sendResponse(restricted));
       });
     },
   };

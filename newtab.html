@@ -4,31 +4,1405 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IntentLock</title>
-  <link rel="stylesheet" href="newtab.css">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="lock-container">
-    <div class="header">
-      <h1>What are you trying to achieve?</h1>
-    </div>
-
-    <form id="intent-form" novalidate>
-      <div class="input-group">
-        <label for="intent-input">Intent</label>
-        <textarea id="intent-input" placeholder="Enter your task (e.g., 'Write Q3 report')" required autofocus maxlength="250"></textarea>
-      </div>
-
-      <div class="input-group">
-        <label for="time-budget">Minutes (optional)</label>
-        <input type="text" id="time-budget" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="30">
-      </div>
-
-      <button type="submit" id="start-btn">Lock in</button>
-    </form>
-
-    <div id="status-message" class="hidden"></div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <!-- newtab.js clones the template for the current state into #view. -->
+  <div class="min-h-screen flex flex-col">
+    <div id="app-header"></div>
+    <div id="view" class="flex-1 flex flex-col"></div>
   </div>
 
+  <!-- views:start (generated from views/*.html) -->
+<template id="view-active">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <!-- Vow Strip -->
+      <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+        <div class="flex items-center justify-center">
+          <span id="status-pill" role="status" class="inline-flex items-center gap-xs">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="status-badge" class="font-label text-label-sm text-light-on-surface-variant uppercase">Locked in</span>
+          </span>
+        </div>
+        <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
+      </div>
+
+      <!-- Countdown Telemetry + Visualize Value Geometric Orbit -->
+      <div id="session-core" data-state="active" class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <div class="relative w-[172px] h-[172px] flex items-center justify-center">
+          <svg class="absolute inset-0 w-full h-full -rotate-90 text-light-on-surface" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="currentColor" opacity="0.22"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.22"/>
+              </pattern>
+            </defs>
+            <circle cx="80" cy="80" r="74" stroke="url(#ring-dither)" stroke-width="6"/>
+            <circle id="session-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="2" stroke-dasharray="465" stroke-dashoffset="465"/>
+            <circle id="session-orbit" class="vv-orbit-spin" cx="80" cy="80" r="64" stroke="#FF2A00" stroke-width="1" stroke-dasharray="4 4"/>
+          </svg>
+          <div class="flex flex-col items-center gap-xs">
+            <span id="countdown-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Remaining</span>
+            <p id="countdown-readout" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+          </div>
+        </div>
+
+        <!-- Dithered Horizon Meter + 30-Cell Focus Density Strip -->
+        <div class="w-full flex flex-col gap-xs">
+          <div id="session-meter" class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="elapsed-bar" class="h-full bg-light-primary dither-bar-live"></div>
+            <div id="remaining-bar" class="h-full dither-50 dither-drift opacity-35"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="elapsed-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <span class="inline-flex items-center gap-xs">
+              <span id="budget-label" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+              <span class="info-tip-wrap">
+                <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density strip">
+                  <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                </button>
+                <span role="tooltip" id="density-tip" class="info-tip-panel tip-right"></span>
+              </span>
+            </span>
+          </div>
+          <div id="session-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="density-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
+        </div>
+
+        <p id="next-step" class="font-body text-body-md text-light-on-surface-variant max-w-prose">
+          Use the address bar to navigate to your work. Drift locks the page automatically.
+        </p>
+
+        <div id="wait-note" hidden class="w-full p-md bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm text-left">
+          <i class="ph ph-lock-simple text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <p class="min-w-0 font-body text-body-md text-light-on-surface break-words">
+            <span id="wait-what">Time budget</span> is waiting because <span id="wait-host" class="font-title">a page</span> is locked in front. It resumes automatically when you leave that tab.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3-Tier Action Hierarchy -->
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+        <p id="view-result" hidden role="status" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+        <button
+          id="test-lock-btn"
+          type="button"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change hover:opacity-85"
+        >
+          <i class="ph ph-lock-simple text-[18px]" aria-hidden="true"></i>
+          <span>Test lock</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="pause-btn"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low"
+          >
+            <i id="pause-icon" class="ph ph-pause text-[16px]" aria-hidden="true"></i>
+            <span>Pause timer</span>
+          </button>
+
+          <button
+            id="end-btn"
+            data-component-type="button"
+            data-component-variant="tertiary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface-variant border border-light-outline-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change hover:border-light-outline hover:text-light-on-surface"
+          >
+            <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+            <span>End session</span>
+          </button>
+        </div>
+      </footer>
+    </article>
+    <div id="end-modal" hidden aria-labelledby="end-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="end-modal-title" class="font-headline text-headline-md text-light-on-surface">End session?</h2>
+          <p id="end-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-end" data-modal-close type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+            <span>Cancel</span>
+          </button>
+          <button id="confirm-end" type="button" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+            <span>End session</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+    <div id="pause-modal" hidden aria-labelledby="pause-modal-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="pause-modal-title" class="font-headline text-headline-md text-light-on-surface">Pause focus session?</h2>
+          <p id="pause-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="grid grid-cols-2 gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-pause" data-modal-close type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low">
+            <span>Cancel</span>
+          </button>
+          <button type="button" id="confirm-pause" data-component-type="button" class="inline-flex items-center justify-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90">
+            <span>Confirm pause</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </main>
+</template>
+<template id="view-budget-exceeded">
+  <main class="flex-1 flex items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col"
+    >
+      <div class="border-b border-light-outline-variant px-xl py-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+        <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Declared intent</span>
+        <h1 id="session-intent" class="font-headline text-headline-lg text-light-on-surface text-balance"></h1>
+      </div>
+
+      <div class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <span id="overrun-state" class="inline-flex items-center gap-xs font-label text-label-sm px-sm py-xs border-2 border-light-outline rounded-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+          <span id="overrun-tag">Budget exceeded</span>
+        </span>
+
+        <p id="overrun-timer" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+
+        <!-- Dithered Overrun Meter + 30-Cell Density -->
+        <div class="w-full flex flex-col gap-xs">
+          <div class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="budget-bar" class="h-full bg-light-primary dither-bar-live"></div>
+            <div id="overrun-bar" class="h-full dither-50 dither-drift border-l-2 border-signal"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="overrun-budget" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <span id="overrun-total" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+          </div>
+          <div id="overrun-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+        </div>
+
+        <p id="overrun-msg" class="font-body text-body-md text-light-on-surface-variant max-w-prose"></p>
+      </div>
+
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <button
+          id="wrap-up-btn"
+          type="button"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-chart-bar text-[16px]" aria-hidden="true"></i>
+          <span>Wrap up &amp; view report</span>
+        </button>
+        <button
+          id="grace-btn"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i>
+          <span>+10 min grace</span>
+        </button>
+        <a
+          id="grace-return-link"
+          href="newtab.html"
+          data-component-type="button"
+          data-component-variant="secondary"
+          hidden
+          class="w-full inline-flex items-center justify-center min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <span></span>
+        </a>
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+      </footer>
+    </article>
+  </main>
+</template>
+<template id="view-declare">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="elevated"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <div class="p-xl flex flex-col gap-lg">
+        <header class="flex flex-col gap-sm">
+          <!-- Visualize Value 1px Geometric Focus Mark + Signal Reticle -->
+          <div class="flex items-center justify-between pb-sm border-b border-light-outline-variant">
+            <svg width="40" height="40" viewBox="0 0 44 44" fill="none" class="text-light-on-surface" aria-hidden="true">
+              <circle cx="22" cy="22" r="20" stroke="currentColor" stroke-width="1"/>
+              <circle class="vv-orbit-spin" cx="22" cy="22" r="11" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+              <circle class="vv-pulse-node" cx="22" cy="22" r="2.5" fill="#FF2A00"/>
+              <line x1="22" y1="0" x2="22" y2="8" stroke="currentColor" stroke-width="1"/>
+              <line x1="22" y1="36" x2="22" y2="44" stroke="currentColor" stroke-width="1"/>
+              <line x1="0" y1="22" x2="8" y2="22" stroke="currentColor" stroke-width="1"/>
+              <line x1="36" y1="22" x2="44" y2="22" stroke="currentColor" stroke-width="1"/>
+            </svg>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider tabular-nums">01 · Declare</span>
+          </div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">
+            What are you trying to achieve?
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Declare your intent before browsing. Drift locks the tab until you reflect or return.
+          </p>
+        </header>
+
+        <form id="intent-form" class="flex flex-col gap-lg" novalidate>
+          <div class="flex flex-col gap-sm">
+            <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-xs">
+                  <label for="intent-input" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</label>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About intent declaration">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Describe your goal in plain words. IntentLock uses this to judge whether open tabs stay on track.</span>
+                  </span>
+                </div>
+                <span id="intent-error" hidden role="alert" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+                  <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                  <span>Required</span>
+                </span>
+              </div>
+              <textarea
+                id="intent-input"
+                rows="3"
+                maxlength="250"
+                required
+                placeholder="Draft the Q3 planning doc"
+                autofocus
+                class="w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+              ></textarea>
+            </div>
+
+            <!-- Quick Intent Templates -->
+            <div class="flex flex-wrap items-center gap-xs" id="intent-templates" role="group" aria-label="Quick intent templates"></div>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <div class="inline-flex items-center gap-xs">
+                  <label for="time-budget" class="font-label text-label-sm text-light-on-surface-variant uppercase">Time budget (minutes)</label>
+                  <span class="info-tip-wrap">
+                    <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About time budget">
+                      <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                    </button>
+                    <span role="tooltip" class="info-tip-panel">Sets your session countdown. When time runs out, IntentLock nudges you to wrap up or extend.</span>
+                  </span>
+                </div>
+                <span id="budget-error" hidden role="alert" class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+                  <span class="w-1.5 h-1.5 rounded-full bg-signal" aria-hidden="true"></span>
+                  <span>1 to 480 whole minutes</span>
+                </span>
+                <span id="budget-readout" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+              </div>
+              <input
+                id="time-budget"
+                type="number"
+                min="1"
+                max="480"
+                value="30"
+                placeholder="30"
+                class="min-h-[44px] w-full px-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-light-outline focus:ring-offset-1"
+              >
+            </div>
+
+            <div class="grid grid-cols-4 gap-xs" role="group" aria-label="Preset budgets">
+              <button type="button" data-preset="25" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                <span>25m</span>
+              </button>
+              <button type="button" data-preset="30" class="preset-btn min-h-[36px] bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm transition-colors duration-state-change">
+                <span>30m</span>
+              </button>
+              <button type="button" data-preset="45" class="preset-btn min-h-[36px] bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline transition-colors duration-state-change">
+                <span>45m</span>
+              </button>
+              <button type="button" data-preset="" class="preset-btn min-h-[36px] px-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm tracking-tight sm:tracking-[0.04em] whitespace-nowrap hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change">
+                <span>No limit</span>
+              </button>
+            </div>
+
+            <!-- 30-Cell Focus Budget Preview Matrix -->
+            <div class="pt-xs flex flex-col gap-xs">
+              <div id="budget-matrix" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <button
+            id="start-btn"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="submit"
+            class="w-full inline-flex items-center justify-between min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <span class="inline-flex items-center gap-xs">
+              <i class="ph ph-lock-simple text-[16px]" aria-hidden="true"></i>
+              <span>Lock in</span>
+            </span>
+            <span class="font-label text-label-sm opacity-75">Enter ↵</span>
+          </button>
+          <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+            <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+            <span></span>
+          </p>
+          <p id="effective-rules" hidden aria-hidden="true"></p>
+        </form>
+      </div>
+    </article>
+  </main>
+</template>
+<template id="view-onboarding">
+  <main id="onboarding" class="min-h-screen flex items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="elevated"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-xl flex flex-col gap-lg"
+    >
+      <header class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-sm">
+            <span class="il-mark w-6 h-6 shrink-0" aria-hidden="true"></span>
+            <span class="font-title text-title-md text-light-on-surface">IntentLock</span>
+          </div>
+          <span id="setup-step-label" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums">Setup · 1 of 5</span>
+        </div>
+
+        <svg id="setup-svg" class="flow-svg w-full h-[36px]" viewBox="0 0 400 36" fill="none" aria-hidden="true">
+          <line id="svg-line-12" class="setup-line" x1="28" y1="18" x2="102" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-23" class="setup-line" x1="118" y1="18" x2="192" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-34" class="setup-line" x1="208" y1="18" x2="282" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <line id="svg-line-45" class="setup-line" x1="298" y1="18" x2="372" y2="18" stroke-width="1" stroke-dasharray="3 3"/>
+          <circle id="svg-node-1" class="setup-node" cx="20" cy="18" r="8" stroke-width="1.5"/>
+          <circle id="svg-node-2" class="setup-node" cx="110" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-3" class="setup-node" cx="200" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-4" class="setup-node" cx="290" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-node-5" class="setup-node" cx="380" cy="18" r="6" stroke-width="1"/>
+          <circle id="svg-pulse" class="vv-pulse-node" cx="20" cy="18" r="3" fill="#FF2A00"/>
+        </svg>
+
+        <div class="grid grid-cols-3 sm:grid-cols-[1.4fr_1.2fr_1fr_1fr_1fr] gap-xs" role="tablist" aria-label="Onboarding steps">
+          <button type="button" data-step-tab="1" id="step-tab-1" role="tab" aria-controls="step-panel-1" aria-selected="true" class="step-tab min-h-[32px] px-xs border border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">1. Overview</button>
+          <button type="button" data-step-tab="2" id="step-tab-2" role="tab" aria-controls="step-panel-2" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">2. Intent</button>
+          <button type="button" data-step-tab="3" id="step-tab-3" role="tab" aria-controls="step-panel-3" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">3. Mode</button>
+          <button type="button" data-step-tab="4" id="step-tab-4" role="tab" aria-controls="step-panel-4" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">4. Lock</button>
+          <button type="button" data-step-tab="5" id="step-tab-5" role="tab" aria-controls="step-panel-5" aria-selected="false" class="step-tab min-h-[32px] px-xs border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface">5. Ready</button>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <h1 id="step-heading" class="font-headline text-headline-lg text-light-on-surface">
+              How IntentLock works
+            </h1>
+            <span class="info-tip-wrap shrink-0">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About IntentLock">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span id="step-tooltip" role="tooltip" class="info-tip-panel tip-right"></span>
+            </span>
+          </div>
+          <p id="step-sub" class="font-body text-body-md text-light-on-surface-variant">
+            State what you are here to do, and IntentLock keeps your tabs aligned with that goal.
+          </p>
+        </div>
+      </header>
+
+      <div id="step-panel-1" role="tabpanel" aria-labelledby="step-tab-1" class="flex flex-col gap-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface">1. Set intent</span>
+              <i class="ph ph-target text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p class="font-label text-label-sm text-light-on-surface-variant">
+              Name your task and focus budget on any New Tab or in the extension popup.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span class="font-title text-title-md text-light-on-surface truncate">2. Check-in HUD</span>
+              <i class="ph ph-pulse text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            </div>
+            <p class="font-label text-label-sm text-light-on-surface-variant">
+              A quiet floating bar warns you if a tab drifts away from your stated goal.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface">3. Screen lock</span>
+              <i class="ph ph-lock-simple text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p class="font-label text-label-sm text-light-on-surface-variant">
+              If drift continues, a full-screen pause lets you return to task or log an override.
+            </p>
+          </div>
+
+          <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface">4. Console</span>
+              <i class="ph ph-terminal-window text-[16px] text-light-on-surface" aria-hidden="true"></i>
+            </div>
+            <p class="font-label text-label-sm text-light-on-surface-variant">
+              Inspect live alignment, review session history, and tune site policies in Settings.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="step-panel-2" role="tabpanel" aria-labelledby="step-tab-2" class="hidden flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">First session intent</span>
+          <input
+            id="onboard-intent-input"
+            type="text"
+            maxlength="250"
+            autocomplete="off"
+            placeholder="e.g. Draft the Q3 planning doc"
+            class="min-h-[44px] w-full px-md py-sm bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+          >
+        </label>
+        <div class="flex flex-col gap-xs">
+          <span id="budget-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">First focus budget</span>
+          <div class="grid grid-cols-3 gap-xs" role="group" aria-labelledby="budget-label">
+            <button type="button" data-budget="25" aria-pressed="false" class="budget-pill min-h-[40px] border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline">25 min</button>
+            <button type="button" data-budget="45" aria-pressed="true" class="budget-pill min-h-[40px] border-2 border-light-outline bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface">45 min</button>
+            <button type="button" data-budget="60" aria-pressed="false" class="budget-pill min-h-[40px] border border-light-outline-variant rounded-sm font-label text-label-sm text-light-on-surface-variant hover:border-light-outline">60 min</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="step-panel-3" role="tabpanel" aria-labelledby="step-tab-3" class="hidden">
+        <div id="work-modes" class="grid grid-cols-2 sm:grid-cols-3 gap-xs" role="group" aria-label="Work mode"></div>
+      </div>
+
+      <div id="step-panel-4" role="tabpanel" aria-labelledby="step-tab-4" class="hidden">
+        <fieldset class="flex flex-col gap-sm">
+        <legend class="sr-only">Lock strength</legend>
+
+        <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="relaxed" class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-md text-light-on-surface">Gentle</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Gentle asks, and locks only sites you block.</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-12 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+
+        <label class="strength-option card-interactive cursor-pointer border-2 border-light-outline bg-light-surface-container-low rounded-sm p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="balanced" checked class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-md text-light-on-surface">Balanced</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Balanced warns, then locks after 30 seconds.</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-25 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+
+        <label class="strength-option card-interactive cursor-pointer border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline">
+          <div class="flex items-center gap-md">
+            <input type="radio" name="strength" value="strict" class="w-md h-md shrink-0 accent-light-primary text-light-primary border-light-outline focus:ring-light-outline">
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-md text-light-on-surface">Strict</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Strict locks at once.</span>
+            </div>
+          </div>
+          <div class="w-[48px] h-md border border-light-outline dither-50 dither-drift shrink-0" aria-hidden="true"></div>
+        </label>
+      </fieldset>
+      </div>
+
+      <div id="step-panel-5" role="tabpanel" aria-labelledby="step-tab-5" class="hidden flex flex-col gap-sm">
+        <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-md border-b border-light-outline-variant pb-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
+            <span id="summary-intent" class="font-label text-label-sm text-light-on-surface min-w-0 text-right break-words">–</span>
+          </div>
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus budget</span>
+            <span id="summary-budget" class="font-label text-label-sm text-light-on-surface tabular-nums">45 min</span>
+          </div>
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Work mode</span>
+            <span id="summary-mode" class="font-label text-label-sm text-light-on-surface">Deep Work</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Lock strength</span>
+            <span id="summary-strength" class="font-label text-label-sm text-light-on-surface">Balanced</span>
+          </div>
+        </div>
+        <div id="shortcut-row" hidden class="border border-light-outline-variant rounded-sm px-md py-sm flex items-center justify-between gap-sm">
+          <span id="shortcut-what" class="font-label text-label-sm text-light-on-surface-variant">Open quick popup anytime</span>
+          <kbd id="shortcut-key" class="px-xs py-xs border border-light-outline-variant bg-light-surface-container-low rounded-sm font-label text-label-sm text-light-on-surface whitespace-nowrap"></kbd>
+        </div>
+      </div>
+
+      <div class="border-t border-light-outline-variant pt-md flex items-center justify-between gap-md">
+        <span class="font-label text-label-sm text-light-on-surface-variant">
+          Preview how a screen block feels
+        </span>
+        <button id="rehearse-btn" type="button" data-component-variant="icon" class="hit-area shrink-0 font-label text-label-sm text-light-on-surface underline underline-offset-4">
+          Rehearse lock →
+        </button>
+      </div>
+
+      <div id="setup-error" hidden role="alert" class="p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-xs">
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p id="setup-error-text" class="min-w-0 font-label text-label-sm text-light-on-surface break-words"></p>
+      </div>
+
+      <footer class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-sm">
+        <button
+          id="skip-setup-btn"
+          type="button"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+        >
+          <span id="skip-setup-label">Skip setup</span>
+        </button>
+        <div class="flex items-center gap-xs w-full sm:w-auto">
+          <button
+            id="step-next-btn"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85 whitespace-nowrap"
+          >
+            <span id="step-next-label">Continue</span>
+            <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+          </button>
+          <button
+            id="step-finish-btn"
+            type="button"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85 whitespace-nowrap"
+          >
+            <span>Start first session</span>
+            <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+          </button>
+        </div>
+      </footer>
+    </article>
+
+    <div id="lock-rehearsal" hidden aria-labelledby="lock-heading" class="fixed inset-0 z-50 overflow-y-auto bg-dark-surface text-dark-on-surface font-body">
+      <div id="rehearsal-stage" class="min-h-full relative flex items-center justify-center p-lg">
+    <article
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter relative z-10 w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-xl flex flex-col gap-lg"
+        >
+          <header class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span
+                data-component-type="badge"
+                data-component-variant="status"
+                role="status"
+                class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm uppercase"
+              >
+                <span id="lock-status-dot" class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+                <span id="lock-status-text">Drift detected</span>
+              </span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+                Rehearsal
+              </span>
+            </div>
+    
+            <h2 id="lock-heading" class="font-headline text-headline-lg text-dark-on-surface text-balance">
+              You are drifting from your intent.
+            </h2>
+            <p class="font-body text-body-md text-dark-on-surface-variant">
+              This is a preview. Nothing you do here is saved.
+            </p>
+          </header>
+    
+          <div class="border-y border-dark-outline-variant py-md flex flex-col gap-md">
+            <svg class="w-full h-[56px]" viewBox="0 0 400 56" fill="none" aria-hidden="true">
+              <circle cx="12" cy="18" r="3" fill="#FFFFFF"/>
+              <line x1="15" y1="18" x2="360" y2="18" stroke="#FFFFFF" stroke-width="1"/>
+              <text x="366" y="21" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">INTENT</text>
+              <path class="vv-flow-dash" d="M 12 18 Q 160 18 290 44" stroke="#FF2A00" stroke-width="1.25" stroke-dasharray="3 3"/>
+              <circle class="vv-pulse-node" cx="290" cy="44" r="3.5" fill="#000000" stroke="#FF2A00" stroke-width="1.5"/>
+              <text x="300" y="47" fill="#FF2A00" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="0.06em">DRIFT</text>
+            </svg>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Your intent</span>
+              <p id="lock-intent" class="font-headline text-headline-md text-dark-on-surface break-words"></p>
+            </div>
+          </div>
+    
+          <form id="lock-form" class="flex flex-col gap-md">
+            <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
+              <div class="inline-flex items-center gap-xs">
+                <label for="why-input" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About grace override">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">A brief reason unlocks a 5-minute grace window. Checking the box below allows this domain for the rest of the session.</span>
+                </span>
+              </div>
+              <textarea
+                id="why-input"
+                rows="3"
+                maxlength="500"
+                data-autofocus
+                placeholder="Write why this page supports your intent..."
+                class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"
+              ></textarea>
+              <span id="why-hint" class="font-label text-label-sm text-dark-on-surface-variant">
+                Grants 5 min on this site. Check below to allow for the full session.
+              </span>
+            </div>
+    
+            <label class="inline-flex items-center gap-sm cursor-pointer select-none">
+              <input id="allow-session-check" type="checkbox" class="w-md h-md rounded-sm border-dark-outline bg-dark-surface text-dark-primary focus:ring-dark-outline">
+              <span class="font-body text-body-md text-dark-on-surface">This site is related to my intent</span>
+            </label>
+    
+            <footer class="pt-md border-t border-dark-outline-variant flex flex-col gap-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                <button
+                  id="close-tab-btn"
+                  data-component-type="button"
+                  data-component-variant="primary"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg transition-opacity duration-state-change hover:opacity-85"
+                >
+                  <i class="ph ph-x-circle text-[16px]" aria-hidden="true"></i>
+                  <span>Close this tab</span>
+                </button>
+    
+                <button
+                  id="continue-btn"
+                  data-component-type="button"
+                  data-component-variant="secondary"
+                  type="submit"
+                  disabled
+                  class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg transition-colors duration-state-change hover:bg-dark-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <i class="ph ph-clock-clockwise text-[16px]" aria-hidden="true"></i>
+                  <span>Continue 5 min</span>
+                </button>
+              </div>
+    
+              <div class="flex items-center justify-center gap-sm">
+                <button
+                  id="end-session-btn"
+                  data-component-type="button"
+                  data-component-variant="tertiary"
+                  type="button"
+                  class="min-h-[36px] px-md rounded-sm text-dark-on-surface-variant underline underline-offset-4 font-label text-label-sm hover:text-dark-on-surface transition-colors duration-state-change"
+                >
+                  <span>End session</span>
+                </button>
+              </div>
+            </footer>
+          </form>
+    
+          <div id="resolution-panel" role="status" class="hidden disclosure-enter border-t border-dark-outline-variant pt-md flex flex-col gap-md">
+            <p id="resolution-msg" class="font-body text-body-md text-dark-on-surface"></p>
+            <div class="grid grid-cols-2 gap-sm">
+              <button
+                id="rehearsal-done-btn"
+                type="button"
+                data-modal-close
+                data-component-type="button"
+                data-component-variant="primary"
+                class="w-full inline-flex items-center justify-center min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg hover:opacity-85"
+              >
+                <span>Return to setup</span>
+              </button>
+              <button
+                id="reset-lock-btn"
+                data-component-type="button"
+                data-component-variant="secondary"
+                type="button"
+                class="w-full min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg hover:bg-dark-surface-container-low"
+              >
+                <span>Try again</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+</template>
+<template id="view-paused">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="pause-card-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col"
+    >
+      <div class="h-sm w-full dither-25 border-b border-light-outline-variant" aria-hidden="true"></div>
+
+      <!-- Explicit Paused Status & Vow Header -->
+      <div class="relative border-b border-light-outline-variant px-xl py-lg text-center flex flex-col items-center gap-xs bg-light-surface-container-low">
+        <div class="flex items-center justify-center gap-xs">
+          <span
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm"
+          >
+            <span id="paused-bars" class="pause-hold-blink inline-flex items-center gap-1" aria-hidden="true">
+              <span class="w-1 h-2 bg-signal"></span>
+              <span class="w-1 h-2 bg-signal"></span>
+            </span>
+            <span id="paused-dot" hidden class="w-2 h-2 rounded-full bg-signal signal-pulse" aria-hidden="true"></span>
+            <span id="paused-badge" class="font-label text-label-sm text-light-on-surface uppercase">Session paused // Hold</span>
+          </span>
+          <span class="info-tip-wrap">
+            <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About paused sessions">
+              <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+            </button>
+            <span role="tooltip" class="info-tip-panel tip-center">Your countdown and drift checks are frozen. Resume whenever you are ready to continue.</span>
+          </span>
+        </div>
+        <h1 id="paused-headline" class="font-headline text-headline-lg text-light-on-surface text-balance pt-xs">
+          Session paused.
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-balance">
+          Vow: <span class="text-light-on-surface font-medium" id="paused-intent"></span>
+        </p>
+      </div>
+
+      <!-- High-Contrast Frozen Countdown Telemetry -->
+      <div class="px-xl py-xl flex flex-col items-center text-center gap-md">
+        <div class="relative w-[176px] h-[176px] flex items-center justify-center">
+          <svg class="pause-ring-freeze absolute inset-0 w-full h-full -rotate-90 text-light-on-surface" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="ring-dither-paused" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.5" height="1.5" fill="currentColor" opacity="0.28"/>
+                <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.28"/>
+              </pattern>
+            </defs>
+            <circle cx="80" cy="80" r="74" stroke="url(#ring-dither-paused)" stroke-width="6"/>
+            <circle id="paused-arc" cx="80" cy="80" r="74" stroke="currentColor" stroke-width="3" stroke-dasharray="465" stroke-dashoffset="465"/>
+            <circle id="paused-orbit" cx="80" cy="80" r="62" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0.4"/>
+            <line id="paused-hold-tick" x1="149" y1="80" x2="159" y2="80" stroke="#FF2A00" stroke-width="3"/>
+          </svg>
+          <div class="flex flex-col items-center gap-xs">
+            <span id="paused-state-pill" class="inline-flex items-center gap-xs px-sm py-1 border border-signal bg-light-surface-container-low rounded-sm">
+              <span id="paused-state-label" class="font-label text-label-sm text-light-on-surface uppercase">Hold</span>
+            </span>
+            <p id="paused-readout" class="font-display text-display-lg text-light-on-surface tabular-nums"></p>
+          </div>
+        </div>
+
+        <!-- Frozen Horizon Meter + 30-Cell Density Strip -->
+        <div class="w-full flex flex-col gap-xs">
+          <div id="paused-meter" class="h-sm w-full border border-light-outline bg-light-surface flex overflow-hidden">
+            <div id="paused-elapsed-bar" class="h-full bg-light-primary"></div>
+            <div id="paused-hold-cursor" class="h-full w-1 bg-signal shrink-0"></div>
+            <div id="paused-remaining-bar" class="h-full dither-25 opacity-35"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="paused-elapsed-readout" class="font-label text-label-sm text-light-on-surface tabular-nums"></span>
+            <span id="paused-budget-readout" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
+          <div id="paused-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1 pt-xs" aria-hidden="true"></div>
+          <div class="flex flex-wrap items-center justify-between gap-xs pt-xs">
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-light-primary inline-block" aria-hidden="true"></span>Aligned
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 border border-light-outline-variant cell-unsure inline-block" aria-hidden="true"></span>Unsure
+              </span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+                <span class="w-2.5 h-2.5 bg-signal inline-block" aria-hidden="true"></span>Drift
+              </span>
+            </div>
+            <span id="paused-scale" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
+        </div>
+
+        <!-- Pause Behavior Assurance -->
+        <div id="hold-note" class="w-full flex items-center gap-sm p-md border border-light-outline rounded-sm bg-light-surface-container-low text-left">
+          <i class="ph ph-pause-circle text-[18px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+          <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+            <span class="text-light-on-surface font-medium">Timer on hold.</span> Sites you block stay locked while paused.
+          </p>
+        </div>
+
+        <!-- Resume Confirmation Banner -->
+        <div id="resume-banner" hidden role="status" class="w-full p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm text-left">
+          <span class="font-body text-body-sm text-light-on-surface">Session resumed. Timer is running.</span>
+          <a id="open-active" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open active</a>
+        </div>
+      </div>
+
+      <!-- Recovery & Unpause Actions -->
+      <footer class="px-xl pb-xl pt-md border-t border-light-outline-variant flex flex-col gap-sm">
+        <button
+          id="resume-btn"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="keycap-primary w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+        >
+          <i id="resume-icon" class="ph ph-play text-[18px]" aria-hidden="true"></i>
+          <span>Resume session</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="extend-btn"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <i class="ph ph-plus text-[16px]" aria-hidden="true"></i>
+            <span>Extend +5m</span>
+          </button>
+
+          <button
+            id="end-btn"
+            data-component-type="button"
+            data-component-variant="tertiary"
+            type="button"
+            class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md py-sm bg-light-surface text-light-on-surface-variant border border-light-outline-variant underline underline-offset-4 rounded-sm font-label text-label-lg transition-colors duration-state-change hover:border-light-outline hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+            <i class="ph ph-stop-circle text-[16px]" aria-hidden="true"></i>
+            <span>End session</span>
+          </button>
+        </div>
+        <p id="view-problem" hidden role="alert" class="w-full p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-sm font-label text-label-sm text-light-on-surface text-left">
+          <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+          <span></span>
+        </p>
+      </footer>
+    </article>
+    <div id="end-modal" hidden aria-labelledby="end-paused-title" class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+      <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h2 id="end-paused-title" class="font-headline text-headline-md text-light-on-surface">End paused session?</h2>
+          <p id="end-summary" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></p>
+        </header>
+        <footer class="flex items-center justify-end gap-sm pt-sm border-t border-light-outline-variant">
+          <button id="cancel-end" data-modal-close type="button" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline">
+            <span>Cancel</span>
+          </button>
+          <button id="confirm-end" type="button" data-component-type="button" class="inline-flex items-center min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline">
+            <span>Confirm end</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </main>
+</template>
+<template id="view-session-complete">
+  <main id="session-complete" class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="seal-card-enter relative z-10 w-full max-w-[560px] bg-light-surface border border-light-outline rounded-sm p-xl flex flex-col gap-lg"
+    >
+      <header class="flex flex-wrap items-center justify-between gap-sm">
+        <span
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm uppercase whitespace-nowrap shrink-0"
+        >
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="complete-badge">Intent completed</span>
+        </span>
+
+        <button
+          id="replay-seal-btn"
+          type="button"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap shrink-0"
+        >
+          <i class="ph ph-arrows-clockwise text-[14px]" aria-hidden="true"></i>
+          <span>Replay seal</span>
+        </button>
+      </header>
+
+      <section class="relative border border-light-outline-variant rounded-sm bg-light-surface-container-low overflow-hidden flex flex-col items-center text-center">
+        <div class="h-sm w-full dither-25 border-b border-light-outline-variant" aria-hidden="true"></div>
+        <div class="p-lg flex flex-col items-center gap-md w-full">
+
+        <div class="relative z-10 w-[144px] h-[144px] flex items-center justify-center">
+          <svg id="completion-seal-svg" class="flow-svg w-[144px] h-[144px]" viewBox="0 0 144 144" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="seal-dither-halo" width="4" height="4" patternUnits="userSpaceOnUse">
+                <rect width="1.25" height="1.25" class="fill-ink" opacity="0.22"/>
+                <rect x="2" y="2" width="1.25" height="1.25" class="fill-ink" opacity="0.22"/>
+              </pattern>
+            </defs>
+
+            <circle cx="72" cy="72" r="64" stroke="url(#seal-dither-halo)" stroke-width="8"/>
+
+            <circle id="seal-wave-ring" class="seal-wave stroke-ink" cx="72" cy="72" r="54" stroke-width="1" style="transform-box: fill-box; transform-origin: center;"/>
+            <circle id="seal-wave-ring-2" class="seal-wave-dither stroke-ink" cx="72" cy="72" r="54" stroke-width="1" stroke-dasharray="1.5 3.5" style="transform-box: fill-box; transform-origin: center;"/>
+
+            <g class="seal-orbit" style="transform-box: fill-box; transform-origin: center;">
+              <circle cx="72" cy="72" r="60" class="stroke-ink" stroke-width="1" stroke-dasharray="2 6"/>
+            </g>
+
+            <circle
+              id="seal-progress-arc"
+              class="seal-arc-animate stroke-ink"
+              cx="72"
+              cy="72"
+              r="54"
+              stroke-width="3.5"
+              transform="rotate(-90 72 72)"
+            />
+
+            <g class="seal-orbit-ccw" style="transform-box: fill-box; transform-origin: center;">
+              <circle cx="72" cy="72" r="40" class="stroke-rule" stroke-width="1" stroke-dasharray="4 4"/>
+            </g>
+            <line x1="72" y1="12" x2="72" y2="24" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="72" y1="120" x2="72" y2="132" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="12" y1="72" x2="24" y2="72" class="stroke-ink" stroke-width="1.5"/>
+            <line x1="120" y1="72" x2="132" y2="72" class="stroke-ink" stroke-width="1.5"/>
+
+            <polygon id="seal-chevron" class="seal-chevron-snap" points="72,4 68,10 76,10" fill="#FF2A00" style="transform-box: fill-box; transform-origin: center;"/>
+          </svg>
+
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span id="seal-score-value" class="font-headline text-headline-lg text-light-on-surface tabular-nums leading-none" aria-hidden="true">100%</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase mt-1" id="seal-label" aria-hidden="true">Locked</span>
+          </div>
+        </div>
+
+        <div class="relative z-10 flex flex-col gap-xs max-w-md w-full min-w-0">
+          <h1 id="complete-heading" class="font-headline text-headline-lg text-light-on-surface text-balance">
+            Goal achieved with zero drift.
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            <span id="complete-lead">You stayed aligned for the entire session:</span> <span id="complete-intent" class="text-light-on-surface font-medium break-words"></span>.
+          </p>
+        </div>
+        </div>
+      </section>
+
+      <dl class="grid grid-cols-2 sm:grid-cols-4 gap-md border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Aligned</dt>
+          <dd id="stat-aligned" class="font-title text-title-md text-light-on-surface tabular-nums whitespace-nowrap">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Budget</dt>
+          <dd id="stat-budget" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="inline-flex items-center gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Drifts</span>
+            <span class="info-tip-wrap">
+              <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About drift count">
+                <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+              </button>
+              <span id="drift-tip" role="tooltip" class="info-tip-panel tip-right">Zero off-intent tabs or override requests were recorded during this session.</span>
+            </span>
+          </dt>
+          <dd id="stat-drifts" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant">Streak</dt>
+          <dd id="stat-streak" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+      </dl>
+
+      <div id="density-block" class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <span id="density-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus density</span>
+          <span id="density-status" class="font-label text-label-sm text-light-on-surface tabular-nums whitespace-nowrap"></span>
+        </div>
+        <div id="complete-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+      </div>
+
+      <form id="completion-note-form" class="flex flex-col gap-xs">
+        <label for="completion-note" class="font-label text-label-sm text-light-on-surface-variant uppercase">
+          Log outcome (optional)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-sm">
+          <input
+            id="completion-note"
+            data-component-type="input"
+            data-component-variant="text"
+            type="text"
+              maxlength="280"
+              autocomplete="off"
+              aria-describedby="note-saved-msg note-error-msg"
+              placeholder="e.g. Sent Q3 draft for review"
+            class="flex-1 min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded-sm font-body text-body-md focus:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-outline"
+          >
+          <button
+            id="save-note-btn"
+            type="submit"
+            class="keycap-secondary shrink-0 inline-flex items-center justify-center gap-xs min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+          >
+            <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+            <span id="save-note-label">Save note</span>
+          </button>
+        </div>
+        <p id="note-saved-msg" role="status" hidden class="font-label text-label-sm text-light-on-surface-variant">
+          Outcome saved to local session history.
+        </p>
+          <p id="note-error-msg" role="alert" hidden class="font-label text-label-sm text-light-on-surface border-l-2 border-signal pl-sm break-words"></p>
+      </form>
+
+      <div id="domains-block" class="border-t border-light-outline-variant pt-md flex flex-col gap-sm">
+        <button
+          id="domains-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="domains-breakdown"
+          class="w-full flex items-center justify-between gap-md text-left hover:text-light-on-surface transition-colors duration-state-change"
+        >
+          <span id="domains-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Domain breakdown</span>
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface">
+            <span id="domains-toggle-label">Inspect</span>
+            <i id="domains-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+          </span>
+        </button>
+        <ul id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs"></ul>
+      </div>
+
+      <footer class="pt-md border-t border-light-outline-variant flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-sm">
+        <a
+          id="view-report-link"
+            href="history.html"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low"
+        >
+          <i class="ph ph-chart-bar text-[16px]" aria-hidden="true"></i>
+          <span>View full report</span>
+        </a>
+
+        <a
+          id="start-new-link"
+            href="newtab.html"
+          data-component-type="button"
+          data-component-variant="primary"
+          class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85"
+        >
+          <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+          <span>Start new session</span>
+        </a>
+      </footer>
+    </article>
+  </main>
+</template>
+<template id="view-session-empty">
+  <main class="flex-1 max-w-2xl mx-auto w-full px-lg py-xl flex flex-col justify-center gap-lg">
+    <!-- STATE 1: No Active Session -->
+    <article id="panel-empty" class="spring-enter bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+      <div class="relative p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col items-center text-center gap-md">
+        <div class="dither-12 absolute inset-0 opacity-10 pointer-events-none" aria-hidden="true"></div>
+        <div class="relative z-10 w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center">
+          <i class="ph ph-lock-open text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="relative z-10 flex flex-col gap-xs max-w-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Standby</span>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">
+            No active focus session
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Your browser is currently unlocked. Set a clear intent and optional time budget to start tracking tabs against your goal.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-lg flex flex-col gap-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <a
+            href="newtab.html"
+            data-component-type="button"
+            data-component-variant="primary"
+            class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+          >
+            <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+            <span>Start a session</span>
+          </a>
+          <a
+            href="history.html"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <i class="ph ph-clock-counter-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>View past sessions</span>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- STATE 2: Lock Check Failed / Restricted Tab Error -->
+    <article id="panel-error" hidden class="spring-enter bg-light-surface border border-signal rounded-sm overflow-hidden flex flex-col">
+      <div class="p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+            <span class="w-2 h-2 shrink-0 rounded-full bg-signal" aria-hidden="true"></span>
+            <span>Lock check failed</span>
+          </span>
+          <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" id="lock-error-code"></span>
+        </div>
+        <h1 id="lock-error-title" class="font-headline text-headline-lg text-light-on-surface">
+          Could not verify this page
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" id="lock-error-text">
+          Chrome restricts extensions from inspecting internal browser pages such as settings or extension panels. Your active lock is still running on regular web tabs.
+        </p>
+      </div>
+
+      <div class="p-lg flex flex-col gap-md">
+        <div class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm flex items-start gap-sm">
+          <i class="ph ph-info text-[18px] text-light-on-surface shrink-0 mt-1" aria-hidden="true"></i>
+          <p class="font-label text-label-sm text-light-on-surface-variant" id="lock-error-hint">
+            Switch back to a standard website tab or retry the check if you just reloaded the extension.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <button
+            id="retry-lock-btn"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap"
+          >
+            <i class="ph ph-arrows-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>Retry lock check</span>
+          </button>
+          <a
+            id="back-to-session"
+            href="newtab.html"
+            data-component-type="button"
+            data-component-variant="secondary"
+            class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap"
+          >
+            <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+            <span>Back to session</span>
+          </a>
+        </div>
+        <p id="retry-feedback" hidden role="status" class="font-label text-label-sm text-light-on-surface-variant">
+          Checking active tab permissions...
+        </p>
+      </div>
+    </article>
+  </main>
+</template>
+<template id="view-session-result">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="result-badge">Session complete</span>
+        </span>
+        <span id="result-time" class="font-label text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap"></span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 id="result-intent" class="font-headline text-headline-lg text-light-on-surface break-words"></h1>
+        <p id="result-summary" class="font-body text-body-md text-light-on-surface-variant"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-sm border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">On intent</span>
+          <span id="result-percent" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Drifts</span>
+          <span id="result-drifts" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span id="result-budget-label" class="font-label text-label-sm text-light-on-surface-variant uppercase">Over budget</span>
+          <span id="result-budget" class="font-headline text-headline-lg text-light-on-surface tabular-nums"></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <a id="result-report-link" href="history.html" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>View full report</span>
+        </a>
+        <a id="result-new-link" href="newtab.html" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>Start new session</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</template>
+<template id="view-system">
+  <main class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="16" aria-hidden="true"></div>
+
+    <article class="relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm flex flex-col">
+      <div class="p-lg bg-light-surface-container-low border-b border-light-outline-variant flex flex-col gap-xs text-center">
+        <div class="flex items-center justify-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="system-status" class="font-label text-label-sm text-light-on-surface uppercase"></span>
+        </div>
+        <h1 id="system-heading" class="font-headline text-headline-md text-light-on-surface text-balance"></h1>
+      </div>
+
+      <div role="alert" class="p-lg flex flex-col items-center text-center gap-md">
+        <div class="w-12 h-12 border border-light-outline rounded-sm flex items-center justify-center bg-light-surface-container-low">
+          <i id="system-icon" class="ph ph-warning-circle text-[22px] text-light-on-surface" aria-hidden="true"></i>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 id="system-title" class="font-headline text-headline-md text-light-on-surface"></h2>
+          <p id="system-text" class="font-body text-body-md text-light-on-surface-variant break-words"></p>
+        </div>
+        <button id="system-retry" type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-85">Retry</button>
+        <div id="system-progress" role="progressbar" aria-label="Deleting data" class="w-full h-2 bg-light-surface-container border border-light-outline-variant rounded-sm overflow-hidden">
+          <div class="h-full w-full dither-50 dither-drift"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+</template>
+<template id="view-token-limit">
+  <main id="token-limit" class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md"
+    >
+      <header class="flex flex-wrap items-center justify-between gap-sm">
+        <span
+          id="token-status-badge"
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-signal rounded-sm font-label text-label-sm uppercase whitespace-nowrap"
+        >
+          <span id="token-status-dot" class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="token-status-text">AI rate limit</span>
+        </span>
+      </header>
+
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">AI limit reached.</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          <span id="token-provider" class="break-words">Your cloud provider</span> rejected requests<span id="token-unknown"> without reporting a token total</span>. Your session and domain rules stay active locally.
+        </p>
+      </div>
+
+      <dl class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm grid grid-cols-2 gap-md">
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Session status</dt>
+          <dd id="token-session" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Next AI try</dt>
+          <dd id="token-reset" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div id="token-usage-row" hidden class="col-span-2 flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Tokens used this session</dt>
+          <dd id="token-usage" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+        </div>
+      </dl>
+
+      <div class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm">
+        <i class="ph ph-shield-check text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+        <p class="font-body text-body-md text-light-on-surface">Focus protection stays active. Blocked domains and category rules continue running locally without cloud tokens.</p>
+      </div>
+
+      <div id="local-switch-banner" hidden role="status" class="p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm">
+        <span class="font-body text-body-sm text-light-on-surface">Switched to local mode. Cloud checks are off.</span>
+        <a id="local-open-session" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open session</a>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <a
+          id="switch-local-btn"
+          data-component-type="button"
+          data-component-variant="primary"
+          href="options.html#ai"
+          class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-cpu text-[16px]" aria-hidden="true"></i>
+          <span>Switch to local AI</span>
+        </a>
+        <a
+          href="options.html#ai"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i>
+          <span>Open AI settings</span>
+        </a>
+        <a id="token-continue" href="newtab.html" class="w-full min-h-[36px] px-md text-center font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 inline-flex items-center justify-center">
+          <span>Continue with policy rules</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</template>
+<!-- views:end -->
   <script type="module" src="newtab.js"></script>
 </body>
 </html>

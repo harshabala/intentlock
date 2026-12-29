@@ -79,12 +79,15 @@ flowchart TD
 
 ### First-run onboarding (technical)
 
-Two-step wizard on the new tab page, then the session form:
+Five steps on the new tab page, then the session form:
 
 | Step | What happens |
 |------|-------------|
-| **1 — Declare your intent.** | Explains the extension; one click to continue |
-| **2 — Default policy** | Pick your intent category (Job Search, Deep Work, Coding, …) and a strictness preset (relaxed / balanced / strict) |
+| **1 — Overview** | Explains the extension and offers a rehearsal of the lock |
+| **2 — Intent** | A first intent and focus budget |
+| **3 — Mode** | The kind of work to assume when an intent does not say |
+| **4 — Lock** | Lock strength: Gentle (`relaxed`), Balanced or Strict |
+| **5 — Ready** | A summary, then the first session |
 
 After onboarding, each new tab shows the **session form**: type your specific intent, set an optional time budget, and click **Lock in**. AI providers are configured later in Settings, not during onboarding.
 
@@ -215,11 +218,13 @@ See [`docs/heuristic-policy.md`](docs/heuristic-policy.md) for the full referenc
 | `balanced` | social, short_video, streaming, memes, gambling | gaming, forums, news, shopping, sports | everything else |
 | `relaxed` | short_video | social, streaming, gaming, memes, gambling | everything else |
 
+**What a lock looks like:** sites you block lock at once in every preset. For other drift, `balanced` first shows a card that counts down 30 seconds and `strict` locks right away. The time budget waits while a lock is on the tab in front of you.
+
 **Category alignment:** `job_search` intent + hostname in `job_boards` or `professional_network` → aligned even without keyword match. Same logic for all 12 intent categories.
 
 ### LLM providers
 
-Configured in Settings → LLM provider. The API key is stored only in `chrome.storage.session` (cleared on browser close); without session storage a key cannot be saved and the local lock keeps working. Changing the provider destination without re-entering the key removes it. Remote providers receive minimized intent and origin-only context.
+Configured in Settings → AI engine: built-in rules, local AI or cloud AI. The API key is stored only in `chrome.storage.session` (cleared on browser close); without session storage a key cannot be saved and the local lock keeps working. Changing the provider destination without re-entering the key removes it. Remote providers receive minimized intent and origin-only context.
 
 | Provider | ID | API style | Local? |
 |----------|----|-----------|--------|

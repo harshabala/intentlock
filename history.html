@@ -2,36 +2,334 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IntentLock — History</title>
-  <link rel="stylesheet" href="newtab.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Session report &amp; history</title>
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="images/intentlock-icon-light.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="options">
-  <div class="options-container">
-    <div class="header">
-      <h1>Session history</h1>
-      <p>A local summary of completed sessions.</p>
-    </div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <div id="app-header"></div>
 
-    <div id="empty-state" class="hidden">
-      <p class="no-session">No sessions recorded yet.</p>
-      <p class="no-session">Complete a session to see it here.</p>
-    </div>
+    <main id="report-view" hidden class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-xl">
+      <section aria-labelledby="this-week-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h1 id="this-week-heading" class="font-headline text-headline-lg text-light-on-surface">
+              This week
+            </h1>
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase">
+              Last 7 days · History overview
+            </span>
+          </div>
+          <button
+            id="workspace-theme-toggle"
+            type="button"
+            aria-pressed="false"
+            class="shrink-0 h-[32px] inline-flex items-center justify-center gap-xs px-sm bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm whitespace-nowrap transition-colors duration-state-change"
+          >
+            <i id="workspace-theme-icon" class="ph ph-moon text-[14px]" aria-hidden="true"></i>
+            <span id="workspace-theme-label">Theme: Light</span>
+          </button>
+        </div>
 
-    <div class="history-controls">
-      <div class="search-container">
-        <label for="history-search">Search sessions</label>
-        <input type="text" id="history-search" placeholder="Search sessions..." class="search-input">
+        <article
+          id="this-week-card"
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md"
+        >
+          <div id="week-summary-head" class="flex flex-col gap-sm pb-md border-b border-light-outline-variant">
+            <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs">
+              <span id="week-avg-pct" class="font-display text-display-lg text-light-on-surface tabular-nums"></span>
+              <span id="week-avg-meta" class="font-body text-body-md text-light-on-surface-variant tabular-nums"></span>
+            </div>
+            <div id="week-avg-bar-wrap" class="h-sm w-full border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+              <div id="week-avg-aligned" class="h-full bg-light-primary dither-bar-live"></div>
+              <div id="week-avg-drift" class="h-full dither-25 dither-drift"></div>
+            </div>
+          </div>
+          <ul id="week-rows" class="flex flex-col gap-sm"></ul>
+          <div id="week-more-wrap" hidden class="flex items-center justify-between gap-md pt-xs">
+            <span id="week-more-count" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+            <button
+              id="week-more-btn"
+              type="button"
+              aria-expanded="false" aria-controls="week-rows"
+              class="min-h-[36px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span></span>
+            </button>
+          </div>
+          <div id="week-empty-state" hidden class="py-md flex flex-col items-start gap-md border-b border-light-outline-variant">
+            <div class="flex items-center gap-sm">
+              <i class="ph ph-calendar-blank text-[20px] text-light-on-surface-variant shrink-0" aria-hidden="true"></i>
+              <p class="font-title text-title-md text-light-on-surface">
+                No sessions this week yet.
+              </p>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Declare an intent in a new tab to start tracking your 7-day alignment.
+            </p>
+            <a
+              href="newtab.html"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg"
+            >
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span>Start a session</span>
+            </a>
+          </div>
+          <p id="week-note" class="font-label text-label-sm text-light-on-surface-variant">
+            Averages cover sessions ended in the last 7 days. Sessions without a score are left out.
+          </p>
+        </article>
+      </section>
+
+      <section id="report-section" style="scroll-margin-top: 72px" aria-labelledby="report-heading" class="flex flex-col gap-md">
+        <div class="flex flex-wrap items-baseline justify-between gap-sm">
+          <h2 id="report-heading" class="font-headline text-headline-md text-light-on-surface">
+            Session report
+          </h2>
+          <div class="flex flex-col gap-xs sm:items-end">
+            <span id="report-date" class="font-label text-label-sm text-light-on-surface-variant uppercase tabular-nums"></span>
+            <span id="week-average" class="font-label text-label-sm text-light-on-surface-variant tabular-nums"></span>
+          </div>
+        </div>
+        <article data-component-type="card" data-component-variant="action" class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b border-light-outline-variant pb-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
+              <h3 id="report-intent" class="font-headline text-headline-md text-light-on-surface [overflow-wrap:anywhere]"></h3>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <svg id="report-ring" class="w-[56px] h-[56px] -rotate-90 shrink-0 text-light-on-surface" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                <defs>
+                  <pattern id="report-ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                    <rect width="1.5" height="1.5" fill="currentColor" opacity="0.25"/>
+                    <rect x="2" y="2" width="1.5" height="1.5" fill="currentColor" opacity="0.25"/>
+                  </pattern>
+                </defs>
+                <circle cx="28" cy="28" r="23" stroke="url(#report-ring-dither)" stroke-width="6"/>
+                <circle id="report-arc" cx="28" cy="28" r="23" stroke="currentColor" stroke-width="4" stroke-dasharray="144.5" stroke-dashoffset="144.5"/>
+              </svg>
+              <div class="flex flex-col sm:items-end shrink-0">
+                <span id="report-score" class="font-display text-display-lg text-light-on-surface tabular-nums"></span>
+                <span id="report-sub" class="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap"></span>
+              </div>
+            </div>
+          </div>
+
+          <p id="report-unscored" hidden class="font-body text-body-md text-light-on-surface-variant"></p>
+
+          <div id="report-outcome-row" hidden class="p-sm bg-light-surface-container-low border border-light-outline-variant rounded-sm flex items-center gap-sm">
+            <i class="ph ph-note-pencil text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs min-w-0">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Saved outcome note</span>
+              <p id="report-outcome" class="font-body text-body-md text-light-on-surface [overflow-wrap:anywhere]"></p>
+            </div>
+          </div>
+
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-md">
+            <div class="flex flex-col gap-xs">
+              <dt class="font-label text-label-sm text-light-on-surface-variant">Duration</dt>
+              <dd id="report-duration" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Interventions</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About interventions">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel tip-right">Number of drift locks or check-ins triggered when a tab went off-intent.</span>
+                </span>
+              </dt>
+              <dd id="report-interventions" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Overrides</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About overrides">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Number of times you granted a 5-minute grace pass or allowed a site.</span>
+                </span>
+              </dt>
+              <dd id="report-overrides" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="font-label text-label-sm text-light-on-surface-variant">Budget</dt>
+              <dd id="report-budget" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+            </div>
+          </dl>
+
+          <div id="report-density-row" hidden class="border-t border-light-outline-variant pt-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <div class="inline-flex items-center gap-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus density · 30m window</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Minute-by-minute breakdown of the last 30 active minutes: aligned work (solid), uncertain (dithered), off-intent drift (red).</span>
+                </span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Aligned vs Drift</span>
+            </div>
+            <div id="report-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+            <p id="report-density-text" class="sr-only"></p>
+          </div>
+
+          <div id="report-domains-row" hidden class="border-t border-light-outline-variant pt-md flex flex-col gap-sm">
+            <button id="domains-toggle-btn" type="button" aria-expanded="false" aria-controls="domains-breakdown" class="w-full flex items-center justify-between gap-md text-left hover:text-light-on-surface transition-colors duration-state-change">
+              <span id="domains-title" class="font-label text-label-sm text-light-on-surface-variant uppercase min-w-0 truncate"></span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface shrink-0">
+                <span id="domains-toggle-label">Inspect</span>
+                <i class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+              </span>
+            </button>
+            <div id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs">
+              <ul id="domains-list" class="flex flex-col gap-sm"></ul>
+              <button id="domains-all-btn" type="button" hidden aria-controls="domains-list" class="self-end font-label text-label-sm text-light-on-surface underline underline-offset-4">Show all</button>
+            </div>
+          </div>
+
+          <footer class="pt-md border-t border-light-outline-variant flex items-center justify-end gap-md">
+            <a href="newtab.html" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg">
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span>Start new session</span>
+            </a>
+          </footer>
+        </article>
+      </section>
+
+      <section id="recent-sessions" aria-labelledby="history-heading" class="flex flex-col gap-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <h2 id="history-heading" class="font-headline text-headline-md text-light-on-surface">
+            Recent sessions
+          </h2>
+          <div id="history-filters" class="flex items-center gap-xs" role="group" aria-label="Filter sessions by date">
+            <button type="button" data-filter="all" aria-pressed="true" class="history-filter-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+              <span>All</span>
+            </button>
+            <button type="button" data-filter="today" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span>Today</span>
+            </button>
+            <button type="button" data-filter="7d" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span>7 days</span>
+            </button>
+          </div>
+        </div>
+
+        <div data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center">
+          <label for="history-search" class="sr-only">Search past intents</label>
+          <i aria-hidden="true" class="ph ph-magnifying-glass text-[18px] text-light-on-surface-variant absolute left-md pointer-events-none"></i>
+          <input id="history-search" type="search" autocomplete="off" placeholder="Search past intents..." class="min-h-[44px] w-full pl-[40px] pr-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-outline focus:border-light-outline">
+        </div>
+
+        <div id="history-list" class="flex flex-col gap-sm"></div>
+
+        <div id="history-empty" hidden class="border border-light-outline-variant rounded-sm p-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+          <span class="font-title text-title-md text-light-on-surface">No matching sessions</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">Try switching date filters.</span>
+        </div>
+
+        <article id="history-nomatch" hidden class="spring-enter bg-light-surface border border-light-outline-variant rounded-sm p-xl flex flex-col items-center text-center gap-md">
+          <div class="w-10 h-10 border border-light-outline-variant bg-light-surface-container-low rounded-sm flex items-center justify-center">
+            <i class="ph ph-magnifying-glass text-[18px] text-light-on-surface" aria-hidden="true"></i>
+          </div>
+          <div class="flex flex-col gap-xs max-w-md min-w-0">
+            <h2 id="nomatch-title" class="font-headline text-headline-md text-light-on-surface [overflow-wrap:anywhere]"></h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Try a different keyword or clear your search filter to see all completed sessions.
+            </p>
+          </div>
+          <button id="clear-search-btn" type="button" data-component-type="button" data-component-variant="secondary" class="keycap-secondary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg hover:bg-light-surface-container-low whitespace-nowrap">
+            <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+            <span>Clear search filter</span>
+          </button>
+        </article>
+      </section>
+    </main>
+
+    <main id="empty-view" hidden class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <div class="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline-variant pb-md">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">History</h1>
       </div>
-      <div class="history-filters">
-        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="filter-btn" data-filter="today" aria-pressed="false">Today</button>
-        <button type="button" class="filter-btn" data-filter="week" aria-pressed="false">This week</button>
-        <button type="button" class="filter-btn" data-filter="month" aria-pressed="false">This month</button>
-      </div>
-    </div>
 
-    <div id="history-list"></div>
+      <article id="panel-empty" hidden class="spring-enter bg-light-surface border border-light-outline rounded-sm overflow-hidden flex flex-col">
+        <div class="relative p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col items-center text-center gap-md">
+          <div class="dither-12 absolute inset-0 opacity-10 pointer-events-none" aria-hidden="true"></div>
+          <div class="relative z-10 w-12 h-12 border border-light-outline bg-light-surface rounded-sm flex items-center justify-center">
+            <i class="ph ph-clock-counter-clockwise text-[22px] text-light-on-surface" aria-hidden="true"></i>
+          </div>
+          <div class="relative z-10 flex flex-col gap-xs max-w-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface">
+              No sessions recorded yet
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Complete your first focus session to see your alignment score, time spent, and domain breakdown here. All history stays stored locally on this device.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-lg flex justify-center">
+          <a href="newtab.html" data-component-type="button" data-component-variant="primary" class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap">
+            <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+            <span>Start your first session</span>
+          </a>
+        </div>
+      </article>
+
+      <article id="panel-expired" hidden class="spring-enter bg-light-surface border border-light-outline rounded-sm p-md sm:p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline-variant rounded-sm font-label text-label-sm uppercase">Session expired</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">30-DAY RETENTION</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface">This session report is no longer available.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Session history is kept locally for 30 days, up to 100 sessions. Older reports are removed automatically.
+          </p>
+        </div>
+        <div>
+          <a href="history.html" data-component-type="button" data-component-variant="primary" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center gap-xs">
+            <i class="ph ph-arrow-left text-[16px]" aria-hidden="true"></i>
+            <span>Back to History</span>
+          </a>
+        </div>
+      </article>
+
+      <article id="panel-error" role="alert" hidden class="spring-enter bg-light-surface border border-signal rounded-sm overflow-hidden flex flex-col">
+        <div class="p-xl border-b border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface uppercase">
+              <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+              <span>Storage error</span>
+            </span>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">ERR_HISTORY_READ</span>
+          </div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">
+            Could not load session history
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Local extension storage returned a read error. Reload to try again.
+          </p>
+        </div>
+
+        <div class="p-lg flex justify-center">
+          <button id="reload-history-btn" type="button" data-component-type="button" data-component-variant="primary" class="keycap-primary inline-flex items-center justify-center gap-xs min-h-[44px] px-lg bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg hover:opacity-90 whitespace-nowrap">
+            <i class="ph ph-arrows-clockwise text-[16px]" aria-hidden="true"></i>
+            <span>Reload history</span>
+          </button>
+        </div>
+      </article>
+    </main>
   </div>
 
   <script type="module" src="history.js"></script>

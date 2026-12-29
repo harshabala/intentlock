@@ -11,7 +11,7 @@ const storageData = {
   activeSession: { id: 'idle-switch', intent: 'write the quarterly budget memo', isActive: true, startTime: Date.now(), events: [] },
   trackingEnabled: true,
   heuristicPolicy: {
-    version: 1, intentCategoryId: 'deep_work', strictness: 'balanced', setupCompleted: true,
+    version: 1, intentCategoryId: 'deep_work', strictness: 'strict', setupCompleted: true,
     categoryPolicies: {}, customBlockDomains: [], customAllowDomains: ['allowed.example'],
   },
 };

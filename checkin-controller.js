@@ -60,7 +60,7 @@ function pushUnique(list, value) {
 }
 
 export function createCheckinController({
-  enqueue, storageGet, storageSet, sendTabMessage, getTab, removeTab, goBack, minimizeEvent, extractDomain, createId, now = Date.now,
+  enqueue, storageGet, storageSet, sendTabMessage, getTab, removeTab, goBack, minimizeEvent, extractDomain, createId, onAnswer = () => {}, now = Date.now,
 }) {
   async function maybeShow({ tabId, url, decision }) {
     if (!Number.isInteger(tabId)) return false;
@@ -111,6 +111,7 @@ export function createCheckinController({
       const pending = state.pending[tabId];
       if (!pending || pending.id !== message.id) return { ok: false, error: 'This check-in is stale.' };
       delete state.pending[tabId];
+      if (pending.lockAt && session.lockWarnings) delete session.lockWarnings[pending.host];
       const t = now();
       const site = state.sites[pending.key] || { at: t, answer: null, graceUntil: 0 };
       site.at = t;
@@ -127,6 +128,7 @@ export function createCheckinController({
       if (session.events.length > 50) session.events.shift();
       session.checkins = state;
       await storageSet({ activeSession: session });
+      onAnswer({ host: pending.host, answer: kind, warned: Boolean(pending.lockAt) });
       return { ok: true, answer: kind };
     });
     if (!outcome.ok) return outcome;

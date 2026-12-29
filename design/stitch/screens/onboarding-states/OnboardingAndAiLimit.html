@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Onboarding, Completion & AI Limit</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    .dither-bg {
+      background-image: radial-gradient(circle, rgba(0, 0, 0, 0.14) 0.75px, transparent 0.75px);
+      background-size: 8px 8px;
+    }
+    html.workspace-dark body { background-color: #000000; color: #FFFFFF; }
+    html.workspace-dark .dither-bg {
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0.75px, transparent 0.75px);
+    }
+    html.workspace-dark .bg-light-surface { background-color: #000000 !important; }
+    html.workspace-dark .bg-light-surface-container-low { background-color: #121212 !important; }
+    html.workspace-dark .bg-light-surface-container { background-color: #1E1E1E !important; }
+    html.workspace-dark .text-light-on-surface { color: #FFFFFF !important; }
+    html.workspace-dark .text-light-on-surface-variant { color: #A3A3A3 !important; }
+    html.workspace-dark .border-light-outline { border-color: #FFFFFF !important; }
+    html.workspace-dark .border-light-outline-variant { border-color: #333333 !important; }
+    html.workspace-dark .bg-light-primary { background-color: #FFFFFF !important; }
+    html.workspace-dark .text-light-on-primary { color: #000000 !important; }
+    html.workspace-dark .brand-mark-light { display: none; }
+    html.workspace-dark .brand-mark-dark { display: block; }
+    .brand-mark-dark { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+  <!-- Preview State Switcher -->
+  <div class="border-b border-light-outline-variant bg-light-surface-container-low px-md py-sm sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-sm">
+      <div class="flex flex-wrap items-center gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase mr-xs">Preview state</span>
+        <button type="button" data-g7-state="onb-mode" class="g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm">1. Work mode (12)</button>
+        <button type="button" data-g7-state="onb-lock" class="g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">2. Lock strength</button>
+        <button type="button" data-g7-state="complete-64" class="g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">3. Complete (64%)</button>
+        <button type="button" data-g7-state="ai-limit" class="g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">4. AI limit (no quota)</button>
+      </div>
+      <div class="flex items-center gap-xs">
+        <button type="button" id="save-err-toggle" class="min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Save error: Off</button>
+        <button type="button" id="theme-toggle-btn" class="min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional App Shell Header (shown for Complete & AI Limit) -->
+  <header id="app-shell-header" class="hidden border-b border-light-outline-variant bg-light-surface">
+    <div class="max-w-3xl mx-auto px-md py-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-sm">
+      <div class="flex items-center gap-xs">
+        <img src="../../images/intentlock-icon-light.svg" alt="IntentLock" class="brand-mark-light w-6 h-6">
+        <img src="../../images/intentlock-icon-dark.svg" alt="IntentLock" class="brand-mark-dark w-6 h-6">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+      </div>
+      <nav aria-label="Main navigation" class="flex items-center gap-md">
+        <a href="../active-session/ActiveSession.html" class="font-label text-label-lg text-light-on-surface border-b-2 border-light-outline pb-xs">Session</a>
+        <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">Console</a>
+        <a href="../this-week/ThisWeek.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">History</a>
+        <a href="../settings/Settings.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface pb-xs">Settings</a>
+      </nav>
+      <a href="../../html/Popup.html" class="h-[28px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm inline-flex items-center gap-xs hover:border-light-outline">
+        <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+        <span class="hidden sm:inline">Popup</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 dither-bg p-md sm:p-lg flex items-center justify-center">
+    <!-- 1. ONBOARDING: WORK MODE (12 MODES) -->
+    <article id="view-onb-mode" class="w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs">
+          <img src="../../images/intentlock-icon-light.svg" alt="IntentLock" class="brand-mark-light w-5 h-5">
+          <img src="../../images/intentlock-icon-dark.svg" alt="IntentLock" class="brand-mark-dark w-5 h-5">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">SETUP · 2 OF 4</span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-xs">
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">1. Overview</span>
+        <span class="px-xs py-xs border border-light-outline bg-light-surface-container text-center font-title text-label-sm text-light-on-surface">2. Mode</span>
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">3. Lock</span>
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">4. Ready</span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Pick your work mode</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Choose the default kind of work for your sessions. You can change this anytime in Settings.</p>
+      </div>
+
+      <div id="onb-12-modes" class="grid grid-cols-2 sm:grid-cols-3 gap-xs">
+        <!-- Populated by JS with all 12 modes -->
+      </div>
+
+      <div id="onb-error-1" class="hidden p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-xs">
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Could not save your setup. Check browser storage and try again.</p>
+      </div>
+
+      <div class="pt-sm border-t border-light-outline-variant flex items-center justify-between gap-sm">
+        <button type="button" class="min-h-[44px] px-sm sm:px-md whitespace-nowrap bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg">Skip setup</button>
+        <button type="button" class="min-h-[44px] px-sm sm:px-md whitespace-nowrap bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center gap-xs">
+          <span>Save &amp; continue</span>
+          <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+        </button>
+      </div>
+    </article>
+
+    <!-- 2. ONBOARDING: LOCK STRENGTH (Authoritative Gap 8 wording) -->
+    <article id="view-onb-lock" class="hidden w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs">
+          <img src="../../images/intentlock-icon-light.svg" alt="IntentLock" class="brand-mark-light w-5 h-5">
+          <img src="../../images/intentlock-icon-dark.svg" alt="IntentLock" class="brand-mark-dark w-5 h-5">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">IntentLock</span>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">SETUP · 3 OF 4</span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-xs">
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">1. Overview</span>
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">2. Mode</span>
+        <span class="px-xs py-xs border border-light-outline bg-light-surface-container text-center font-title text-label-sm text-light-on-surface">3. Lock</span>
+        <span class="px-xs py-xs border border-light-outline-variant text-center font-label text-label-sm text-light-on-surface-variant">4. Ready</span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Calibrate lock strength</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Choose how firmly IntentLock intervenes when you drift off-intent.</p>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <label class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm cursor-pointer">
+          <input type="radio" name="onb-strength" class="mt-xs">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Gentle</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Gentle asks, and locks only sites you block.</span>
+          </div>
+        </label>
+        <label class="p-md border-2 border-light-outline bg-light-surface-container-low rounded-sm flex items-start gap-sm cursor-pointer">
+          <input type="radio" name="onb-strength" checked class="mt-xs">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Balanced</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Balanced warns, then locks after 30 seconds.</span>
+          </div>
+        </label>
+        <label class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm cursor-pointer">
+          <input type="radio" name="onb-strength" class="mt-xs">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Strict</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Strict locks at once.</span>
+          </div>
+        </label>
+      </div>
+
+      <div id="onb-error-2" class="hidden p-sm bg-light-surface-container-low border border-signal rounded-sm flex items-center gap-xs">
+        <span class="w-2 h-2 rounded-full bg-signal shrink-0" aria-hidden="true"></span>
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Could not save lock strength. Try again.</p>
+      </div>
+
+      <div class="pt-sm border-t border-light-outline-variant flex items-center justify-between gap-sm">
+        <button type="button" class="min-h-[44px] px-sm sm:px-md whitespace-nowrap bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg">Skip setup</button>
+        <button type="button" class="min-h-[44px] px-sm sm:px-md whitespace-nowrap bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center gap-xs">
+          <span>Save &amp; continue</span>
+          <i class="ph ph-arrow-right text-[16px]" aria-hidden="true"></i>
+        </button>
+      </div>
+    </article>
+
+    <!-- 3. SESSION COMPLETE BELOW 100% (64% on intent, 3 drifts, 12m over) -->
+    <article id="view-complete-64" class="hidden w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-light-outline rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span>Session complete · Over budget</span>
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">72m / 60m</span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Draft the Q3 planning doc</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Session finished 12 minutes over budget with 3 drift interventions.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-sm border-y border-light-outline-variant py-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">On intent</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">64%</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Drifts</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">3</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Over budget</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">+12m</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <a href="../session-report/SessionReport.html" class="min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>View full report</span>
+        </a>
+        <a href="../new-tab/NewTab.html" class="min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <span>Start new session</span>
+        </a>
+      </div>
+    </article>
+
+    <!-- 4. AI LIMIT REACHED (No token total or reset time; updated Settings CTA) -->
+    <article id="view-ai-limit" class="hidden w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-signal rounded-sm font-label text-label-sm uppercase">
+          <span class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span>AI rate limit</span>
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">HTTP 429</span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">AI limit reached.</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          Your cloud provider rejected requests without reporting a token total or reset time. Your session and domain rules stay active locally.
+        </p>
+      </div>
+
+      <div class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm grid grid-cols-2 gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Session status</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Active · 18:42 left</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Provider reset</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Not provided</span>
+        </div>
+      </div>
+
+      <div class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm">
+        <i class="ph ph-shield-check text-[20px] shrink-0" aria-hidden="true"></i>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+          Focus protection stays active. Blocked domains and category rules continue running locally without cloud tokens.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <button type="button" class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <i class="ph ph-cpu text-[16px]" aria-hidden="true"></i>
+          <span>Switch to local AI</span>
+        </button>
+        <a href="../settings-cloud-ai/SettingsCloudAI.html" class="w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i>
+          <span>Open AI settings</span>
+        </a>
+        <a href="../active-session/ActiveSession.html" class="w-full min-h-[36px] px-md text-center font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 inline-flex items-center justify-center">
+          <span>Continue with policy rules</span>
+        </a>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var modes = [
+        'Deep Work', 'Research', 'Coding', 'Writing',
+        'Studying', 'Design', 'Admin & Email', 'Planning',
+        'Reading', 'Meetings', 'Creative', 'Custom'
+      ];
+      var selectedMode = 'Coding';
+      var modesGrid = document.getElementById('onb-12-modes');
+      function renderModes() {
+        modesGrid.innerHTML = modes.map(function (m) {
+          var on = m === selectedMode;
+          return '<button type="button" data-m="' + m + '" class="min-h-[36px] px-sm rounded-sm border font-label text-label-sm text-left ' +
+            (on ? 'border-light-outline bg-light-primary text-light-on-primary' : 'border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-outline') + '">' + m + '</button>';
+        }).join('');
+      }
+      modesGrid.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-m]');
+        if (b) { selectedMode = b.getAttribute('data-m'); renderModes(); }
+      });
+      renderModes();
+
+      var themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn.addEventListener('click', function () {
+        var dark = document.documentElement.classList.toggle('workspace-dark');
+        themeBtn.textContent = dark ? 'Light' : 'Dark';
+      });
+
+      var saveErr = false;
+      var saveErrBtn = document.getElementById('save-err-toggle');
+      saveErrBtn.addEventListener('click', function () {
+        saveErr = !saveErr;
+        saveErrBtn.textContent = saveErr ? 'Save error: On' : 'Save error: Off';
+        document.getElementById('onb-error-1').classList.toggle('hidden', !saveErr);
+        document.getElementById('onb-error-2').classList.toggle('hidden', !saveErr);
+      });
+
+      function setG7State(st) {
+        document.getElementById('view-onb-mode').classList.toggle('hidden', st !== 'onb-mode');
+        document.getElementById('view-onb-lock').classList.toggle('hidden', st !== 'onb-lock');
+        document.getElementById('view-complete-64').classList.toggle('hidden', st !== 'complete-64');
+        document.getElementById('view-ai-limit').classList.toggle('hidden', st !== 'ai-limit');
+        document.getElementById('app-shell-header').classList.toggle('hidden', st === 'onb-mode' || st === 'onb-lock');
+
+        document.querySelectorAll('.g7-btn').forEach(function (b) {
+          var on = b.getAttribute('data-g7-state') === st;
+          b.className = on
+            ? 'g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline bg-light-primary text-light-on-primary font-label text-label-sm'
+            : 'g7-btn min-h-[32px] px-sm rounded-sm border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm';
+        });
+      }
+
+      document.querySelectorAll('.g7-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          setG7State(b.getAttribute('data-g7-state'));
+        });
+      });
+
+      setG7State('onb-mode');
+    })();
+  </script>
+</body>
+</html>

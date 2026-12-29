@@ -18,7 +18,7 @@ Local-only by default: session data stays on this device. No accounts, sync, tel
 - **Local heuristics first:** Drift checks work with no API key.
 - **Full-page lock:** Reflect to continue, or close the tab / end the session.
 - **Timer and alarms:** Optional time budget with background alarms.
-- **Week glance:** Compact popup summary plus dedicated analytics page.
+- **Session report:** Minutes on intent, drifts, focus density and the 7-day average.
 - **Local history:** Bounded on-device session history; optional JSON export.
 - **Optional AI:** Second-opinion LLM only when configured in Settings.
 

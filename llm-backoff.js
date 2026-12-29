@@ -14,6 +14,7 @@ function boundBackoff(ms) {
 }
 
 let quotaBackoffUntil = 0;
+let backoffKind = null; // 'rate_limited' | 'unreachable'
 let lastQuotaLogAt = 0;
 let _backoffCallback = null;
 
@@ -25,8 +26,13 @@ export function getQuotaBackoffUntil() {
   return quotaBackoffUntil;
 }
 
+export function getBackoffKind() {
+  return backoffKind || 'rate_limited';
+}
+
 export function clearLlmBackoff() {
   quotaBackoffUntil = 0;
+  backoffKind = null;
   lastQuotaLogAt = 0;
 }
 
@@ -46,9 +52,14 @@ export function parseRetryAfterMs(bodyText = '', now = Date.now(), retryAfterHea
   return DEFAULT_QUOTA_BACKOFF_MS;
 }
 
-export function setQuotaBackoff({ retryAfterMs = DEFAULT_QUOTA_BACKOFF_MS, now = Date.now() } = {}) {
-  quotaBackoffUntil = Math.max(quotaBackoffUntil, now + boundBackoff(retryAfterMs));
-  if (_backoffCallback) _backoffCallback(quotaBackoffUntil);
+export function setQuotaBackoff({ retryAfterMs = DEFAULT_QUOTA_BACKOFF_MS, now = Date.now(), kind = 'rate_limited' } = {}) {
+  const until = now + boundBackoff(retryAfterMs);
+  // The kind describes the pause that lasts longest.
+  if (until >= quotaBackoffUntil) {
+    quotaBackoffUntil = until;
+    backoffKind = kind === 'unreachable' ? kind : 'rate_limited';
+  }
+  if (_backoffCallback) _backoffCallback(quotaBackoffUntil, getBackoffKind());
 }
 
 export function shouldLogQuotaError(now = Date.now()) {

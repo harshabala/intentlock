@@ -1,5 +1,5 @@
 // background.js — service worker entry. Behavior lives in worker/.
-import { createCheckinController } from './checkin-controller.js';
+import { CHECKIN_GRACE_MS, createCheckinController } from './checkin-controller.js';
 import { minimizeSessionEvent } from './heuristic-policy.js';
 import { registerBackoffCallback } from './llm-backoff.js';
 import { registerErrorLogAuthority } from './error-log.js';
@@ -15,11 +15,15 @@ import { installDomain } from './worker/domain.js';
 import { installHistory } from './worker/history.js';
 import { installInterventionState } from './worker/intervention-state.js';
 import { installInterventionPresent } from './worker/intervention-present.js';
+import { installLockClock } from './worker/lock-clock.js';
+import { installLockWarning } from './worker/lock-warning.js';
 import { installSession } from './worker/session.js';
 import { installRetention } from './worker/retention.js';
 import { installConfig } from './worker/config.js';
 import { installDrift } from './worker/drift.js';
 import { installContentEvents } from './worker/content-events.js';
+import { installTrace } from './worker/trace.js';
+import { installEngine } from './worker/engine.js';
 import { installMessages } from './worker/messages.js';
 import { installListeners } from './worker/listeners.js';
 
@@ -30,16 +34,20 @@ installHistory(s);
 installInterventionState(s);
 installInterventionPresent(s);
 installSession(s);
+installLockClock(s);
+installLockWarning(s);
 installRetention(s);
 installConfig(s);
 installDrift(s);
 installContentEvents(s);
+installTrace(s);
+installEngine(s);
 
-registerBackoffCallback((until) => {
+registerBackoffCallback((until, kind) => {
   const generation = getStorageGeneration();
   void s.enqueueSessionMutation(() => {
     if (generation !== getStorageGeneration() || isStorageDeletionActive()) return;
-    return s.storageSet({ llmBackoffUntil: until });
+    return s.storageSet({ llmBackoffUntil: until, llmBackoffKind: kind });
   });
 });
 
@@ -54,6 +62,13 @@ s.checkins = createCheckinController({
   minimizeEvent: minimizeSessionEvent,
   extractDomain: s.extractDomain,
   createId: s.createNonce,
+  onAnswer: (result) => {
+    s.traceCheckinAnswer(result);
+    if (!result.warned || result.answer !== 'quick') return;
+    // A quick check must hold back the lock it was warned about, not only the next check-in.
+    s.overrideCooldowns.set(result.host, Date.now() + CHECKIN_GRACE_MS);
+    void s.enqueueSessionMutation(() => s.storageSet({ overrideCooldowns: Array.from(s.overrideCooldowns.entries()) }));
+  },
 });
 
 installMessages(s);

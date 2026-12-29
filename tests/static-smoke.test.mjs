@@ -3,12 +3,15 @@ import { access, readFile, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 
 async function text(path) {
   return readFile(new URL(path, root), 'utf8');
 }
+
+const SESSION_SCREENS = ['declare', 'active', 'paused', 'budget-exceeded', 'session-empty', 'session-parts'];
 
 async function workerText() {
   const names = (await readdir(new URL('worker/', root))).filter((name) => name.endsWith('.js')).sort();
@@ -47,53 +50,43 @@ test('manifest references only present extension assets and minimum V1 permissio
     ['http://*/*', 'https://*/*'],
   );
 
+  assert.equal(manifest.minimum_chrome_version, '127', 'chrome.action.openPopup needs Chrome 127');
   assert.deepEqual(
     manifest.content_scripts[0].js,
-    ['page-tracker.js', 'intervention-overlay.js', 'checkin-prompt.js', 'content.js'],
+    ['overlay-design.js', 'dither-engine.js', 'page-tracker.js', 'intervention-overlay.js', 'checkin-prompt.js', 'content.js'],
   );
   assert.equal('type' in manifest.content_scripts[0], false);
 });
 
-test('popup is a compact summary and analytics.html is a week dashboard', async () => {
-  await assert.doesNotReject(
-    access(new URL('analytics.html', root), constants.R_OK),
-    'analytics.html must exist',
-  );
-  await assert.doesNotReject(
-    access(new URL('analytics.js', root), constants.R_OK),
-    'analytics.js must exist',
-  );
-
+test('popup is a compact summary and the retired stats page is not shipped', async () => {
   const popupHtml = await text('popup.html');
   const popupJs = await text('popup.js');
-  const analyticsHtml = await text('analytics.html');
-  const analyticsJs = await text('analytics.js');
   const packager = await text('scripts/package-release.mjs');
-  const css = await text('newtab.css');
 
-  assert.match(popupHtml, /class=["']popup["']/);
-  assert.match(popupJs, /End session/);
-  assert.match(popupJs, /View stats/);
+  assert.match(popupHtml, /<article id="popup" hidden class="w-\[380px\]/);
+  assert.match(popupHtml, /Confirm end/);
+  assert.match(popupHtml, /Confirm pause/);
+  assert.match(popupHtml, /Start new session/);
   assert.match(popupJs, /Local lock still active\./);
   assert.doesNotMatch(popupJs, /Heuristics still active/);
+  assert.match(popupJs, /chrome\.runtime\.getURL\('newtab\.html\?report=last'\)/);
+  assert.doesNotMatch(popupHtml + popupJs, /analytics\.html|week-glance|summarizeWeek|formatWeekExport/);
+  for (const page of ['newtab.html', 'console.html', 'history.html', 'options.html']) {
+    assert.match(popupHtml, new RegExp(`href="${page.replace('.', '\\.')}"\\s+target="_blank"\\s+rel="noopener noreferrer"`), `popup links to ${page} in a tab`);
+  }
 
   const providersJs = await text('providers.js');
   assert.match(providersJs, /Local lock still active\./);
   assert.doesNotMatch(providersJs, /Heuristic drift still works/);
-  assert.match(popupJs, /chrome\.runtime\.getURL\(['"]analytics\.html['"]\)/);
-  assert.doesNotMatch(popupJs, /week-glance|summarizeWeek|formatWeekExport|Diagnostics/);
-  const popupBlock = css.match(/body\.popup\s*\{([^}]+)\}/);
-  assert.ok(popupBlock, 'body.popup width styles required');
-  assert.match(popupBlock[1], /width:\s*300px/);
+  assert.doesNotMatch(packager, /analytics\.(?:html|js)/);
+});
 
-  assert.match(analyticsHtml, /newtab\.css/);
-  assert.match(analyticsHtml, /analytics\.js/);
-  assert.match(analyticsHtml, /history\.html/);
-  assert.match(analyticsJs, /summarizeWeek/);
-  assert.doesNotMatch(analyticsJs, /Best day/);
-
-  assert.match(packager, /'analytics\.html'/);
-  assert.match(packager, /'analytics\.js'/);
+test('popup ships without sample data', async () => {
+  const html = await text('popup.html');
+  assert.doesNotMatch(html, /Q3 planning|docs\.google\.com|94%|0\.94|26:51|11%/);
+  for (const id of ['popup-align-readout', 'popup-intent-title', 'popup-host-readout', 'popup-vec-readout', 'popup-elapsed-pct']) {
+    assert.match(html, new RegExp(`id="${id}"[^>]*></`), `${id} must start empty`);
+  }
 });
 
 test('all extension javascript files parse', async () => {
@@ -112,10 +105,14 @@ test('all extension javascript files parse', async () => {
     'diagnostics.js',
     'newtab.js',
     'onboarding.js',
+    ...SESSION_SCREENS.map((name) => `views/${name}.js`),
     'options.js',
     'popup.js',
-    'analytics.js',
+    'dither-engine.js',
+    'shell.js',
+    'storage-client.js',
     'storage-queue.js',
+    'ui.js',
     'theme.js',
     'worker/chrome.js',
     'worker/config.js',
@@ -129,6 +126,8 @@ test('all extension javascript files parse', async () => {
     'worker/listeners.js',
     'worker/messages.js',
     'worker/retention.js',
+    'worker/lock-clock.js',
+    'worker/lock-warning.js',
     'worker/session.js',
     'worker/state.js',
   ]) {
@@ -145,6 +144,7 @@ test('V1 UI avoids non-goal habit tracking and analytics surfaces', async () => 
     'history.html': await text('history.html'),
     'history.js': await text('history.js'),
     'newtab.js': await text('newtab.js'),
+    ...Object.fromEntries(await Promise.all(SESSION_SCREENS.map(async (name) => [`views/${name}.js`, await text(`views/${name}.js`)]))),
     'options.html': await text('options.html'),
     'options.js': await text('options.js'),
   };
@@ -180,29 +180,22 @@ test('newtab.html contains intent-input textarea with maxlength attribute', asyn
 });
 
 test('options tracking toggle meets 44px minimum touch target', async () => {
-  const css = await text('newtab.css');
   const html = await text('options.html');
-
-  assert.match(html, /class=["']tracking-toggle-hit["']/);
-  assert.match(html, /id=["']tracking-toggle["']/);
-
-  const hitTargetBlock = css.match(/\.tracking-toggle-hit\s*\{([^}]+)\}/);
-  assert.ok(hitTargetBlock, 'tracking-toggle-hit styles required');
-  assert.match(hitTargetBlock[1], /min-width:\s*44px/);
-  assert.match(hitTargetBlock[1], /min-height:\s*44px/);
+  assert.match(html, /<button id="tracking-toggle"[^>]*class="[^"]*min-h-\[44px\]/);
 });
 
 test('diagnostics page exposes copyable error log UI', async () => {
   const html = await text('diagnostics.html');
   assert.match(html, /id=["']copy-log-btn["']/);
-  assert.match(html, /id=["']error-log-list["']/);
+  assert.match(html, /id=["']clear-log-btn["']/);
+  assert.match(html, /id=["']trace-list["']/);
   assert.match(html, /diagnostics\.js/);
 });
 
 test('options.html includes privacy note and diagnostics access', async () => {
   const html = await text('options.html');
-  assert.match(html, /privacy-note/);
-  assert.match(html, /id=["']open-diagnostics-btn["']/);
+  assert.match(html, /id="privacy-note"[^>]*>\s*Your intent and the site's address \(never the full page address or contents\) are sent directly to your chosen provider\./);
+  assert.match(html, /id="open-diagnostics-btn" href="diagnostics\.html"/);
 });
 
 test('options.html exposes multi-provider LLM settings', async () => {
@@ -216,7 +209,6 @@ test('options.html exposes multi-provider LLM settings', async () => {
 test('options page uses progressive disclosure for cloud LLM settings', async () => {
   const html = await text('options.html');
   const js = await text('options.js');
-  const css = await text('newtab.css');
 
   assert.match(html, /id=["']provider-advanced-disclosure["']/);
   assert.match(html, /id=["']provider-advanced-toggle["']/);
@@ -233,11 +225,7 @@ test('options page uses progressive disclosure for cloud LLM settings', async ()
   assert.ok(advancedIdx < modelFieldsIdx, 'advanced toggle should precede model fields');
 
   assert.match(js, /function\s+isCloudProvider/);
-  assert.match(js, /providerAdvancedOpen/);
-  assert.match(js, /providerAdvancedDisclosure\.classList\.toggle\(\s*['"]hidden['"],\s*!cloudProvider\)/);
-
-  assert.match(css, /\.disclosure-toggle/);
-  assert.match(css, /aria-expanded/);
+  assert.match(js, /bindDisclosure\(advancedToggle\)/);
 });
 
 test('delete-all-data flow does not recreate provider configuration', async () => {
@@ -247,7 +235,7 @@ test('delete-all-data flow does not recreate provider configuration', async () =
   assert.match(background, /deleteStorageData/);
   const queue = await text('storage-queue.js');
   assert.match(queue, /key !== PRIVACY_MARKER/);
-  assert.match(options, /All data deleted/);
+  assert.match(await text('options.html'), /Local data cleared/);
   assert.doesNotMatch(background, /if \(!localRes\?\.llmProviderConfig\)\s*\{[\s\S]*llmProviderConfig:/);
 });
 
@@ -260,69 +248,65 @@ test('tracking-disabled paths guard content and background work', async () => {
   assert.match(providers, /tracking_disabled/);
 });
 
-test('newtab.js enforces maxLength on dynamically created textareas', async () => {
-  const code = await text('newtab.js');
-
-  // Verify edit intent textarea has maxLength set
-  assert.ok(code.includes('.maxLength = 250') || code.includes('.maxLength=250'), 'edit intent textarea should set maxLength');
-
-  // Verify dynamic intentInput in showNewSessionForm has maxLength set
-  assert.match(code, /intentInput\.maxLength\s*=\s*\d+/);
+test('no session screen creates a textarea without a length limit', async () => {
+  const html = await text('newtab.html');
+  for (const [textarea] of html.matchAll(/<textarea[^>]*>/g)) assert.match(textarea, /maxlength="\d+"/);
+  assert.match(html, /<textarea[^>]*maxlength="250"/);
+  const code = (await Promise.all(SESSION_SCREENS.map((name) => text(`views/${name}.js`)))).join('\n') + await text('newtab.js');
+  assert.doesNotMatch(code, /createElement\(['"]textarea['"]\)/);
 });
 
 test('declare form is intent plus optional minutes', async () => {
-  const code = await text('newtab.js');
-  assert.match(code, /Lock in/);
-  assert.match(code, /Enter your task/);
-  assert.equal(code.includes('Generating plan...'), false);
-  assert.equal(code.includes('Complete session'), false);
-  assert.match(code, /End session/);
-  const start = code.indexOf('function showNewSessionForm');
-  assert.ok(start >= 0, 'showNewSessionForm must exist');
-  const rest = code.slice(start + 'function showNewSessionForm'.length);
-  const nextFn = rest.search(/\n {2}function /);
-  const formFn = nextFn === -1 ? code.slice(start) : code.slice(start, start + 'function showNewSessionForm'.length + nextFn);
-  assert.ok(formFn.length > 50, 'showNewSessionForm body must be extracted');
-  assert.match(formFn, /Lock in/);
-  assert.equal(formFn.includes('intent-preset'), false);
-  assert.equal(formFn.includes('session-strictness'), false);
+  const form = await text('views/declare.html');
+  assert.match(form, /Lock in/);
+  assert.match(form, /Declare your intent before browsing\./);
+  assert.match(form, /data-preset=""[\s\S]*No limit/);
+  assert.equal(form.includes('intent-preset'), false);
+  assert.equal(form.includes('session-strictness'), false);
+  const active = await text('views/active.html');
+  assert.match(active, /End session/);
+  for (const source of [form, active, await text('views/declare.js'), await text('views/active.js')]) {
+    assert.equal(source.includes('Generating plan...'), false);
+    assert.equal(source.includes('Complete session'), false);
+  }
 });
 
-test('newtab.js modal dialogs use shared a11y helper with focus trap', async () => {
-  const code = await text('newtab.js');
-
-  assert.match(code, /function\s+setupModalDialog/);
-  assert.match(code, /setAttribute\(['"]role['"],\s*['"]dialog['"]\)/);
-  assert.match(code, /setAttribute\(['"]aria-modal['"],\s*['"]true['"]\)/);
-  assert.match(code, /setAttribute\(['"]aria-labelledby['"],\s*headingId\)/);
-  assert.match(code, /e\.key\s*===\s*['"]Escape['"]/);
-  assert.match(code, /e\.key\s*!==\s*['"]Tab['"]/);
-  assert.match(code, /setupModalDialog\(\{[^}]*overlay[^}]*dialog[^}]*heading[^}]*trigger/);
-  assert.match(code, /showConfirmEndDialog\(container,\s*session,\s*e\.currentTarget\)/);
-  assert.match(code, /showShortcutsModal\(e\.currentTarget\)/);
+test('session dialogs use the shared a11y helper with a focus trap', async () => {
+  const ui = await text('ui.js');
+  assert.match(ui, /setAttribute\('role', 'dialog'\)/);
+  assert.match(ui, /setAttribute\('aria-modal', 'true'\)/);
+  assert.match(ui, /e\.key === 'Escape'/);
+  assert.match(ui, /e\.key === 'Tab' && openModal\) \{ trapTab\(e\)/);
+  assert.match(await text('views/session-parts.js'), /openDialog\(modal\)/);
+  assert.match(await text('views/active.js'), /openDialog\(pauseModal\)/);
+  for (const [view, ids] of [['active', ['end-modal', 'pause-modal']], ['paused', ['end-modal']]]) {
+    const html = await text(`views/${view}.html`);
+    for (const id of ids) {
+      const tag = html.match(new RegExp(`<[^>]*id="${id}"[^>]*>`))[0];
+      assert.match(tag, /\shidden\b/);
+      const heading = tag.match(/aria-labelledby="([^"]+)"/)[1];
+      assert.ok(html.includes(`id="${heading}"`), `${id} is named by a visible heading`);
+    }
+  }
 });
 
-test('shortcuts button exposes accessible label without innerHTML', async () => {
-  const code = await text('newtab.js');
-
-  assert.match(code, /shortcutsBtn\.setAttribute\(['"]aria-label['"],\s*['"]Keyboard shortcuts['"]\)/);
-  assert.match(code, /shortcutsBtn\.textContent\s*=\s*['"]\?['"]/);
-  assert.equal(code.includes('shortcutsBtn.innerHTML'), false);
+test('the shortcuts dialog is named by its heading and its close button is labelled', async () => {
+  const code = await text('shell.js');
+  assert.match(code, /id="shortcuts-modal" hidden aria-labelledby="shortcuts-title"/);
+  assert.match(code, /data-modal-close[^>]*aria-label="Close"/);
+  assert.match(code, /e\.key === '\?'/);
+  assert.equal(code.includes('innerHTML'), false);
 });
 
 test('live numeric displays use tabular-nums for stable alignment', async () => {
-  const css = await text('newtab.css');
-
-  for (const selector of [
-    '.time-remaining',
-    '.timer-value',
-    '.stat-value',
-    '.stat-box .stat-value',
+  for (const [view, ids] of [
+    ['declare', ['time-budget', 'budget-readout']],
+    ['active', ['countdown-readout', 'elapsed-readout', 'budget-label']],
+    ['paused', ['paused-readout', 'paused-elapsed-readout', 'paused-budget-readout']],
+    ['budget-exceeded', ['overrun-timer', 'overrun-budget', 'overrun-total']],
   ]) {
-    const escaped = selector.replace(/\./g, '\\.');
-    const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`, 's'));
-    assert.ok(block, `${selector} styles required`);
-    assert.match(block[1], /font-variant-numeric:\s*tabular-nums/);
+    const html = await text(`views/${view}.html`);
+    for (const id of ids) assert.match(html, new RegExp(`<[^>]*id="${id}"[^>]*tabular-nums`), `${view} #${id}`);
   }
 });
 
@@ -334,67 +318,51 @@ test('repository includes an MIT LICENSE with the project copyright holder', asy
 });
 
 test('onboarding wizard does not collect an API key', async () => {
-  const wizard = await text('onboarding.js');
+  const wizard = await text('onboarding.js') + await text('views/onboarding.html');
   assert.equal(wizard.includes('api-key-input'), false);
-  assert.equal(wizard.includes('CHOOSE YOUR DETECTION MODE'), false);
   assert.equal(wizard.includes('provider-select'), false);
-  assert.match(wizard, /Declare your intent/);
-  assert.match(wizard, /How hard should the lock be\?/);
-  assert.match(wizard, /You can add optional AI later in Settings/);
-  assert.match(wizard, /id=['"]onboarding-category['"]/);
-  assert.match(wizard, /id=['"]onboarding-strictness['"]/);
-  assert.equal(/\bSKIP\b/.test(wizard), false);
+  assert.doesNotMatch(wizard, /type="password"/);
+  assert.doesNotMatch(wizard, /saveProvider|llmApiKey/);
+  for (const step of ['1. Overview', '2. Intent', '3. Mode', '4. Lock', '5. Ready']) assert.ok(wizard.includes(step), step);
+  assert.match(wizard, /unless you add a cloud AI provider in Settings/);
 });
 
 test('first-run copy drops jargon and active session has a next step', async () => {
-  const wizard = await text('onboarding.js');
-  assert.match(wizard, /How hard should the lock be\?/);
-  assert.match(wizard, /Works on this device with no account\. You can add optional AI later in Settings\./);
-  assert.match(wizard, /What kind of work is this usually\?/);
-  assert.match(wizard, /How often should it lock\?/);
-  assert.match(wizard, /Relaxed — only lock short video/);
-  assert.match(wizard, /Balanced — lock social, short video, streaming/);
-  assert.match(wizard, /Strict — lock social, video, gaming, forums/);
-  assert.match(wizard, /Save and continue/);
+  const wizard = await text('onboarding.js') + await text('views/onboarding.html');
+  // Each strength says what the rules really do: relaxed asks, balanced locks clear drift, strict adds gaming and forums.
+  assert.match(wizard, /value="relaxed"[\s\S]*Gentle[\s\S]*Gentle asks, and locks only sites you block\./);
+  assert.match(wizard, /value="balanced"[\s\S]*Balanced warns, then locks after 30 seconds\./);
+  assert.match(wizard, /value="strict"[\s\S]*Strict locks at once\./);
   assert.equal(wizard.includes('Heuristics work'), false);
   assert.equal(wizard.includes('Default intent type'), false);
-  assert.doesNotMatch(wizard, /textContent\s*=\s*['"]Strictness['"]/);
-  assert.match(wizard, /id=['"]onboarding-category['"]/);
-  assert.match(wizard, /id=['"]onboarding-strictness['"]/);
+  assert.doesNotMatch(wizard, /never leave your device/);
 
   const policy = await text('heuristic-policy.js');
   assert.doesNotMatch(policy, /\$\{intentCat\.label\} \(heuristic\)/);
   assert.match(policy, /This looks like \$\{siteCat\.label\} during \$\{intentCat\.label\}\./);
 
-  const active = extractNamedFunction(await text('newtab.js'), 'showActiveState');
-  assert.match(active, /className\s*=\s*['"]next-step['"]/);
-  assert.match(active, /Use the address bar to go to your work\. Drift locks the page\./);
+  const active = await text('views/active.html');
+  assert.match(active, /id="next-step"/);
+  assert.match(active.replace(/\s+/g, ' '), /Use the address bar to navigate to your work\. Drift locks the page automatically\./);
 
   const metrics = await text('session-metrics.js');
   assert.match(metrics, /It is an estimate from active-tab time and does not need an API key\./);
   assert.doesNotMatch(metrics, /heuristics don't need an API key/i);
 });
 
-test('onboarding lock rehearsal is a local preview after policy save', async () => {
-  const wizard = await text('onboarding.js');
-  assert.match(wizard, /This is the lock\./);
-  assert.match(wizard, /Got it/);
-  assert.match(wizard, /When you drift, the page looks like this\. Write why to continue, or leave\./);
-  assert.match(wizard, /lock-rehearsal/);
-  assert.match(wizard, /rehearsal-lock/);
-  assert.match(wizard, /You are drifting from your intent\./);
-  assert.match(wizard, /Continue anyway/);
-  assert.doesNotMatch(wizard, /TEST_INTERVENTION/);
-
-  const css = await text('newtab.css');
-  assert.match(css, /\.lock-rehearsal/);
-  assert.match(css, /\.rehearsal-lock/);
+test('onboarding lock rehearsal is a local preview', async () => {
+  const view = await text('views/onboarding.html');
+  assert.match(view, /id="lock-rehearsal" hidden/);
+  assert.match(view, /You are drifting from your intent\./);
+  assert.match(view, /This is a preview\. Nothing you do here is saved\./);
+  const rehearsal = extractNamedFunction(await text('onboarding.js'), 'bindRehearsal');
+  assert.doesNotMatch(rehearsal, /TEST_INTERVENTION|sendMessage|mutateStorage|chrome\./);
 });
 
 test('active session can try the lock', async () => {
-  const active = extractNamedFunction(await text('newtab.js'), 'showActiveState');
-  assert.match(active, /Try the lock/);
-  assert.match(active, /TEST_INTERVENTION/);
+  assert.match(await text('views/active.html'), /id="test-lock-btn"[\s\S]*Test lock/);
+  assert.match(await text('views/active.js'), /ctx\.testLock\(/);
+  assert.match(extractNamedFunction(await text('newtab.js'), 'testLock'), /TEST_INTERVENTION/);
 });
 
 test('lock copy avoids welcome and on-track coaching', async () => {
@@ -459,22 +427,24 @@ test('store-assets-plan blurb matches LISTING short description', async () => {
   assert.equal(plan.includes('real-time local and LLM drift interventions'), false);
 });
 
-test('TASKS.md marks IL-2 vow-only declare and IL-4 week glance on analytics', async () => {
+test('TASKS.md marks IL-2 vow-only declare and IL-4 week glance as done', async () => {
   const tasks = await text('docs/TASKS.md');
   assert.match(tasks, /IL-2.*Done/s);
   assert.match(tasks, /IL-2.*vow-only|vow-only declare|no presets/i);
   assert.match(tasks, /IL-4.*Done/s);
-  assert.match(tasks, /IL-4.*analytics/i);
+  assert.match(tasks, /IL-4.*retired in 2\.0/i);
   assert.doesNotMatch(tasks, /\| IL-2 \|[^|]*\| Pending \|/);
   assert.doesNotMatch(tasks, /\| IL-4 \|[^|]*\| Pending \|/);
 });
 
-test('architecture and development inventories list analytics.js and onboarding.js', async () => {
+test('architecture and development inventories list the shipped pages', async () => {
   const arch = await text('docs/architecture.md');
   const dev = await text('docs/development.md');
-  assert.match(arch, /analytics\.js/);
+  assert.match(arch, /console\.js/);
+  assert.doesNotMatch(arch, /analytics\.js/);
   assert.match(arch, /onboarding\.js/);
-  assert.match(dev, /analytics\.js/);
+  assert.match(dev, /console\.js/);
+  assert.doesNotMatch(dev, /analytics\.js/);
   assert.match(dev, /onboarding\.js/);
 });
 
@@ -484,15 +454,13 @@ test('history.js does not claim sanitize persists pruned history', async () => {
   assert.doesNotMatch(history, /persist retention-pruned/i);
 });
 
-test('fallback lock actions match overlay pair layout', async () => {
-  const css = await text('intervention.css');
-  const newtab = await text('newtab.css');
-  assert.match(css, /\.intervention-actions\s*\{[^}]*display:\s*flex/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*flex:\s*1 1 calc\(50% - 6px\)/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*width:\s*auto/s);
-  assert.match(css, /\.intervention-actions button\s*\{[^}]*max-width:\s*100%/s);
-  assert.match(css, /\.intervention-actions \.end-session-btn\s*\{[^}]*flex:\s*1 1 100%/s);
-  assert.doesNotMatch(newtab, /\.override-btn\s*\{\s*margin-top:\s*10px/);
+test('the fallback page shows the same lock card as the overlay', async () => {
+  const html = await text('intervention.html');
+  const js = await text('intervention.js');
+  const order = ['dither-engine.js', 'overlay-design.js', 'intervention-overlay.js', 'intervention.js'].map(file => html.indexOf(`src="${file}"`));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), 'scripts load in dependency order');
+  assert.match(js, /createLockView\(/);
+  assert.match(js, /buildOverlayStyles\(\)/);
 });
 
 function extractNamedFunction(src, name) {
@@ -510,31 +478,15 @@ function extractNamedFunction(src, name) {
   throw new Error(`could not extract ${name}`);
 }
 
-test('lock reflection textarea sets aria-invalid only after empty Continue', async () => {
-  const overlay = await text('intervention-overlay.js');
-  const fallback = await text('intervention.js');
-  for (const src of [overlay, fallback]) {
-    const sync = extractNamedFunction(src, 'syncContinueEnabled');
-    assert.doesNotMatch(sync, /aria-invalid/);
-    assert.match(sync, /overrideBtn\.disabled\s*=\s*transitionInFlight\b/);
-    assert.doesNotMatch(sync, /disabled\s*=\s*transitionInFlight\s*\|\|/);
-    assert.match(src, /if\s*\(!reflection\)\s*\{[\s\S]*?setAttribute\(['"]aria-invalid['"],\s*['"]true['"]\)/);
-    const inputHandler = src.match(/addEventListener\(['"]input['"],\s*\(\)\s*=>\s*\{[\s\S]*?\}\s*\)/);
-    assert.ok(inputHandler, 'reflection input handler required');
-    assert.match(
-      inputHandler[0],
-      /setAttribute\(['"]aria-invalid['"],\s*['"]false['"]\)|removeAttribute\(['"]aria-invalid['"]\)/,
-    );
-  }
-  const html = await text('intervention.html');
-  assert.doesNotMatch(html, /id=["']override-btn["'][^>]*\sdisabled/);
-  assert.doesNotMatch(html, /id=["']reflection-input["'][^>]*\srequired/);
+test('the lock keeps Continue disabled until there is a reason', async () => {
+  const sync = extractNamedFunction(await text('intervention-overlay.js'), 'syncContinueEnabled');
+  assert.match(sync, /disabled = busy \|\| !reflection\(\)\.value\.trim\(\)/);
 });
 
 test('auto theme subscribes to prefers-color-scheme change', async () => {
-  for (const file of ['newtab.js', 'popup.js', 'analytics.js', 'history.js', 'diagnostics.js']) {
+  for (const file of ['newtab.js', 'popup.js', 'history.js', 'diagnostics.js']) {
     const src = await text(file);
-    assert.match(src, /import ['"]\.\/theme\.js['"]/, `${file} must load the shared theme module`);
+    assert.match(src, /import (?:\{[^}]*\} from )?['"]\.\/theme\.js['"]/, `${file} must load the shared theme module`);
   }
   const theme = await text('theme.js');
   assert.match(
@@ -547,29 +499,6 @@ test('auto theme subscribes to prefers-color-scheme change', async () => {
     /addEventListener\(\s*['"]change['"]/,
     'theme.js must listen for color-scheme change',
   );
-  const options = await text('options.js');
-  assert.match(
-    options,
-    /matchMedia\(\s*['"]\(prefers-color-scheme:\s*dark\)['"]\s*\)/,
-    'options.js must query prefers-color-scheme',
-  );
-  assert.match(
-    options,
-    /addEventListener\(\s*['"]change['"]/,
-    'options.js must listen for color-scheme change',
-  );
-  assert.match(
-    options,
-    /removeEventListener\(\s*['"]change['"]/,
-    'options must drop the auto listener when theme is light or dark',
-  );
-});
-
-test('fallback stagger-1 has animation none', async () => {
-  const css = await text('intervention.css');
-  const stagger = css.match(/\.stagger-1[\s\S]*?\{([^}]+)\}/);
-  assert.ok(stagger, '.stagger-1 styles required');
-  assert.match(stagger[1], /animation:\s*none/);
 });
 
 test('fallback lock uses intervention state.intent when GET_SESSION has no intent', async () => {
@@ -578,41 +507,29 @@ test('fallback lock uses intervention state.intent when GET_SESSION has no inten
   assert.match(js, /session\?\.intent\s*\|\|\s*(?:interventionState|state)\?\.intent/);
 });
 
-test('fallback lock textarea maxlength is 2000 and continue hint is present', async () => {
-  const html = await text('intervention.html');
-  const js = await text('intervention.js');
-  const css = await text('newtab.css');
-  const match = html.match(/<textarea[^>]*id=["']reflection-input["'][^>]*>/i)
-    || html.match(/<textarea[^>]*id=["']reflection-input["'][^>]*maxlength=["'](\d+)["']/i);
-  assert.ok(match, 'fallback reflection textarea required');
-  assert.match(html, /maxlength=["']2000["']/);
-  assert.match(html, /Write why to continue\./);
+test('the lock limits the reflection to 2000 characters and describes Continue', async () => {
+  const js = await text('intervention-overlay.js');
+  assert.match(js, /<textarea id="intentlock-reflection"[^>]*maxlength="2000"/);
+  assert.match(js, /aria-describedby="intentlock-continue-hint" disabled/);
   assert.match(js, /Time budget exceeded\./);
-  assert.match(css, /text-underline-offset:\s*0\.2em/);
 });
 
 test('overlay copy uses sentence-case lock language', async () => {
   const js = await text('intervention-overlay.js');
-  const html = await text('intervention.html');
-  for (const src of [js, html]) {
-    assert.match(src, /Close this tab/);
-    assert.match(src, /Continue anyway/);
-    assert.match(src, /End session/);
-    assert.equal(src.includes('Override & continue'), false);
-    assert.equal(/text-transform:\s*uppercase/.test(src), false);
+  for (const copy of ['Close this tab', 'Continue 5 min', 'Continue anyway', 'End session', 'Return to session', 'Edit site policies']) {
+    assert.ok(js.includes(copy), copy);
   }
-  assert.match(js, /overlayEnter|scale\(0\.98\)/);
+  assert.equal(js.includes('Override & continue'), false);
 });
 
 test('Lock in sends SESSION_STARTED without awaiting or calling generateIntentPlan', async () => {
-  const code = await text('newtab.js');
-  const bind = extractNamedFunction(code, 'bindForm');
-  assert.match(bind, /SESSION_STARTED/);
-  assert.match(bind, /startSession\s*\(\s*\)/);
-  assert.doesNotMatch(bind, /await\s+generateIntentPlan/);
-  assert.doesNotMatch(bind, /generateIntentPlan/);
-  assert.doesNotMatch(code, /from ['"]\.\/llm\.js['"]/);
+  const code = await text('views/declare.js');
+  assert.match(code, /ctx\.mutate\(\{ type: 'SESSION_STARTED', session \}/);
   assert.match(code, /mergePolicyWithIntent\(/);
+  for (const source of [code, await text('newtab.js')]) {
+    assert.doesNotMatch(source, /generateIntentPlan/);
+    assert.doesNotMatch(source, /from ['"]\.{1,2}\/llm\.js['"]/);
+  }
 });
 
 test('onboarding does not persist providerId none', async () => {
@@ -628,117 +545,75 @@ test('settings do not assign providerSelect to none', async () => {
   assert.doesNotMatch(js, /llmProviderConfig:\s*getDefaultProviderConfig\(DEFAULT_PROVIDER_ID\)/);
 });
 
-test('visualized value tokens and no glass kit', async () => {
-  const css = await text('newtab.css') + '\n' + await text('intervention.css');
-  assert.match(css, /--bg-white:\s*#ffffff/);
-  assert.match(css, /--fg-black:\s*#000000/);
-  assert.match(css, /--corner-radius:\s*2px/);
-  assert.match(css, /IBM Plex Mono/);
-  assert.match(css, /Source Serif 4/);
+test('styles keep to flat surfaces and respect reduced motion', async () => {
+  const pages = (await readdir(new URL('design/css/pages/', root))).filter((file) => file.endsWith('.css'));
+  const sources = ['design/css/base.css', 'design/css/shared.css', ...pages.map((file) => `design/css/pages/${file}`)];
+  const css = (await Promise.all(sources.map(text))).join('\n');
   assert.equal(/backdrop-filter/.test(css), false);
-  assert.equal(/linear-gradient/.test(css), false);
-  assert.equal(/pulseRing|subtlePulse|intentSpin/.test(css), false);
-  assert.equal(/animation:[^;}]*\binfinite\b/.test(css), false);
-  assert.equal(/text-transform:\s*uppercase/.test(css), false);
   assert.equal(/transition:\s*all/.test(css), false);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /\.tracking-toggle-hit\s*\{[^}]*min-width:\s*44px/s);
+  assert.equal(/outline:\s*(?:none|0)\b/.test(css), false, 'focus outlines must stay visible');
+  assert.doesNotMatch(css, /border-left(?:-width)?:\s*[2-9]px/);
+  assert.match(await text('styles.css'), /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*, \*::before, \*::after\s*\{\s*animation: none !important;/);
 });
 
-test('popup idle HTML includes Last session when rendering history without active session', async () => {
-  const popupJs = await text('popup.js');
-  const idle = extractNamedFunction(popupJs, 'renderIdle');
+test('popup idle state shows the last session, or says there is none', async () => {
+  const idle = extractNamedFunction(await text('popup.js'), 'renderIdle');
   assert.match(idle, /if \(last\)[\s\S]*Last session/);
   assert.match(idle, /else[\s\S]*No active session\./);
   assert.doesNotMatch(idle, /else[\s\S]*Last session/);
-  assert.match(popupJs, /function showConfirmEndDialog/);
-  assert.match(popupJs, /End session\?/);
 });
 
-test('popup.js sets is-open on the confirm overlay after append', async () => {
-  const popupJs = await text('popup.js');
-  const showConfirm = extractNamedFunction(popupJs, 'showConfirmEndDialog');
-  const appendIdx = showConfirm.indexOf('appendChild(overlay)');
-  assert.ok(appendIdx >= 0, 'showConfirmEndDialog must append the overlay');
-  const afterAppend = showConfirm.slice(appendIdx);
-  assert.match(afterAppend, /requestAnimationFrame/);
-  assert.match(afterAppend, /classList\.add\(\s*['"]is-open['"]\s*\)/);
-});
-
-test('showSummary uses session.overrides when events is missing', async () => {
-  const code = await text('newtab.js');
-  const summary = extractNamedFunction(code, 'showSummary');
-  const overrideIdx = summary.indexOf('session.overrides');
-  assert.ok(overrideIdx >= 0, 'showSummary must read session.overrides');
-  const eventsFilterIdx = summary.search(/events\.filter\(\s*(?:e|\()\s*=>\s*e\.actionType\s*===\s*['"]OVERRIDE['"]/);
-  if (eventsFilterIdx >= 0) {
-    assert.ok(
-      overrideIdx < eventsFilterIdx,
-      'session.overrides must be preferred before events OVERRIDE fallback',
-    );
+test('popup confirmations are inline disclosures tied to their buttons', async () => {
+  const html = await text('popup.html');
+  for (const [button, row, label] of [
+    ['popup-pause-btn', 'popup-pause-confirm-row', 'Pause this session?'],
+    ['popup-end-btn', 'popup-confirm-row', 'End this session?'],
+  ]) {
+    const trigger = html.match(new RegExp(`<button\\s+id="${button}"[^>]*>`))[0];
+    assert.match(trigger, /aria-expanded="false"/);
+    assert.ok(trigger.includes(`aria-controls="${row}"`));
+    assert.ok(html.includes(`id="${row}" hidden role="group" aria-label="${label}"`));
   }
-  assert.match(summary, /o\.reflection|override\.reflection/);
 });
 
-test('analytics.html has a new-tab CTA and CSS .popup-link has min-height 44px', async () => {
-  const html = await text('analytics.html');
-  const css = await text('newtab.css');
-  const analyticsJs = await text('analytics.js');
-  assert.match(html, /href=["']newtab\.html["']/);
-  assert.match(html, /Open a new tab to declare intent\./);
-  assert.doesNotMatch(analyticsJs, /Open a new tab to declare intent/);
-  const block = css.match(/\.popup-link\s*\{([^}]+)\}/);
-  assert.ok(block, '.popup-link styles required');
-  assert.match(block[1], /min-height:\s*44px/);
-  assert.match(block[1], /display:\s*inline-flex/);
-  assert.doesNotMatch(block[1], /#[0-9a-fA-F]{3,8}/);
-  assert.match(analyticsJs, /chrome\.runtime\.lastError/);
+test('override counts survive when events are missing', async () => {
+  const source = extractNamedFunction(await text('views/session-parts.js'), 'overrideCount');
+  const overrideCount = vm.runInNewContext(`(${source})`);
+  assert.equal(overrideCount({ metrics: { overrideCount: 2 }, events: [] }), 2);
+  assert.equal(overrideCount({ overrideCount: 3 }), 3);
+  assert.equal(overrideCount({ events: [{ actionType: 'OVERRIDE' }, { actionType: 'VISIT' }, null] }), 1);
+  assert.equal(overrideCount({ overrides: [{ reflection: 'a' }, { reflection: 'b' }] }), 2);
+  assert.equal(overrideCount({}), 0);
+});
+
+test('popup controls have 44px hit areas', async () => {
+  const html = await text('popup.html');
+  const css = await text('design/css/pages/popup.css');
+  assert.match(css, /\.popup-hit::after\s*\{[^}]*height:\s*44px/);
+  for (const [control] of html.matchAll(/<(?:a|button)\b[^>]*>/g)) {
+    assert.match(control, /min-h-\[44px\]|\bpopup-hit\b/, control);
+  }
 });
 
 test('popup.js and newtab.js do not use #888', async () => {
   const popupJs = await text('popup.js');
-  const newtabJs = await text('newtab.js');
+  const newtabJs = await text('newtab.js') + (await Promise.all(SESSION_SCREENS.map((name) => text(`views/${name}.js`)))).join('\n');
   assert.equal(popupJs.includes('#888'), false);
   assert.equal(newtabJs.includes('#888'), false);
   assert.doesNotMatch(popupJs, /font-size:\s*0\.7rem/);
   assert.doesNotMatch(newtabJs, /color:\s*#888/);
 });
 
-test('newtab.css category radios are not display none', async () => {
-  const css = await text('newtab.css');
-  const radioBlock = css.match(/\.category-radios input\[type=["']radio["']\]\s*\{([^}]+)\}/);
-  assert.ok(radioBlock, '.category-radios input[type="radio"] styles required');
-  assert.doesNotMatch(radioBlock[1], /display:\s*none/);
-  assert.match(radioBlock[1], /opacity:\s*0/);
-  assert.match(radioBlock[1], /position:\s*absolute/);
-  assert.match(radioBlock[1], /width:\s*1px/);
-  assert.match(radioBlock[1], /height:\s*1px/);
-  assert.match(radioBlock[1], /clip:/);
-  const labelBlock = css.match(/\.category-radios label\s*\{([^}]+)\}/);
-  assert.ok(labelBlock, '.category-radios label styles required');
-  assert.match(labelBlock[1], /min-height:\s*44px/);
+test('site policy switches expose their state and give touch a 44px target', async () => {
+  const js = await text('options.js');
+  assert.match(js, /button\.setAttribute\('aria-pressed', String\(on\)\)/);
+  assert.match(js, /group\.setAttribute\('aria-label', `\$\{label\} policy`\)/);
+  const css = await text('styles.css');
+  assert.match(css, /@media \(pointer: coarse\) \{\s*\.policy-seg \.seg-btn \{\s*min-height: 44px/);
 });
 
-test('tracking-toggle input does not set outline none without a focus-visible replacement on the hit box', async () => {
-  const css = await text('newtab.css');
-  const html = await text('options.html');
-  assert.match(html, /class=["']tracking-toggle-hit["']/);
-  const hitTargetBlock = css.match(/\.tracking-toggle-hit\s*\{([^}]+)\}/);
-  assert.ok(hitTargetBlock, 'tracking-toggle-hit styles required');
-  assert.match(hitTargetBlock[1], /min-width:\s*44px/);
-  assert.match(hitTargetBlock[1], /min-height:\s*44px/);
-  const inputBlock = css.match(/\.tracking-toggle-hit input\[type=["']checkbox["']\]\s*\{([^}]+)\}/);
-  assert.ok(inputBlock, 'tracking-toggle checkbox styles required');
-  const outlineNone = /outline:\s*none/.test(inputBlock[1]);
-  const hitFocus = css.match(/\.tracking-toggle-hit(?:\s+input\[type=["']checkbox["']\])?:focus-visible\s*\{([^}]+)\}/);
-  if (outlineNone) {
-    assert.ok(hitFocus, 'outline:none requires :focus-visible on the tracking hit box');
-    assert.match(hitFocus[1], /outline:\s*(?!none\b)/);
-  }
-});
-
-test('popup/options/analytics/intervention HTML include viewport meta', async () => {
-  const pages = ['popup.html', 'options.html', 'analytics.html', 'intervention.html', 'history.html', 'diagnostics.html'];
+test('extension pages include viewport meta', async () => {
+  const pages = ['newtab.html', 'console.html', 'popup.html', 'options.html', 'intervention.html', 'history.html', 'diagnostics.html'];
   for (const page of pages) {
     const html = await text(page);
     assert.match(
@@ -755,44 +630,42 @@ test('history search has a for-linked label and filter buttons expose aria-press
   const optionsJs = await text('options.js');
   const historyJs = await text('history.js');
   assert.match(html, /<label[^>]*for=["']history-search["']/);
-  assert.match(html, /filter-btn active[^>]*aria-pressed=["']true["']/);
-  assert.match(optionsHtml, /theme-btn[^>]*aria-pressed=/);
+  assert.match(html, /data-filter="all" aria-pressed="true" class="history-filter-btn/);
+  assert.match(optionsHtml, /data-value="strict" aria-pressed="false"/);
   assert.match(optionsJs, /setAttribute\(\s*['"]aria-pressed['"]/);
   assert.match(historyJs, /setAttribute\(\s*['"]aria-pressed['"]/);
 });
 
-test('history-meta diagnostics-meta tabular-nums and h1 intent-statement text-wrap balance', async () => {
-  const css = await text('newtab.css');
-  for (const selector of ['.history-meta', '.diagnostics-meta']) {
-    const escaped = selector.replace(/\./g, '\\.');
-    const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`));
-    assert.ok(block, `${selector} styles required`);
-    assert.match(block[1], /font-variant-numeric:\s*tabular-nums/);
+test('history and diagnostics figures use tabular numbers', async () => {
+  const history = await text('history.html');
+  for (const id of ['week-average', 'report-score', 'report-duration', 'report-interventions', 'report-overrides', 'report-budget']) {
+    assert.match(history, new RegExp(`id="${id}"[^>]*tabular-nums`), `${id} needs tabular numbers`);
   }
-  assert.match(css, /h1[\s\S]*?text-wrap:\s*balance/);
-  assert.match(css, /\.intent-statement[\s\S]*?text-wrap:\s*balance/);
+  assert.match(await text('history.js'), /data-score class="[^"]*tabular-nums/);
+  assert.match(await text('diagnostics.js'), /data-meta class="[^"]*tabular-nums/);
 });
 
-test('theme auto applies theme-dark when matchMedia prefers dark', async () => {
+test('every session screen balances its h1', async () => {
+  for (const name of ['declare', 'active', 'paused', 'budget-exceeded']) {
+    for (const [h1] of (await text(`views/${name}.html`)).matchAll(/<h1[^>]*>/g)) assert.match(h1, /text-balance/, name);
+  }
+});
+
+test('theme auto follows the system, and Settings leaves applying it to theme.js', async () => {
   const options = await text('options.js');
   const theme = await text('theme.js');
-  for (const src of [options, theme]) {
-    assert.match(src, /matchMedia\(\s*['"]\(prefers-color-scheme:\s*dark\)['"]\s*\)/);
-    assert.match(src, /theme-dark/);
-  }
-  const apply = extractNamedFunction(options, 'applyTheme');
-  assert.match(apply, /prefers-color-scheme:\s*dark/);
-  assert.match(apply, /theme-dark/);
-  assert.doesNotMatch(apply, /opacity:\s*['"]?0\.6/);
-  assert.doesNotMatch(options, /opacity:\s*['"]0\.6['"]/);
+  assert.match(theme, /matchMedia\(\s*['"]\(prefers-color-scheme:\s*dark\)['"]\s*\)/);
+  assert.match(theme, /theme === 'auto' && media\.matches/);
+  assert.match(theme, /workspace-dark/);
+  assert.match(options, /const THEMES = \{ light: 'Light', dark: 'Dark', auto: 'Auto' \}/);
+  assert.doesNotMatch(options, /workspace-dark|matchMedia/);
 });
 
-test('shortcuts heading is sentence case and Mac uses Command glyph', async () => {
-  const code = await text('newtab.js');
-  assert.match(code, /textContent\s*=\s*['"]Keyboard shortcuts['"]/);
+test('shortcuts heading is sentence case and lists the keys that work', async () => {
+  const code = await text('shell.js');
+  assert.match(code, />Keyboard shortcuts</);
   assert.equal(code.includes('Keyboard Shortcuts'), false);
-  assert.match(code, /userAgentData|navigator\.platform/);
-  assert.match(code, /⌘|Command/);
+  for (const key of ['Enter', 'Space', '?', 'Esc']) assert.ok(code.includes(`'${key}'`), key);
 });
 
 test('README first-run copy matches wizard Declare your intent', async () => {
@@ -802,69 +675,35 @@ test('README first-run copy matches wizard Declare your intent', async () => {
   assert.doesNotMatch(readme, /\|\s*\*\*1 — Welcome\*\*/);
 });
 
-test('confirm and shortcuts overlays use class opacity without nested dialog fade', async () => {
-  const css = await text('newtab.css');
-  const code = await text('newtab.js');
-  for (const selector of ['.confirm-overlay', '.shortcuts-modal']) {
-    const escaped = selector.replace(/\./g, '\\.');
-    const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`, 's'));
-    assert.ok(block, `${selector} styles required`);
-    assert.match(block[1], /transition:\s*opacity\s+160ms\s+ease-out/);
-    assert.doesNotMatch(block[1], /animation:\s*fadeIn/);
+test('dialogs enter and leave with the shared surface classes only', async () => {
+  assert.match(await text('ui.js'), /classList\.add\('modal-enter'\)[\s\S]*classList\.add\('surface-exit'\)|classList\.add\('surface-exit'\)[\s\S]*classList\.add\('modal-enter'\)/);
+  for (const name of ['active', 'paused']) {
+    assert.doesNotMatch(await text(`views/${name}.html`), /-modal"[^>]*class="[^"]*(?:animate-|transition)/);
   }
-  const dialog = css.match(/\.confirm-dialog\s*\{([^}]+)\}/s);
-  assert.ok(dialog, '.confirm-dialog styles required');
-  assert.doesNotMatch(dialog[1], /animation:\s*fadeIn/);
-  assert.match(css, /\.confirm-overlay\.is-open|\.shortcuts-modal\.is-open/);
-  assert.match(code, /classList\.add\(\s*['"]is-open['"]\s*\)/);
-  assert.match(code, /setTimeout\(\s*finish\s*,\s*180\s*\)/);
 });
 
-test('options status uses 160ms ease-out and button active includes transform', async () => {
+test('buttons press down, and Settings announces its status messages', async () => {
   const options = await text('options.js');
-  const css = await text('newtab.css');
-  assert.match(options, /opacity\s+160ms\s+ease-out/);
-  assert.doesNotMatch(options, /200ms\s+cubic-bezier\(0\.2,\s*0,\s*0,\s*1\)/);
-  const buttonBlock = css.match(/^button\s*\{([^}]+)\}/m)
-    || css.match(/(?:^|\n)button\s*\{([^}]+)\}/);
-  assert.ok(buttonBlock, 'button styles required');
-  assert.match(buttonBlock[1], /transition:[^;]*transform/);
+  assert.match(options, /function say\(el, message\) \{[^}]*announce\(message\)/);
+  assert.match(await text('styles.css'), /button:not\(\.seg-btn\)[^{]*:active:not\(:disabled\)[^{]*\{[^}]*transform:\s*translateY\(2px\)/);
 });
 
-test('status history diagnostics left rails are 1px and unused preset CSS removed', async () => {
-  const css = await text('newtab.css');
-  for (const selector of ['#status-message', '.reflection-item', '.history-card', '.diagnostics-entry']) {
-    const escaped = selector.replace(/\./g, '\\.').replace(/#/g, '\\#');
-    const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`, 's'));
-    assert.ok(block, `${selector} styles required`);
-    assert.match(block[1], /border-left(?:-width)?:\s*1px/);
-    assert.doesNotMatch(block[1], /border-left(?:-width)?:\s*2px/);
+test('pages use the bundled IBM Plex Mono files and one generated stylesheet', async () => {
+  const base = await text('design/css/base.css');
+  for (const file of ['Regular', 'Medium', 'SemiBold', 'Italic']) {
+    assert.match(base, new RegExp(`fonts/IBMPlexMono-${file}\\.woff2`));
+    await access(new URL(`fonts/IBMPlexMono-${file}.woff2`, root), constants.R_OK);
   }
-  assert.doesNotMatch(css, /#intent-preset/);
-  assert.doesNotMatch(css, /#session-strictness/);
-  assert.doesNotMatch(css, /\.plan-list\s*\{/);
-  assert.doesNotMatch(css, /\.plan-step\s*\{/);
-  assert.doesNotMatch(css, /\.api-notice\s*\{/);
+  for (const page of ['newtab.html', 'console.html', 'popup.html', 'options.html', 'intervention.html', 'history.html', 'diagnostics.html']) {
+    const sheets = [...(await text(page)).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
+    assert.deepEqual(sheets, ['styles.css'], page);
+  }
 });
 
-test('bundled VV fonts or documented family names remain and no outline none regression', async () => {
-  const css = await text('newtab.css');
-  assert.match(css, /IBM Plex Mono/);
-  assert.match(css, /Source Serif 4/);
-  assert.match(css, /@font-face/);
-  assert.match(css, /fonts\/IBMPlexMono-Regular\.woff2/);
-  assert.match(css, /fonts\/SourceSerif4-Regular\.woff2/);
-  assert.match(css, /fonts\/SourceSerif4-Italic\.woff2/);
-  assert.equal(/outline:\s*none/.test(css), false);
-  assert.match(css, /--bg-white:\s*#ffffff/);
-  assert.match(css, /--fg-black:\s*#000000/);
-  assert.match(css, /--muted-black:\s*#666666/);
-});
-
-test('onboarding second step is not named showStep3', async () => {
+test('onboarding saves through the one storage command', async () => {
   const code = await text('onboarding.js');
-  assert.equal(code.includes('showStep3'), false);
-  assert.match(code, /function\s+showStep2\s*\(/);
+  assert.equal((code.match(/mutateStorage\(/g) || []).length, 1);
+  assert.match(code, /mutateStorage\('onboarding'/);
 });
 
 test('service worker files stay within 400 lines', async () => {

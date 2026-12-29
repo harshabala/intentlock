@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — 30-Second Warning HUD (Gap 8)</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script defer src="../../dither-field.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-dark-25 {
+      background-image: radial-gradient(circle, #FFFFFF 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    .dither-dark-12 {
+      background-image: radial-gradient(circle, #FFFFFF 0.7px, transparent 0.7px);
+      background-size: 6px 6px;
+    }
+    html[data-reduce-dither="true"] .dither-drift,
+    html[data-reduce-dither="true"] .signal-pulse {
+      animation: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <!-- Synthetic Dark Host Context + Preview Bar -->
+  <div class="min-h-screen flex flex-col">
+    <header class="border-b border-dark-outline-variant bg-dark-surface px-lg py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <img src="../../images/intentlock-icon-dark.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">video.archive</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">· Balanced strength</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Preview 30-second warning states">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase mr-xs">Preview state:</span>
+        <button type="button" data-hud-state="30s" aria-pressed="true" class="hud-state-btn px-sm py-xs bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-sm">30s warning</button>
+        <button type="button" data-hud-state="5s" aria-pressed="false" class="hud-state-btn px-sm py-xs bg-dark-surface text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-label text-label-sm hover:border-dark-outline">Last 5s</button>
+        <button type="button" data-hud-state="saving" aria-pressed="false" class="hud-state-btn px-sm py-xs bg-dark-surface text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-label text-label-sm hover:border-dark-outline">Saving</button>
+        <button type="button" data-hud-state="failed" aria-pressed="false" class="hud-state-btn px-sm py-xs bg-dark-surface text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-label text-label-sm hover:border-dark-outline">Save failed</button>
+        <button type="button" data-hud-state="locked" aria-pressed="false" class="hud-state-btn px-sm py-xs bg-dark-surface text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-label text-label-sm hover:border-dark-outline">Locked now</button>
+        <button type="button" data-hud-state="still" aria-pressed="false" class="hud-state-btn px-sm py-xs bg-dark-surface text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-label text-label-sm hover:border-dark-outline">Safe mode (still)</button>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto w-full px-lg py-xl flex flex-col gap-lg">
+      <div class="relative w-full aspect-video bg-dark-surface-container-low border border-dark-outline-variant rounded-sm flex items-center justify-center overflow-hidden">
+        <div class="dither-dark-12 absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+        <span data-design-text-token="body-md" class="relative z-10 font-body text-body-md bg-dark-surface px-md py-xs border border-dark-outline-variant text-dark-on-surface-variant">Host page remains scrollable until lock</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">
+          Ten minute compilation, part 4
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
+          Balanced strength warns first and locks 30 seconds later. Answering or leaving cancels the lock; reloading keeps the countdown.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <!-- 30-Second Warning Check-in HUD (Dark Overlay, 360px max) -->
+  <aside
+    id="warning-hud"
+    aria-label="IntentLock 30-second warning"
+    class="spring-enter fixed right-md bottom-md z-30 w-[calc(100vw-32px)] max-w-[360px] bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm flex flex-col shadow-xl"
+  >
+    <div id="hud-top-dither" class="h-sm w-full dither-dark-25 dither-drift border-b border-dark-outline-variant rounded-t-sm overflow-hidden" aria-hidden="true"></div>
+
+    <div class="p-lg flex flex-col gap-md">
+      <!-- Distinct Dual-Timer Strip: Lock Countdown vs Session Time Left -->
+      <div class="flex items-center justify-between gap-sm pb-sm border-b border-dark-outline-variant">
+        <div class="flex items-center gap-xs">
+          <img src="../../images/intentlock-icon-dark.svg" alt="" width="20" height="20" class="w-5 h-5 shrink-0">
+          <span id="hud-mode-tag" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Balanced</span>
+        </div>
+        <div class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container-low border border-dark-outline-variant rounded-sm">
+          <i class="ph ph-hourglass text-[12px] text-dark-on-surface-variant" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">Session 27:00 left</span>
+        </div>
+      </div>
+
+      <!-- Dedicated Lock Countdown Box (Clearly distinct from Session timer) -->
+      <div id="lock-countdown-box" class="p-sm bg-dark-surface-container-low border border-dark-outline rounded-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="inline-flex items-center gap-xs">
+            <span id="lock-dot" class="signal-pulse inline-block w-2 h-2 bg-signal shrink-0" aria-hidden="true"></span>
+            <span id="lock-countdown-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface uppercase">Page locks in</span>
+          </div>
+          <span id="lock-countdown-value" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface tabular-nums">00:30</span>
+        </div>
+        <div class="h-[4px] w-full bg-dark-surface border border-dark-outline-variant overflow-hidden" aria-hidden="true">
+          <div id="lock-countdown-bar" class="h-full bg-signal transition-all duration-state-change" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h2 id="hud-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Still on task?</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">
+          “Draft the Q3 planning doc”
+        </p>
+        <p id="hud-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">
+          Answering or leaving cancels the lock. Reloading does not restart the timer.
+        </p>
+      </header>
+
+      <!-- Save Failed Inline Banner -->
+      <div id="hud-error-banner" hidden role="alert" class="p-sm bg-dark-surface border-2 border-signal rounded-sm flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs min-w-0">
+          <span class="inline-block w-2 h-2 bg-signal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Could not save answer.</span>
+        </div>
+        <button id="hud-retry-btn" type="button" class="px-sm py-xs bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm shrink-0 hover:bg-dark-surface-container-low">
+          Retry
+        </button>
+      </div>
+
+      <!-- Saving Indicator -->
+      <div id="hud-saving-banner" hidden role="status" class="p-sm bg-dark-surface-container-low border border-dark-outline-variant rounded-sm flex items-center gap-xs">
+        <i class="ph ph-spinner text-[14px] text-dark-on-surface shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Saving answer...</span>
+      </div>
+
+      <div id="hud-body" class="flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <input
+            id="hud-reason"
+            type="text"
+            placeholder="Optional: why is this for your task?"
+            class="min-h-[40px] w-full px-sm py-xs bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline focus:border-dark-outline"
+          >
+        </label>
+
+        <div class="flex flex-col gap-xs">
+          <button
+            data-triage="1"
+            type="button"
+            class="hud-action-btn w-full min-h-[44px] px-md py-sm bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-opacity duration-state-change hover:opacity-85 disabled:opacity-40"
+          >
+            <span class="inline-flex items-center gap-xs">
+              <i class="ph ph-check text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Yes, this is for my task</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm opacity-70">1</span>
+          </button>
+
+          <button
+            data-triage="2"
+            type="button"
+            class="hud-action-btn w-full min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:bg-dark-surface-container-low disabled:opacity-40"
+          >
+            <span class="inline-flex items-center gap-xs">
+              <i class="ph ph-clock text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Just a quick check (5 min)</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">2</span>
+          </button>
+
+          <button
+            data-triage="3"
+            type="button"
+            class="hud-action-btn w-full min-h-[44px] px-md py-sm bg-dark-surface text-dark-on-surface border border-dark-outline-variant rounded-sm font-label text-label-lg text-left flex items-center justify-between transition-colors duration-state-change hover:border-dark-outline hover:bg-dark-surface-container-low disabled:opacity-40"
+          >
+            <span class="inline-flex items-center gap-xs">
+              <i class="ph ph-arrow-u-up-left text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">I drifted, go back</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">3</span>
+          </button>
+        </div>
+
+        <footer class="pt-xs flex items-center justify-between">
+          <button id="hud-close-tab" type="button" class="inline-flex items-center gap-xs font-label text-label-sm text-dark-on-surface-variant underline underline-offset-4 hover:text-dark-on-surface">
+            <i class="ph ph-x text-[14px]" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm">Close this tab</span>
+          </button>
+          <span id="hud-still-tag" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Still mode</span>
+        </footer>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Full-Screen Lock Transition State (when 30s warning expires) -->
+  <section
+    id="lock-transition-overlay"
+    hidden
+    aria-label="Page locked after 30-second warning"
+    class="fixed inset-0 z-40 bg-dark-surface/95 flex items-center justify-center p-md"
+  >
+    <article class="spring-enter w-full max-w-[480px] bg-dark-surface border border-dark-outline rounded-sm p-lg flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm border-b border-dark-outline-variant pb-sm">
+        <div class="flex items-center gap-xs">
+          <img src="../../images/intentlock-icon-dark.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface uppercase">Page locked · 30s elapsed</span>
+        </div>
+        <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-dark-surface-container-low border border-signal rounded-sm font-label text-label-sm text-dark-on-surface">
+          <span class="inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+          Budget waiting
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">
+          Off-task page locked
+        </h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">
+          Your 30-second warning ended without an answer. Your session budget (27:00 left) is waiting while this page is locked.
+        </p>
+      </div>
+
+      <div class="p-sm bg-dark-surface-container-low border border-dark-outline-variant rounded-sm flex items-center justify-between gap-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">INTENT</span>
+        <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">Draft the Q3 planning doc</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-xs">
+        <button id="lock-back-btn" type="button" class="min-h-[44px] px-md bg-dark-primary text-dark-on-primary border border-dark-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs">
+          <i class="ph ph-arrow-u-up-left text-[16px]" aria-hidden="true"></i>
+          <span>Return to session</span>
+        </button>
+        <button id="lock-reset-btn" type="button" class="min-h-[44px] px-md bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-dark-surface-container-low">
+          <i class="ph ph-arrow-counter-clockwise text-[16px]" aria-hidden="true"></i>
+          <span>Reset warning</span>
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    (function () {
+      const hud = document.getElementById('warning-hud');
+      const lockOverlay = document.getElementById('lock-transition-overlay');
+      const lockBox = document.getElementById('lock-countdown-box');
+      const lockDot = document.getElementById('lock-dot');
+      const lockLabel = document.getElementById('lock-countdown-label');
+      const lockValue = document.getElementById('lock-countdown-value');
+      const lockBar = document.getElementById('lock-countdown-bar');
+      const topDither = document.getElementById('hud-top-dither');
+      const errorBanner = document.getElementById('hud-error-banner');
+      const savingBanner = document.getElementById('hud-saving-banner');
+      const stillTag = document.getElementById('hud-still-tag');
+      const actionBtns = document.querySelectorAll('.hud-action-btn');
+      const stateBtns = document.querySelectorAll('.hud-state-btn');
+
+      function applyState(state) {
+        stateBtns.forEach((b) => {
+          const active = b.dataset.hudState === state;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.classList.toggle('bg-dark-primary', active);
+          b.classList.toggle('text-dark-on-primary', active);
+          b.classList.toggle('border-dark-outline', active);
+          b.classList.toggle('bg-dark-surface', !active);
+          b.classList.toggle('text-dark-on-surface-variant', !active);
+          b.classList.toggle('border-dark-outline-variant', !active);
+        });
+
+        // Reset defaults
+        hud.hidden = state === 'locked';
+        lockOverlay.hidden = state !== 'locked';
+        errorBanner.hidden = state !== 'failed';
+        savingBanner.hidden = state !== 'saving';
+        stillTag.hidden = state !== 'still';
+        actionBtns.forEach((b) => { b.disabled = state === 'saving'; });
+        document.documentElement.removeAttribute('data-reduce-dither');
+        topDither.classList.add('dither-drift');
+        lockDot.classList.add('signal-pulse');
+        lockBox.classList.remove('border-2', 'border-signal');
+        lockBox.classList.add('border', 'border-dark-outline');
+
+        if (state === '30s') {
+          lockLabel.textContent = 'Page locks in';
+          lockValue.textContent = '00:30';
+          lockBar.style.width = '100%';
+        } else if (state === '5s') {
+          lockLabel.textContent = 'Locking in';
+          lockValue.textContent = '00:04';
+          lockBar.style.width = '13%';
+          lockBox.classList.remove('border', 'border-dark-outline');
+          lockBox.classList.add('border-2', 'border-signal');
+        } else if (state === 'saving') {
+          lockLabel.textContent = 'Countdown paused';
+          lockValue.textContent = '00:19';
+          lockBar.style.width = '63%';
+        } else if (state === 'failed') {
+          lockLabel.textContent = 'Page locks in';
+          lockValue.textContent = '00:14';
+          lockBar.style.width = '47%';
+        } else if (state === 'still') {
+          document.documentElement.setAttribute('data-reduce-dither', 'true');
+          topDither.classList.remove('dither-drift');
+          lockDot.classList.remove('signal-pulse');
+          lockLabel.textContent = 'Page locks in';
+          lockValue.textContent = '00:24';
+          lockBar.style.width = '80%';
+        }
+      }
+
+      stateBtns.forEach((b) => b.addEventListener('click', () => applyState(b.dataset.hudState)));
+      document.getElementById('hud-retry-btn').addEventListener('click', () => applyState('saving'));
+      document.getElementById('lock-back-btn').addEventListener('click', () => applyState('30s'));
+      document.getElementById('lock-reset-btn').addEventListener('click', () => applyState('30s'));
+
+      applyState('30s');
+    })();
+  </script>
+</body>
+</html>

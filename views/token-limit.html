@@ -1,0 +1,81 @@
+<template id="view-token-limit">
+  <main id="token-limit" class="flex-1 flex flex-col items-center justify-center px-lg py-2xl relative">
+    <div class="dither-gravity absolute inset-0 pointer-events-none" data-dither-spacing="14" aria-hidden="true"></div>
+
+    <article
+      data-component-type="card"
+      data-component-variant="action"
+      class="spring-enter relative z-10 w-full max-w-[480px] bg-light-surface border border-light-outline rounded-sm p-lg sm:p-xl flex flex-col gap-md"
+    >
+      <header class="flex flex-wrap items-center justify-between gap-sm">
+        <span
+          id="token-status-badge"
+          data-component-type="badge"
+          data-component-variant="status"
+          role="status"
+          class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface-container border border-signal rounded-sm font-label text-label-sm uppercase whitespace-nowrap"
+        >
+          <span id="token-status-dot" class="w-2 h-2 rounded-full bg-signal" aria-hidden="true"></span>
+          <span id="token-status-text">AI rate limit</span>
+        </span>
+      </header>
+
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">AI limit reached.</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          <span id="token-provider" class="break-words">Your cloud provider</span> rejected requests<span id="token-unknown"> without reporting a token total</span>. Your session and domain rules stay active locally.
+        </p>
+      </div>
+
+      <dl class="p-md bg-light-surface-container-low border border-light-outline-variant rounded-sm grid grid-cols-2 gap-md">
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Session status</dt>
+          <dd id="token-session" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Next AI try</dt>
+          <dd id="token-reset" class="font-title text-title-md text-light-on-surface tabular-nums">–</dd>
+        </div>
+        <div id="token-usage-row" hidden class="col-span-2 flex flex-col gap-xs">
+          <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">Tokens used this session</dt>
+          <dd id="token-usage" class="font-title text-title-md text-light-on-surface tabular-nums"></dd>
+        </div>
+      </dl>
+
+      <div class="p-md border border-light-outline-variant rounded-sm flex items-start gap-sm">
+        <i class="ph ph-shield-check text-[20px] text-light-on-surface shrink-0" aria-hidden="true"></i>
+        <p class="font-body text-body-md text-light-on-surface">Focus protection stays active. Blocked domains and category rules continue running locally without cloud tokens.</p>
+      </div>
+
+      <div id="local-switch-banner" hidden role="status" class="p-md border border-light-outline rounded-sm bg-light-surface-container-low flex items-center justify-between gap-sm">
+        <span class="font-body text-body-sm text-light-on-surface">Switched to local mode. Cloud checks are off.</span>
+        <a id="local-open-session" href="newtab.html" class="font-label text-label-sm text-light-on-surface underline whitespace-nowrap">Open session</a>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <a
+          id="switch-local-btn"
+          data-component-type="button"
+          data-component-variant="primary"
+          href="options.html#ai"
+          class="w-full min-h-[44px] px-md bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-cpu text-[16px]" aria-hidden="true"></i>
+          <span>Switch to local AI</span>
+        </a>
+        <a
+          href="options.html#ai"
+          data-component-type="button"
+          data-component-variant="secondary"
+          class="w-full min-h-[44px] px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-label text-label-lg inline-flex items-center justify-center gap-xs"
+        >
+          <i class="ph ph-sliders-horizontal text-[16px]" aria-hidden="true"></i>
+          <span>Open AI settings</span>
+        </a>
+        <a id="token-continue" href="newtab.html" class="w-full min-h-[36px] px-md text-center font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 inline-flex items-center justify-center">
+          <span>Continue with policy rules</span>
+        </a>
+      </div>
+    </article>
+  </main>
+</template>

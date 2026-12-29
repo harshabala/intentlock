@@ -21,7 +21,7 @@ Chrome MV3 has three separate JavaScript environments that cannot share memory:
   │  onboarding.js      │          │  page-tracker.js  │
   │  options.js         │          │  intervention-    │
   │  popup.js           │          │  overlay.js       │
-  │  analytics.js       │          │                   │
+  │  console.js         │          │                   │
   │  intervention.js    │          │                   │
   │  diagnostics.js     │          │                   │
   │  history.js         │          │                   │
@@ -64,6 +64,8 @@ Content scripts receive:
 
 ## Session lifecycle
 
+`worker/lock-clock.js` stops the time budget (`activeSession.lockedAt`) while a lock is on the tab in front, and adds that time to `pausedMs` afterwards. A budget lock does not stop it.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
@@ -103,7 +105,7 @@ The service worker can be terminated and restarted at any time by Chrome. On eve
 1. `loadConfig()` reads `chrome.storage.local` — active session, heuristicPolicy, distractionSites, trackingEnabled, overrideCooldowns
 2. `migrateKeys()` — moves legacy key aliases to the canonical session `llmApiKey` (sources removed only after the copy is verified; local copies are dropped when session storage is missing), then retention runs: sessions older than 24 hours are ended and history/diagnostics are pruned at rest, with an hourly `intentlock-retention` alarm while data remains
 3. Registers `chrome.tabs.onActivated`, `onUpdated`, `onRemoved`, `onCreated` listeners
-4. Registers `chrome.alarms.onAlarm` for time-budget enforcement
+4. Registers `chrome.alarms.onAlarm` for time-budget enforcement and the countdown before a Balanced drift lock (`worker/lock-warning.js`; the deadline is stored in `activeSession.lockWarnings`)
 5. Registers `chrome.commands.onCommand` for `toggle-session` shortcut
 
 State that must survive worker termination is stored in `chrome.storage.local`. In-memory caches (`drift-cache.js`, `llm-backoff.js`, `overrideCooldowns` Map) are rebuilt from storage on reload.

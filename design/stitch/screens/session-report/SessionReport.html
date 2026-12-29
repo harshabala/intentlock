@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntentLock — Session Report &amp; History</title>
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="../../images/intentlock-icon-light.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link rel="stylesheet" href="../../motion.css">
+  <script src="../../dither-field.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <style>
+    [hidden] { display: none !important; }
+    .dither-25 {
+      background-image: radial-gradient(circle, #000000 0.85px, transparent 0.85px);
+      background-size: 4px 4px;
+    }
+    .dither-50 {
+      background-image:
+        linear-gradient(45deg, #000000 25%, transparent 25%),
+        linear-gradient(-45deg, #000000 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #000000 75%),
+        linear-gradient(-45deg, transparent 75%, #000000 75%);
+      background-size: 4px 4px;
+      background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-signal selection:text-on-signal">
+  <div class="min-h-screen flex flex-col">
+    <!-- Unified App Shell Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface sticky top-0 z-20">
+      <div class="max-w-2xl mx-auto px-lg min-h-[56px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-md">
+        <a href="../new-tab/NewTab.html" class="h-[48px] sm:h-[56px] inline-flex items-center gap-sm font-headline text-headline-md text-light-on-surface tracking-tight">
+          <img src="../../images/intentlock-icon-light.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0">
+          <span data-design-text-token="headline-md">IntentLock</span>
+        </a>
+
+        <nav aria-label="Primary" class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-sm sm:gap-lg h-[44px] sm:h-[56px] border-t sm:border-t-0 border-light-outline-variant">
+          <a href="../new-tab/NewTab.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Session</span>
+          </a>
+          <a href="../agent-console-fui-light/AgentConsoleFUILight.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Console</span>
+          </a>
+          <a href="#" aria-current="page" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface border-b-2 border-light-outline whitespace-nowrap">
+            <span data-design-text-token="label-lg">History</span>
+          </a>
+          <a href="../settings/Settings.html" class="h-full inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface border-b-2 border-transparent transition-colors duration-state-change whitespace-nowrap">
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+          <a href="../../html/Popup.html" aria-label="Return to compact toolbar popup view" title="Return to compact toolbar popup view" class="inline-flex items-center gap-xs h-[28px] px-xs sm:px-sm min-w-0 bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap">
+            <i class="ph ph-arrows-in-simple text-[14px]" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Popup</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-lg py-xl flex flex-col gap-xl">
+      <!-- Latest Session Report -->
+      <section aria-labelledby="report-heading" class="flex flex-col gap-md">
+        <div class="flex items-baseline justify-between gap-md">
+          <h1 id="report-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">
+            Session report
+          </h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            7-day avg: 79% across 3 sessions
+          </span>
+        </div>
+
+        <article
+          data-component-id="card-action"
+          data-component-type="card"
+          data-component-variant="action"
+          class="spring-enter bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-lg"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b border-light-outline-variant pb-md">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Intent</span>
+              <h2 id="report-intent" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+                Draft the Q3 planning doc
+              </h2>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <svg class="w-[56px] h-[56px] -rotate-90 shrink-0" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                <defs>
+                  <pattern id="report-ring-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+                    <rect width="1.5" height="1.5" fill="#000000" opacity="0.25"/>
+                    <rect x="2" y="2" width="1.5" height="1.5" fill="#000000" opacity="0.25"/>
+                  </pattern>
+                </defs>
+                <circle cx="28" cy="28" r="23" stroke="url(#report-ring-dither)" stroke-width="6"/>
+                <circle id="report-arc" cx="28" cy="28" r="23" stroke="#000000" stroke-width="4" stroke-dasharray="144.5" stroke-dashoffset="52"/>
+              </svg>
+              <div class="flex flex-col sm:items-end shrink-0">
+                <span id="report-score" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface tabular-nums">64%</span>
+                <span id="report-sub" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">37 of 58 min on-intent</span>
+              </div>
+            </div>
+          </div>
+
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-md">
+            <div class="flex flex-col gap-xs">
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Duration</dt>
+              <dd id="report-duration" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">62 min</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Interventions</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About interventions">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel tip-right">Number of drift locks or check-ins triggered when a tab went off-intent.</span>
+                </span>
+              </dt>
+              <dd id="report-interventions" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">3</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Overrides</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About overrides">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Number of times you granted a 5-minute grace pass or allowed a site.</span>
+                </span>
+              </dt>
+              <dd id="report-overrides" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">1</dd>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Budget</dt>
+              <dd id="report-budget" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface underline decoration-signal decoration-2 underline-offset-4 tabular-nums">+12 min over</dd>
+            </div>
+          </dl>
+
+          <!-- 30-Cell Focus Density Grid -->
+          <div class="border-t border-light-outline-variant pt-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <div class="inline-flex items-center gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase">Focus density · 30m window</span>
+                <span class="info-tip-wrap">
+                  <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About focus density">
+                    <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
+                  </button>
+                  <span role="tooltip" class="info-tip-panel">Minute-by-minute breakdown of aligned work (solid) versus off-intent drift (dithered).</span>
+                </span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Aligned vs Drift</span>
+            </div>
+            <div id="report-density" class="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-hidden="true"></div>
+          </div>
+
+          <!-- Progressive Disclosure: Domain Breakdown -->
+          <div class="border-t border-light-outline-variant pt-md flex flex-col gap-sm">
+            <button
+              id="domains-toggle-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="domains-breakdown"
+              class="w-full flex items-center justify-between gap-md text-left hover:text-light-on-surface transition-colors duration-state-change"
+            >
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase min-w-0 truncate">Domain breakdown · 3 sites</span>
+              <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface shrink-0">
+                <span id="domains-toggle-label">Inspect</span>
+                <i id="domains-caret" class="ph ph-caret-down text-[14px] transition-transform duration-state-change" aria-hidden="true"></i>
+              </span>
+            </button>
+            <ul id="domains-breakdown" hidden class="flex flex-col gap-sm pt-xs">
+              <li class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">docs.google.com</span>
+                  <div class="flex items-center gap-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">38m</span>
+                    <span data-design-text-token="label-sm" class="px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm">Aligned</span>
+                  </div>
+                </div>
+                <div class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden">
+                  <div class="h-full bg-light-primary dither-bar-live" style="width: 65%;"></div>
+                </div>
+              </li>
+              <li class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">sheets.google.com</span>
+                  <div class="flex items-center gap-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">11m</span>
+                    <span data-design-text-token="label-sm" class="px-sm py-xs bg-light-surface-container-low text-light-on-surface border border-light-outline rounded-sm font-label text-label-sm">Aligned</span>
+                  </div>
+                </div>
+                <div class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden">
+                  <div class="h-full dither-50 dither-drift" style="width: 19%;"></div>
+                </div>
+              </li>
+              <li class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">youtube.com</span>
+                  <div class="flex items-center gap-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">9m</span>
+                    <span data-design-text-token="label-sm" class="inline-flex items-center gap-xs px-sm py-xs bg-light-surface text-light-on-surface border-2 border-signal rounded-sm font-label text-label-sm">
+                      <span class="signal-pulse inline-block w-2 h-2 bg-signal" aria-hidden="true"></span>
+                      Drift
+                    </span>
+                  </div>
+                </div>
+                <div class="h-sm w-full border border-light-outline-variant bg-light-surface overflow-hidden">
+                  <div class="h-full dither-25 dither-drift" style="width: 16%;"></div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <footer class="pt-md border-t border-light-outline-variant flex items-center justify-end gap-md">
+            <a
+              href="../new-tab/NewTab.html"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center gap-xs min-h-[44px] px-lg py-sm bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-lg"
+            >
+              <i class="ph ph-play text-[16px]" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Start new session</span>
+            </a>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Unified Session History -->
+      <section aria-labelledby="history-heading" class="flex flex-col gap-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <h2 id="history-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+            Recent sessions
+          </h2>
+          <div id="history-filters" class="flex items-center gap-xs" role="group" aria-label="Filter sessions by date">
+            <button type="button" data-filter="all" aria-pressed="true" class="history-filter-btn px-sm py-xs bg-light-primary text-light-on-primary border border-light-outline rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm">All</span>
+            </button>
+            <button type="button" data-filter="today" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span data-design-text-token="label-sm">Today</span>
+            </button>
+            <button type="button" data-filter="7d" aria-pressed="false" class="history-filter-btn px-sm py-xs bg-light-surface text-light-on-surface-variant border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline">
+              <span data-design-text-token="label-sm">7 days</span>
+            </button>
+          </div>
+        </div>
+
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center">
+          <i aria-hidden="true" class="ph ph-magnifying-glass text-[18px] text-light-on-surface-variant absolute left-md pointer-events-none"></i>
+          <input
+            id="history-search"
+            type="search"
+            placeholder="Search past intents..."
+            class="min-h-[44px] w-full pl-[40px] pr-md py-sm bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant rounded-sm font-body text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-outline focus:border-light-outline"
+          >
+        </label>
+
+        <div id="history-list" class="flex flex-col gap-sm">
+          <button
+            type="button"
+            data-range="today"
+            data-intent="Fix sign-up form validation"
+            data-score="91"
+            data-sub="27 of 30 min on-intent"
+            data-duration="30 min"
+            data-interventions="0"
+            data-overrides="0"
+            data-budget="Under budget"
+            data-component-id="card-interactive"
+            data-component-type="card"
+            data-component-variant="interactive"
+            class="history-card preset-btn card-interactive spring-enter w-full text-left bg-light-surface border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline hover:bg-light-surface-container-low"
+            style="--stagger: 1;"
+          >
+            <div class="flex flex-col gap-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Fix sign-up form validation</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Nov 29, 2026 · 30 min · 0 drifts · Under budget</p>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <div class="w-[48px] h-sm border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+                <div class="h-full bg-light-primary dither-bar-live" style="width: 91%;"></div>
+                <div class="h-full dither-25 dither-drift" style="width: 9%;"></div>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">91%</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-range="7d"
+            data-intent="Outline the onboarding guide"
+            data-score="82"
+            data-sub="39 of 48 min on-intent"
+            data-duration="48 min"
+            data-interventions="2"
+            data-overrides="0"
+            data-budget="+3 min over"
+            data-component-id="card-interactive"
+            data-component-type="card"
+            data-component-variant="interactive"
+            class="history-card preset-btn card-interactive spring-enter w-full text-left bg-light-surface border border-light-outline-variant rounded-sm p-md flex items-center justify-between gap-md hover:border-light-outline hover:bg-light-surface-container-low"
+            style="--stagger: 2;"
+          >
+            <div class="flex flex-col gap-xs">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Outline the onboarding guide</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Nov 28, 2026 · 48 min · 2 drifts · +3 min over</p>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <div class="w-[48px] h-sm border border-light-outline bg-light-surface overflow-hidden flex" aria-hidden="true">
+                <div class="h-full bg-light-primary dither-bar-live" style="width: 82%;"></div>
+                <div class="h-full dither-25 dither-drift" style="width: 18%;"></div>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">82%</span>
+            </div>
+          </button>
+
+          <div id="history-empty" hidden class="border border-light-outline-variant rounded-sm p-lg text-center flex flex-col gap-xs bg-light-surface-container-low">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">No matching sessions</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Try clearing your search or switching date filters.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const domainsBtn = document.getElementById('domains-toggle-btn');
+      const domainsList = document.getElementById('domains-breakdown');
+      const domainsCaret = document.getElementById('domains-caret');
+      const domainsLabel = document.getElementById('domains-toggle-label');
+      if (domainsBtn && domainsList) {
+        domainsBtn.addEventListener('click', () => {
+          const open = domainsList.hidden;
+          if (open) {
+            domainsList.classList.remove('surface-exit');
+            domainsList.hidden = false;
+            if (!reducedMotion()) domainsList.classList.add('disclosure-enter');
+          } else {
+            domainsList.classList.remove('disclosure-enter');
+            if (reducedMotion()) {
+              domainsList.hidden = true;
+            } else {
+              domainsList.classList.add('surface-exit');
+              window.setTimeout(() => {
+                if (domainsList.classList.contains('surface-exit')) {
+                  domainsList.hidden = true;
+                  domainsList.classList.remove('surface-exit');
+                }
+              }, 150);
+            }
+          }
+          domainsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (domainsCaret) domainsCaret.style.transform = open ? 'rotate(180deg)' : '';
+          if (domainsLabel) domainsLabel.textContent = open ? 'Hide' : 'Inspect';
+        });
+      }
+
+      const densityEl = document.getElementById('report-density');
+      function renderDensity(score) {
+        const aligned = Math.round((score / 100) * 30);
+        const cells = [];
+        for (let i = 0; i < 30; i++) {
+          const cls = i < aligned ? 'bg-light-primary' : i < aligned + 3 ? 'bg-signal' : 'bg-light-surface-container border border-light-outline-variant';
+          cells.push('<span class="h-[8px] ' + cls + '"></span>');
+        }
+        densityEl.innerHTML = cells.join('');
+      }
+      renderDensity(64);
+
+      const filterBtns = document.querySelectorAll('.history-filter-btn');
+      const cards = document.querySelectorAll('.history-card');
+      const emptyEl = document.getElementById('history-empty');
+      const searchInput = document.getElementById('history-search');
+      let activeFilter = 'all';
+
+      function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visible = 0;
+        cards.forEach((card) => {
+          const range = card.getAttribute('data-range');
+          const text = card.textContent.toLowerCase();
+          const matchRange = activeFilter === 'all' || (activeFilter === '7d' && (range === 'today' || range === '7d')) || range === activeFilter;
+          const matchQuery = !q || text.includes(q);
+          const show = matchRange && matchQuery;
+          card.style.display = show ? 'flex' : 'none';
+          if (show) visible++;
+        });
+        emptyEl.hidden = visible > 0;
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-filter') || 'all';
+          filterBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('bg-light-primary', active);
+            b.classList.toggle('text-light-on-primary', active);
+            b.classList.toggle('border-light-outline', active);
+            b.classList.toggle('bg-light-surface', !active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+            b.classList.toggle('border-light-outline-variant', !active);
+          });
+          applyFilters();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const score = parseInt(card.dataset.score, 10) || 64;
+          document.getElementById('report-intent').textContent = card.dataset.intent;
+          document.getElementById('report-score').textContent = score + '%';
+          document.getElementById('report-sub').textContent = card.dataset.sub;
+          document.getElementById('report-duration').textContent = card.dataset.duration;
+          document.getElementById('report-interventions').textContent = card.dataset.interventions;
+          document.getElementById('report-overrides').textContent = card.dataset.overrides;
+          document.getElementById('report-budget').textContent = card.dataset.budget;
+          document.getElementById('report-arc').setAttribute('stroke-dashoffset', (144.5 * (1 - score / 100)).toFixed(1));
+          renderDensity(score);
+        });
+      });
+
+      const sModal = document.getElementById('shortcuts-modal');
+      const sOpenBtn = document.getElementById('shortcuts-btn');
+      const sCloseBtn = document.getElementById('close-shortcuts');
+      if (sOpenBtn && sModal) {
+        sOpenBtn.addEventListener('click', () => { sModal.hidden = false; });
+        sCloseBtn.addEventListener('click', () => { sModal.hidden = true; });
+        sModal.addEventListener('click', (e) => { if (e.target === sModal) sModal.hidden = true; });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sModal && !sModal.hidden) sModal.hidden = true;
+        if (e.key === '?' && document.activeElement !== searchInput && sModal) sModal.hidden = !sModal.hidden;
+      });
+    })();
+  </script>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" hidden class="fixed inset-0 z-30 bg-light-primary/40 flex items-center justify-center p-lg">
+    <article class="w-full max-w-[380px] bg-light-surface border border-light-outline rounded-sm p-lg flex flex-col gap-md">
+      <header class="flex items-center justify-between border-b border-light-outline-variant pb-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Keyboard shortcuts</h2>
+        <button id="close-shortcuts" type="button" data-component-variant="icon" aria-label="Close" class="w-[32px] h-[32px] inline-flex items-center justify-center bg-light-surface text-light-on-surface border border-light-outline-variant rounded-sm hover:border-light-outline">
+          <i class="ph ph-x text-[16px]" aria-hidden="true"></i>
+        </button>
+      </header>
+      <dl class="flex flex-col gap-sm text-body-md">
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Open shortcuts</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">?</dd>
+        </div>
+        <div class="flex items-center justify-between">
+          <dt data-design-text-token="body-md" class="text-light-on-surface-variant">Close dialog</dt>
+          <dd data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs border border-light-outline-variant rounded-sm">Esc</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+</body>
+</html>

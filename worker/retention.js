@@ -9,7 +9,7 @@ import {
   redactSecrets,
   sanitizeSessionHistory,
 } from '../privacy-utils.js';
-import { RETENTION_ALARM } from './constants.js';
+import { RETENTION_ALARM, TRACE_KEY } from './constants.js';
 
 export function installRetention(s) {
   function sameJson(a, b) {
@@ -51,7 +51,7 @@ export function installRetention(s) {
       }
     }
 
-    const data = await s.storageGet(['activeSession', 'sessionHistory', 'errorLog']);
+    const data = await s.storageGet(['activeSession', 'sessionHistory', 'errorLog', TRACE_KEY]);
     const values = {};
     if (data.sessionHistory !== undefined) {
       const history = sanitizeSessionHistory(Array.isArray(data.sessionHistory) ? data.sessionHistory : [], {
@@ -65,11 +65,16 @@ export function installRetention(s) {
       }).map(entry => redactSecrets(entry));
       if (!sameJson(log, data.errorLog)) values.errorLog = log;
     }
+    if (data[TRACE_KEY] !== undefined) {
+      const trace = s.boundTrace(data[TRACE_KEY], now);
+      if (!sameJson(trace, data[TRACE_KEY])) values[TRACE_KEY] = trace;
+    }
     if (Object.keys(values).length) await s.storageSet(values);
 
     const retained = data.activeSession?.isActive ||
       (values.sessionHistory || data.sessionHistory || []).length > 0 ||
-      (values.errorLog || data.errorLog || []).length > 0;
+      (values.errorLog || data.errorLog || []).length > 0 ||
+      (values[TRACE_KEY] || data[TRACE_KEY] || []).length > 0;
     s.scheduleRetention(Boolean(retained));
   };
 }

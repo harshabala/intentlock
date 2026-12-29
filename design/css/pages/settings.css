@@ -1,0 +1,18 @@
+/* Keycap press on the connection-failed and data-cleared cards (from the design's SettingsError screen). */
+.keycap-primary {
+  box-shadow: 0 2px 0 0 #525252;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 120ms ease;
+}
+.keycap-primary:active { transform: translateY(2px); box-shadow: none; }
+.keycap-secondary {
+  box-shadow: 0 2px 0 0 #000000;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease;
+}
+.keycap-secondary:active { transform: translateY(2px); box-shadow: none; }
+
+/* The design's switches are 26 to 36px tall: give fingers the full target. */
+@media (pointer: coarse) {
+  .policy-seg .seg-btn { min-height: 44px; }
+  #work-mode .seg-btn, #strictness .seg-btn, #workspace-theme .seg-btn { min-height: 44px; }
+}
+
