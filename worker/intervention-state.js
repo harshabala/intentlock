@@ -2,6 +2,7 @@ import { minimizeSessionEvent } from '../heuristic-policy.js';
 import { ensureMetrics } from '../session-metrics.js';
 import { assertStorageEpoch, getStorageGeneration } from '../storage-queue.js';
 import {
+  BUDGET_REASON,
   COMPLETED_TRANSITION_KEY,
   INTERVENTION_STATE_KEY,
   MAX_COMPLETED_TRANSITIONS,
@@ -183,6 +184,9 @@ export function installInterventionState(s) {
         source: 'intervention',
       }, session.intent));
 
+      const pastBudget = state.kind === 'budget' || state.reason === BUDGET_REASON;
+      if (pastBudget) session.budgetAccepted = session.timeBudget;
+
       const values = { activeSession: session };
       if (message.markRelated || transition === 'mark-related') {
         const host = s.extractDomain(originalUrl);
@@ -204,6 +208,7 @@ export function installInterventionState(s) {
 
       await s.storageSet(values);
       await s.persistInterventionStates(states);
+      if (pastBudget) await s.releaseBudgetLocks(session.id);
       s.currentSession = session;
       s.traceGrace(values.relatedDomainMarks ? 'mark-related' : 'override', domain);
       return { ok: true, transition, session, state };

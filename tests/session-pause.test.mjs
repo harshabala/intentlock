@@ -174,6 +174,13 @@ test('after a restart the budget alarm accounts for earlier pauses', () => {
   assert.deepEqual(exhausted.shown, ['Time budget exceeded.']);
 });
 
+test('after a restart a budget the user chose to go past stays unlocked, and an extended one locks again', () => {
+  const now = Date.now();
+  const over = { id: 'c', intent: 'synthetic', isActive: true, events: [], startTime: now - 40 * MIN, pausedAt: null, pausedMs: 0, budgetAccepted: 30 };
+  assert.deepEqual(restartWorker({ ...over, timeBudget: 30 }).shown, []);
+  assert.deepEqual(restartWorker({ ...over, timeBudget: 35 }).shown, ['Time budget exceeded.']);
+});
+
 test('the content tracker stops counting dwell while the session is paused', async () => {
   const { document, MutationObserver, matchMedia } = createOverlayDocument();
   document.removeEventListener = () => {};
