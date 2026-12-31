@@ -194,7 +194,7 @@ test('diagnostics page exposes copyable error log UI', async () => {
 
 test('options.html includes privacy note and diagnostics access', async () => {
   const html = await text('options.html');
-  assert.match(html, /id="privacy-note"[^>]*>\s*Your intent and the site's address \(never the full page address or contents\) are sent directly to your chosen provider\./);
+  assert.match(html, /id="privacy-note"[^>]*>\s*Your intent, the current site's address and your last five browsing events \(what happened, and the site's address\) are sent directly to your chosen provider\. Full page addresses and page contents are never sent\./);
   assert.match(html, /id="open-diagnostics-btn" href="diagnostics\.html"/);
 });
 
