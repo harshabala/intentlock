@@ -48,13 +48,16 @@ function sendContentEvent(payload) {
 }
 
 // Page signals for the topic check. Only the title, the meta description or first heading
-// (300 characters at most) and whether a video is present; the worker keeps them in memory only.
+// (300 characters at most) and whether a video is playing; the worker keeps them in memory only.
 // Single-page sites change the address first and the title a moment later, so the title is read after a
 // short wait and once more in case it was late.
 const SIGNALS_SETTLE_MS = 800;
 const SIGNALS_LATE_MS = 4000;
 let signalTimers = [];
 let sentSignals = '';
+
+// A page that merely contains a video is not being watched.
+const isPlaying = (video) => !video.paused && !video.ended;
 
 function stopPageSignals() {
   signalTimers.forEach(clearTimeout);
@@ -73,7 +76,8 @@ function sendPageSignals() {
     const doc = globalThis.document;
     const url = globalThis.location?.href;
     if (!doc || !url) return;
-    const seen = `${url}\n${doc.title}`;
+    const hasVideo = Array.from(doc.querySelectorAll?.('video') || []).some(isPlaying);
+    const seen = `${url}\n${doc.title}\n${hasVideo}`;
     if (seen === sentSignals) return;
     sentSignals = seen;
     const description = doc.querySelector?.('meta[name="description"]')?.content || '';
@@ -84,7 +88,7 @@ function sendPageSignals() {
       url,
       pageTitle: String(doc.title || '').slice(0, 200),
       pageText: snippet,
-      hasVideo: Boolean(doc.querySelector?.('video')),
+      hasVideo,
     });
   } catch {
     // Signals are optional; the rules fall back to URL evidence.
@@ -151,6 +155,8 @@ function startTracking() {
   sentSignals = '';
   ensureTracker().start();
   watchPageSignals(0);
+  // Media events do not bubble, so this listens on the way down.
+  globalThis.document?.addEventListener?.('play', sendPageSignals, true);
 }
 
 function ensureCheckin() {
@@ -170,6 +176,7 @@ function ensureCheckin() {
 function stopTracking() {
   if (!trackingActive) return;
   trackingActive = false;
+  globalThis.document?.removeEventListener?.('play', sendPageSignals, true);
   stopPageSignals();
   if (pageTracker) pageTracker.stop();
 }

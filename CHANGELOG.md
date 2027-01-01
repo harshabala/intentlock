@@ -9,6 +9,8 @@
 - With an AI model set up, the AI judges each page against your intent, and "Still on task?" cards from the built-in rules stop. Pages that fit, or that it is unsure about, stay silent. Confident drift gets the 30 second warning on Balanced, a lock on Strict and one question on Relaxed.
 - A cloud provider now receives your intent, the site's address and the page title. Recent browsing events are no longer sent, and nothing is sent for sites you allow, block or confirm.
 - Built-in rules ask at most once per site, at least 3 minutes apart, and no longer ask because you stayed on a page for long.
+- Pages you open during a session join its tab group only if they are not in a group already.
+- "You're watching a video" needs a video that is playing, not just one on the page.
 - "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
 
 ### Design

@@ -36,7 +36,11 @@ export const test = base.extend({
       if (url.hostname === 'video.localhost') {
         // A page with a video and no link to the session intent: the rules should ask, not lock.
         res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Funny cat compilation</title>'
-          + '<body><main><h1>Funny cat compilation</h1><video controls width="320"></video>'
+          + '<body><main><h1>Funny cat compilation</h1><video controls muted width="320"></video>'
+          + '<script>addEventListener("load", () => { const c = document.createElement("canvas");'
+          + 'const g = c.getContext("2d"); setInterval(() => g.fillRect(0, 0, 9, 9), 100);'
+          + 'const v = document.querySelector("video"); v.srcObject = c.captureStream();'
+          + 'if (!location.pathname.startsWith("/still")) v.play(); });</script>'
           + '<button id="work-action">Play</button></main></body></html>');
         return;
       }

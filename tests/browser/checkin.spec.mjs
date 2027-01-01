@@ -19,6 +19,15 @@ async function ask(journey, path = '/watch') {
 
 const activeCheckins = async (journey) => (await journey.storage()).activeSession.checkins;
 
+test('a video that is not playing raises no question until it plays', async ({ journey }) => {
+  await begin(journey);
+  const page = await visit(journey, 'video.localhost', '/still');
+  await page.waitForTimeout(2500);
+  await expect(page.locator(cardHost)).not.toBeVisible();
+  await page.evaluate(() => document.querySelector('video').play());
+  await expect(page.locator(cardHost)).toBeVisible();
+});
+
 test('a video unrelated to the intent gets a non-blocking check-in; "yes" lasts for this session only', async ({ journey }) => {
   const { home } = await begin(journey);
   const page = await ask(journey);
