@@ -530,17 +530,22 @@ test('a slow model is a timeout, a failed connection is not, and both say what h
   const never = (_url, { signal }) => new Promise((_resolve, reject) => {
     signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
   });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // A hand-driven setTimeout: the built-in fake timers work differently in Node 18.
   const waiting = async (seconds, run) => {
-    let result;
-    const done = run().then(value => { result = value; });
-    await new Promise(setImmediate);
-    t.mock.timers.tick(seconds * 1000 - 1);
-    await new Promise(setImmediate);
-    assert.equal(result, undefined, `still waiting just before ${seconds} seconds`);
-    t.mock.timers.tick(1);
-    await done;
-    return result;
+    const timers = [];
+    const fake = t.mock.method(globalThis, 'setTimeout', (fire, ms) => timers.push({ fire, ms }));
+    try {
+      let result;
+      const done = run().then(value => { result = value; });
+      await new Promise(setImmediate);
+      assert.deepEqual(timers.map(timer => timer.ms), [seconds * 1000]);
+      assert.equal(result, undefined, `still waiting just before ${seconds} seconds`);
+      timers[0].fire();
+      await done;
+      return result;
+    } finally {
+      fake.mock.restore();
+    }
   };
   const slow = await withProvider({ config, key: 'k', fetch: never }, () => waiting(28, () => testProviderConnection()));
   assert.deepEqual([slow.code, slow.message], ['provider_timeout', 'No answer within 28 seconds.']);
@@ -548,7 +553,6 @@ test('a slow model is a timeout, a failed connection is not, and both say what h
   assert.equal(check.error.code, 'provider_timeout');
   assert.equal(getBackoffKind(), 'slow');
   clearLlmBackoff();
-  t.mock.timers.reset();
   const down = await withProvider({ config, key: 'k', fetch: () => { throw new TypeError('Failed to fetch'); } }, () => testProviderConnection());
   assert.equal(down.code, 'network_error');
   assert.match(down.message, /Failed to fetch/);
