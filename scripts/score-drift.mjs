@@ -16,7 +16,7 @@ import { CHECKIN_MIN_GAP_MS } from '../checkin-controller.js';
 import { decideDrift, sessionAlignKey } from '../drift-decision.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SET_DIRS = { tuning: join(root, 'tests', 'drift-set'), heldout: join(root, 'tests', 'drift-set-heldout') };
+const SET_DIRS = { tuning: join(root, 'tests', 'drift-set'), heldout: join(root, 'tests', 'drift-set-heldout'), real: join(root, 'tests', 'drift-set-real') };
 const SET_DIR = SET_DIRS.tuning;
 const PRESETS = ['relaxed', 'balanced', 'strict'];
 const T0 = 1_700_000_000_000;
