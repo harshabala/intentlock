@@ -117,6 +117,8 @@ export function installInterventionPresent(s) {
       let targetTab;
       if (Number.isInteger(tabId)) {
         targetTab = await s.getTab(tabId);
+        // Closing the tab is leaving the page. Nothing is left to lock.
+        if (!targetTab) return null;
       } else {
         const tabs = await s.queryTabs({ active: true, currentWindow: true });
         targetTab = tabs.find((tab) => (

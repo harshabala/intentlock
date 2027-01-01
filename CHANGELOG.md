@@ -14,6 +14,7 @@
 - Pages left open while the extension reloads go quiet instead of raising errors, and logged errors show their details.
 - The AI check accepts background reading, related topics and searches, and waits for a page's real title before judging it. A warning goes away if the page turns out to fit.
 - A lock stays with the site it was placed on. Opening another site in the same tab no longer shows it there; a spent budget still does.
+- Closing a tab during its warning ends the warning. The lock no longer opens in a tab of its own.
 - The toolbar popup opens at its full size and without a second fade.
 - "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
 
