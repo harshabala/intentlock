@@ -11,6 +11,7 @@
 - Built-in rules ask at most once per site, at least 3 minutes apart, and no longer ask because you stayed on a page for long.
 - Pages you open during a session join its tab group only if they are not in a group already.
 - "You're watching a video" needs a video that is playing, not just one on the page.
+- Pages left open while the extension reloads go quiet instead of raising errors, and logged errors show their details.
 - "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
 
 ### Design

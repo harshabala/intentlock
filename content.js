@@ -29,22 +29,34 @@ function setSessionPaused(session) {
   applyTrackerIdle();
 }
 
+// A page that was open while the extension was reloaded keeps this old script, and every call to the
+// extension throws from then on.
+const RELOADED_MESSAGE = 'IntentLock was updated. Reload this page.';
+
 function sendRuntimeMessage(message) {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      const error = chrome.runtime.lastError;
-      resolve({ response, error: error ? new Error(error.message) : null });
-    });
+    try {
+      chrome.runtime.sendMessage(message, (response) => {
+        const error = chrome.runtime.lastError;
+        resolve({ response, error: error ? new Error(error.message) : null });
+      });
+    } catch {
+      resolve({ error: new Error(RELOADED_MESSAGE) });
+    }
   });
 }
 
 function sendContentEvent(payload) {
-  chrome.runtime.sendMessage({
-    type: 'CONTENT_EVENT',
-    payload,
-  }, () => {
-    void chrome.runtime.lastError;
-  });
+  try {
+    chrome.runtime.sendMessage({
+      type: 'CONTENT_EVENT',
+      payload,
+    }, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    stopTracking();
+  }
 }
 
 // Page signals for the topic check. Only the title, the meta description or first heading

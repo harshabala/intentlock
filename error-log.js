@@ -144,7 +144,7 @@ export async function logError({ type = ERROR_TYPES.RUNTIME, message, details = 
     source,
   };
 
-  console.error(`[IntentLock:${type}] ${entry.message}`, entry.details || '');
+  console.error(`[IntentLock:${type}] ${entry.message}`, entry.details ? JSON.stringify(entry.details) : '');
 
   if (typeof chrome === 'undefined' || !chrome.storage?.local) {
     return Promise.resolve(entry);
