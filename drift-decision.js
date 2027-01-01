@@ -7,11 +7,8 @@ import {
   getSiteCategory, intentTerms, isTechnicalQaHost, matchesRelatedHostname,
 } from './heuristic-policy.js';
 
-export const NEUTRAL_UNRELATED_MS = 120_000; // unlisted page with no topic overlap: ask after this long on that page
 export const WARN_DWELL_MS = 60_000;
 export const SHORT_STAY_MS = 30_000; // relaxed preset: social and streaming ask after this short a stay
-export const AFFIRMED_DWELL_MS = 45_000; // after a "yes": a page on another topic earns one more ask after this
-export const REASK_MS = 3 * 60 * 1000; // a second ask on a site waits at least this long after the answer
 const DISTRACTION_CATEGORIES = ['social_media', 'streaming', 'short_video', 'memes', 'gaming', 'gambling']; // watched (warn) category without topic overlap: ask after this
 const EVENT_WINDOW_MS = 2 * 60 * 1000;
 
@@ -147,26 +144,22 @@ const silent = (reason, extra = {}) => ({ outcome: 'silent', reason, reasonLabel
  */
 export function decideDrift({
   intent, url, title = '', snippet = '', signals: pageSignals = {}, events = [], policy, now = Date.now(),
-  relatedHostnames = [], sessionAligned = [], driftedHosts = [], answered = {},
+  relatedHostnames = [], sessionAligned = [], driftedHosts = [],
 }) {
   const r = decideInner({
-    intent, url, title, snippet, signals: pageSignals, events, policy, now, relatedHostnames, sessionAligned, answered,
+    intent, url, title, snippet, signals: pageSignals, events, policy, now, relatedHostnames, sessionAligned,
   });
   const p = parse(url);
   if (!p) return r;
   const relaxed = policy?.strictness === 'relaxed';
-  const reask = (entry) => Boolean(entry) && !entry.reasked && now - entry.at >= REASK_MS;
   // The user already said this site was a drift; coming back to a page that is still unrelated is a lock
-  // (relaxed never locks from inference: it asks one more time after the interval instead).
+  // (relaxed never locks from inference, and nobody is asked twice about a site).
   if (r.outcome === 'checkin' && matchesRelatedHostname(p.host, driftedHosts)) {
-    const repeat = {
-      ...r, reason: 'repeat_drift', score: 0.9,
+    if (relaxed) return silent('relaxed_no_lock');
+    return {
+      ...r, outcome: 'lock', reason: 'repeat_drift', score: 0.9,
       reasonLabel: 'You said earlier that this site was a drift, and this page is still unrelated to your task.',
     };
-    if (!relaxed) return { ...repeat, outcome: 'lock' };
-    return reask(answered[p.host])
-      ? { ...repeat, outcome: 'checkin', checkinKind: 'repeat' }
-      : silent('relaxed_no_lock');
   }
   // The relaxed preset is gentle: it may ask, but it never locks from inference.
   if (relaxed && r.outcome === 'lock' && !r.explicit) {
@@ -177,7 +170,7 @@ export function decideDrift({
 
 function decideInner({
   intent, url, title = '', snippet = '', signals: pageSignals = {}, events = [], policy, now = Date.now(),
-  relatedHostnames = [], sessionAligned = [], answered = {},
+  relatedHostnames = [], sessionAligned = [],
 }) {
   const p = parse(url);
   if (!p) return silent('invalid_url');
@@ -223,17 +216,9 @@ function decideInner({
   const dwell = pageDwellMs(recent, url);
   if (dwell > 0) signals.push(`dwell:${Math.round(dwell / 1000)}s`);
 
-  // After a "yes" for this host, a later page on a clearly different topic earns one further check-in,
-  // once the interval since the answer has passed. Needs the page's own signals to judge the topic.
-  const affirmed = answered[p.host];
-  const movedOn = Boolean(affirmed) && affirmed.answer === 'yes' && !affirmed.reasked && now - affirmed.at >= REASK_MS
-    && Boolean(title || snippet) && hits === 0 && !pathMatch && dwell >= AFFIRMED_DWELL_MS
-    && !(cat && safePolicy.categoryPolicies?.[cat.categoryId] === 'allow');
-  const movedOnAsk = () => kind('moved_on', 'You said this site was for your task, but this page looks like a different topic.', 'moved_on_after_yes');
-
   // 2. A "yes, this is for my task" answer covers the site (or one page on a hub) for this session only.
   const alignKey = sessionAlignKey(url);
-  if (alignKey && sessionAligned.includes(alignKey)) return movedOn ? movedOnAsk() : silent('session_aligned', { explicit: true });
+  if (alignKey && sessionAligned.includes(alignKey)) return silent('session_aligned', { explicit: true });
 
   if (titleNamesDifferentActivity(title)) {
     return kind('side_topic', 'The title names a different activity from your task.', 'side_topic');
@@ -249,8 +234,6 @@ function decideInner({
 
   // 4. Named site, but a feed page: the intent mentions the site, the feed is not the task.
   if (named && feed) return kind('feed', `This is the ${catLabel === 'this site' ? 'site' : catLabel.toLowerCase()} feed, not the part of the site your task names.`, 'named_site_feed');
-
-  if (movedOn) return movedOnAsk();
 
   // 5. Vague or unclassified intent: never lock. Ask only on sites that are usually off-task.
   if (!classified) {
@@ -294,9 +277,8 @@ function decideInner({
     if (dwell >= watchAfter) return kind('watched', `${catLabel} doesn't look related to your task.`, 'warn_category_dwell');
     return silent('warn_category');
   }
-  // 11. Video playing on an unlisted host, or a long stay on a page that never mentions the task.
+  // 11. Video playing on an unlisted host. A long stay alone is no reason to ask: it is usually reading.
   if (pageSignals.video) return kind('video', "You're watching a video that doesn't look related to your task.", 'video_unrelated');
-  if (dwell >= NEUTRAL_UNRELATED_MS) return kind('long_stay', "You've been on this page a while and it doesn't mention your task.", 'extended_unrelated_dwell');
   return silent('low_confidence');
 }
 

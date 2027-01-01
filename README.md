@@ -2,7 +2,7 @@
 
 Declare what you are doing. IntentLock watches your tabs and locks the page when you drift.
 
-Heuristics run with no API key. An optional AI provider in Settings is a second opinion only.
+Heuristics run with no API key. With an AI provider set up in Settings, the AI judges each page and the heuristics step in when it cannot answer.
 
 ## Install (about two minutes)
 
@@ -20,7 +20,7 @@ From source: clone this repo, load the repo folder unpacked, then `npm test`.
 2. Default intent type + strictness (you can change this later in Settings)
 3. Type this session's intent and optional time budget. Click **Lock in**.
 
-AI providers are not part of setup. Add one in **Settings** if you want a second drift check.
+AI providers are not part of setup. Add one in **Settings** to have an AI judge each page against your intent.
 
 ## What it does
 
@@ -46,7 +46,7 @@ AI providers are not part of setup. Add one in **Settings** if you want a second
 
 ## Privacy
 
-See [docs/privacy-policy.md](docs/privacy-policy.md). Optional remote LLM providers receive minimized intent and origin-only context when you configure a key.
+See [docs/privacy-policy.md](docs/privacy-policy.md). Optional remote LLM providers receive your intent, the site's origin and the page title when you configure a key.
 
 ## License
 
@@ -235,7 +235,7 @@ Configured in Settings → AI engine: built-in rules, local AI or cloud AI. The 
 | LM Studio | `lmstudio` | OpenAI-compatible | Yes |
 | Custom | `custom` | OpenAI / Gemini / Ollama | Either |
 
-LLM is **optional**. Without a key, only heuristic scoring runs. With a key, LLM provides a second opinion only when heuristics score below the threshold.
+LLM is **optional**. Without a key, only heuristic scoring runs. With one set up, it judges each page once (the verdict is kept in memory): aligned or unsure pages stay silent, confident drift warns for 30 seconds on `balanced`, locks at once on `strict` and asks on `relaxed`. Sites you allow, block or confirm are never sent. If the call fails, the heuristics decide.
 
 ### Settings
 

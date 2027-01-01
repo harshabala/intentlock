@@ -1,8 +1,10 @@
 import { DRIFT_CONFIDENCE_THRESHOLD } from '../drift.js';
-import { alignedKeys, answeredMap, driftedHosts } from '../checkin-controller.js';
-import { alignmentOf, alignmentOfModel, decideDrift } from '../drift-decision.js';
+import { alignedKeys, driftedHosts, inGrace } from '../checkin-controller.js';
+import { alignmentOf, alignmentOfModel, decideDrift, sessionAlignKey } from '../drift-decision.js';
 import { buildDefaultPolicy, matchesRelatedHostname } from '../heuristic-policy.js';
+import { judgedTitle } from '../drift-cache.js';
 import { checkDriftLLM } from '../llm.js';
+import { getLlmConfig, isLlmConfigured } from '../providers.js';
 import { getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
 import { engineOf } from './engine.js';
 import { apiMessage } from './trace.js';
@@ -11,6 +13,11 @@ import { isSessionPaused } from '../session-metrics.js';
 
 // Expected refusals to run, not provider failures.
 const NOT_API_ERRORS = new Set(['quota_backoff', 'provider_busy', 'tracking_disabled', 'data_deletion', 'not_configured', 'ai_off']);
+// The AI is working but did not take this one; the next check of the page asks again.
+const ASK_LATER = new Set(['provider_busy', 'tracking_disabled', 'data_deletion']);
+const AI_DRIFT_REASON = "The AI check says this page isn't part of your task.";
+// Pages that are never a question for the AI.
+const RULES_ONLY_REASONS = new Set(['sign_in', 'invalid_url']);
 
 const roundMs = (ms) => Math.round(ms * 10) / 10;
 
@@ -37,7 +44,7 @@ export function installDrift(s) {
     };
   }
 
-  function recordModelCheck({ session, host, startedAt, ms, result, details }, epoch) {
+  function recordModelCheck({ session, host, startedAt, ms, result, details, recheck }, epoch) {
     const { config, error, tokens = null } = details;
     const engine = engineOf(config);
     const model = config?.model || null;
@@ -53,7 +60,8 @@ export function installDrift(s) {
     } else if (error && !NOT_API_ERRORS.has(error.code)) {
       entries.push({ type: 'api', host, engine, model, ms, message: apiMessage(error.message), payload: { code: error.code, ...(error.status ? { status: error.status } : {}) } });
     }
-    if (entries.length || tokens) void s.recordCheck({ session, check, startedAt, entries, tokens }, epoch);
+    if (entries.length || tokens) void s.recordCheck({ session, check, startedAt, recheck, entries, tokens }, epoch);
+    return check;
   }
 
   s.pageSignalsFor = function pageSignalsFor(tabId, url) {
@@ -68,7 +76,7 @@ export function installDrift(s) {
     }
   };
 
-  s.evaluateDrift = function evaluateDrift(url, tabId, { dwellCheck = false, signalsWaited = false } = {}) {
+  s.evaluateDrift = function evaluateDrift(url, tabId, { dwellCheck = false, pageCheck = false, rulesOnly = false } = {}) {
     const epoch = getStorageGeneration();
     s.getLocalIfCurrent(['activeSession', 'customDistractionSites', 'trackingEnabled'], epoch, (result) => {
       if (result.trackingEnabled === false) return;
@@ -124,61 +132,87 @@ export function installDrift(s) {
         relatedHostnames: s.relatedHostnamesList(),
         sessionAligned: alignedKeys(session),
         driftedHosts: driftedHosts(session),
-        answered: answeredMap(session),
       });
       const ruleMs = roundMs(performance.now() - checkStarted);
 
-      // Inferred outcomes wait a moment for the page's own title and snippet, which may show the topic.
-      if (decision.outcome !== 'silent' && !decision.explicit && !signals && !signalsWaited && !dwellCheck) {
-        setTimeout(() => s.evaluateDrift(url, tabId, { dwellCheck: true, signalsWaited: true }), SIGNALS_WAIT_MS);
-        return;
-      }
       const check = evaluatedDomain && { host: evaluatedDomain, ...alignmentOf(decision), engine: 'rules', ms: ruleMs };
-      if (check) {
-        // A lock is traced once, when it is actually placed.
-        const entries = decision.outcome === 'lock' ? [] : [ruleEntry(evaluatedDomain, check, decision)];
-        void s.recordCheck({ session, check, startedAt: now, recheck: dwellCheck, entries }, epoch);
-      }
-      if (decision.outcome === 'lock') {
-        void s.lockOrWarn(decision.reasonLabel || 'Your recent browsing no longer matches your declared intent.', tabId, { decision, check });
-        return;
-      }
-      if (decision.outcome === 'checkin') {
-        void s.checkins.maybeShow({ tabId, url, decision });
-        return;
-      }
-      // Optional AI is a second opinion; it never overrules an explicit allow
-      // or a session-related correction, and it can only ask, never lock.
-      if (decision.explicit || dwellCheck) return;
+      // The first look at a page waits a moment for its title, which usually shows the topic.
+      const waitForSignals = () => {
+        if (signals || dwellCheck) return false;
+        setTimeout(() => s.evaluateDrift(url, tabId, { dwellCheck: true, pageCheck: true }), SIGNALS_WAIT_MS);
+        return true;
+      };
+      const followRules = () => {
+        if (decision.outcome !== 'silent' && !decision.explicit && waitForSignals()) return;
+        if (check) {
+          // A lock is traced once, when it is actually placed.
+          const entries = decision.outcome === 'lock' ? [] : [ruleEntry(evaluatedDomain, check, decision)];
+          void s.recordCheck({ session, check, startedAt: now, recheck: dwellCheck, entries }, epoch);
+        }
+        if (decision.outcome === 'lock') {
+          void s.lockOrWarn(decision.reasonLabel || 'Your recent browsing no longer matches your declared intent.', tabId, { decision, check });
+        } else if (decision.outcome === 'checkin') {
+          void s.checkins.maybeShow({ tabId, url, decision });
+        }
+      };
 
-      const details = {};
-      const askedAt = Date.now();
-      const modelStarted = performance.now();
-      checkDriftLLM(session.intent, url, s.sessionEvents(session), details).then(res => {
+      // What the user said about a site always stands. Everything else is the AI's call while one is
+      // set up and answering; the rules decide only without it.
+      if (rulesOnly || !evaluatedDomain || decision.explicit || RULES_ONLY_REASONS.has(decision.reason)) {
+        followRules();
+        return;
+      }
+      getLlmConfig().then((config) => {
         if (epoch !== getStorageGeneration() || isStorageDeletionActive()) return;
-        if (evaluatedDomain) {
-          recordModelCheck({ session, host: evaluatedDomain, startedAt: askedAt, ms: roundMs(performance.now() - modelStarted), result: res, details }, epoch);
+        if (!isLlmConfigured(config)) followRules();
+        else if (!inGrace(session, url) && !waitForSignals()) {
+          void judge({ session, url, tabId, host: evaluatedDomain, title: signals?.title, dwellCheck, pageCheck, policy: activePolicy }, epoch);
         }
-        if (!res.isAligned && res.confidence >= DRIFT_CONFIDENCE_THRESHOLD) {
-          s.getLocalIfCurrent(['activeSession', 'overrideCooldowns'], epoch, (storageResult) => {
-            const current = storageResult.activeSession;
-            if (current && current.isActive && current.id === session.id && current.intent === session.intent) {
-              const cooldowns = new Map(storageResult.overrideCooldowns || []);
-              if (s.isDomainOnCooldown(s.extractDomain(url), cooldowns)) return;
-
-              const fire = () => s.checkins.maybeShow({
-                tabId, url, decision: { reasonLabel: 'The AI second opinion thinks this page may not be related to your task.' },
-              });
-              if (!tabId) return;
-              chrome.tabs.get(tabId, (tab) => {
-                if (epoch !== getStorageGeneration() || isStorageDeletionActive()) return;
-                if (chrome.runtime.lastError || !tab) return;
-                if (tab.url === url) fire();
-              });
-            }
-          });
-        }
-      });
+      }, followRules);
     });
   };
+
+  async function judge({ session, url, tabId, host, title: signalTitle, dwellCheck, pageCheck, policy }, epoch) {
+    const last = session.lastCheck;
+    // The 30 second reports repeat a known verdict. After a worker restart the verdict is gone from
+    // memory; a page on a site the AI had no objection to is not worth another request.
+    if (dwellCheck && !pageCheck && last?.host === host && last.engine !== 'rules' && last.verdict !== 'drift') return;
+
+    // A tab that closed or moved on is not worth a request. Its title stands in for the signals, which
+    // are lost when the worker restarts.
+    const open = Number.isInteger(tabId) ? await s.getTab(tabId) : { url };
+    if (open?.url !== url) return;
+    const title = judgedTitle(signalTitle || open.title);
+    const details = {};
+    const startedAt = Date.now();
+    const clock = performance.now();
+    const result = await checkDriftLLM(session.intent, url, title, details);
+    if (epoch !== getStorageGeneration() || isStorageDeletionActive()) return;
+    const check = recordModelCheck({
+      session, host, startedAt, ms: roundMs(performance.now() - clock), result, details, recheck: dwellCheck && details.cached === true,
+    }, epoch);
+    if (!details.decided) {
+      // The AI could not answer: the rules take this page, on a fresh look at the session.
+      if (!ASK_LATER.has(details.error?.code) && !result.llmSkipped?.startsWith('tracking')) {
+        s.evaluateDrift(url, tabId, { dwellCheck: true, rulesOnly: true });
+      }
+      return;
+    }
+    if (check?.verdict !== 'drift' || !Number.isInteger(tabId)) return;
+
+    // The answer took a moment. Act only if it is still about this page, this title and this intent,
+    // and the user has not settled the site meanwhile.
+    const tab = await s.getTab(tabId);
+    if (!tab || tab.url !== url || judgedTitle(s.pageSignalsFor(tabId, url)?.title || title) !== title) return;
+    s.getLocalIfCurrent(['activeSession', 'overrideCooldowns', 'trackingEnabled'], epoch, (stored) => {
+      const current = stored.activeSession;
+      if (stored.trackingEnabled === false || !current?.isActive || current.id !== session.id || current.intent !== session.intent) return;
+      if (isSessionPaused(current) || inGrace(current, url) || alignedKeys(current).includes(sessionAlignKey(url))) return;
+      if (s.isDomainOnCooldown(host, new Map(stored.overrideCooldowns || []))) return;
+      const decision = { reason: 'ai_drift', reasonLabel: AI_DRIFT_REASON };
+      // Relaxed never locks from a judgement, its own or the AI's: it asks.
+      if (policy.strictness === 'relaxed') void s.checkins.maybeShow({ tabId, url, decision });
+      else void s.lockOrWarn(AI_DRIFT_REASON, tabId, { decision, check });
+    });
+  }
 }

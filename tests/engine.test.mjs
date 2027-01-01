@@ -3,7 +3,7 @@ import test from 'node:test';
 import { privacyChrome } from './helpers/privacy-chrome.mjs';
 
 const h = privacyChrome();
-h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://unlisted.example/page' }; cb?.(tab); return Promise.resolve(tab); };
+h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://unlisted.example/private-path?q=1' }; cb?.(tab); return Promise.resolve(tab); };
 globalThis.chrome = h.chrome;
 const worker = await import('../background.js');
 const queue = await import('../storage-queue.js');
@@ -36,7 +36,7 @@ async function start() {
   h.local.decisionTrace = [];
 }
 async function navigate() {
-  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'SPA_NAVIGATION', url: page, navigationUrl: page } }, { id: 'privacy-test', tab: { id: 4 }, url: page });
+  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'PAGE_SIGNALS', url: page, pageTitle: 'A page', pageText: 'private-snippet' } }, { id: 'privacy-test', tab: { id: 4 }, url: page });
   await settle();
 }
 

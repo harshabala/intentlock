@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { REASK_MS } from '../drift-decision.js';
 import {
-  CHECKIN_GRACE_MS, CHECKIN_MIN_GAP_MS, canAsk, checkinState, createCheckinController,
+  CHECKIN_GRACE_MS, CHECKIN_MIN_GAP_MS, canAsk, checkinState, createCheckinController, inGrace,
 } from '../checkin-controller.js';
 
 test('gating: global minimum gap, one check-in per site, grace expiry', () => {
@@ -97,15 +96,14 @@ test('nothing is shown for a paused session, a navigated tab or when the page ca
   assert.equal((await c.controller.answer({ id: 'nope', answer: 'yes' }, { tab: {} })).ok, false);
 });
 
-test('a second ask on an answered host waits the interval and happens once', () => {
+test('a site answered page by page is still asked about once, and a quick look holds until its time is up', () => {
   const state = checkinState({});
-  const key = 'page:https://en.wikipedia.org/wiki/Other';
-  state.sites['page:https://en.wikipedia.org/wiki/First'] = { at: 1_000_000, answer: 'yes', graceUntil: 0 };
-  const t = 1_000_000 + REASK_MS;
-  assert.equal(canAsk(state, key, 1, t - 1, 'moved_on', 'en.wikipedia.org'), false, 'too soon');
-  assert.equal(canAsk(state, key, 1, t, 'moved_on', 'en.wikipedia.org'), true);
-  assert.equal(canAsk(state, key, 1, t, null, 'en.wikipedia.org'), true, 'a different page is a different site on a hub');
-  state.sites['page:https://en.wikipedia.org/wiki/First'].reasked = true;
-  assert.equal(canAsk(state, key, 1, t, 'moved_on', 'en.wikipedia.org'), false, 'the one further ask was used');
-  assert.equal(canAsk(state, key, 1, t, 'moved_on', 'never-answered.test'), false);
+  const url = 'https://en.wikipedia.org/wiki/First';
+  state.sites[`page:${url}`] = { at: 1_000_000, answer: 'yes', graceUntil: 0 };
+  assert.equal(canAsk(state, 'page:https://en.wikipedia.org/wiki/Other', 1, 9_000_000), false);
+  assert.equal(canAsk(state, 'host:other.test', 1, 9_000_000), true);
+  const session = { checkins: { sites: { 'host:a.test': { answer: 'quick', graceUntil: 5_000_000 } } } };
+  assert.equal(inGrace(session, 'https://a.test/x', 4_999_999), true);
+  assert.equal(inGrace(session, 'https://a.test/x', 5_000_000), false);
+  assert.equal(inGrace(session, 'https://b.test/x', 1), false);
 });

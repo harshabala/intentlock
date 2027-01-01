@@ -199,6 +199,7 @@ export function footerLines({ session, state, engine, trackingEnabled }) {
   if (engine.engine === 'cloud' && engine.state !== 'unconfigured') {
     if (engine.state === 'rate_limited') return { guard, cloud: `${name} RATE LIMITED · BUILT-IN RULES ONLY` };
     if (engine.state === 'model_gone') return { guard, cloud: `${name} MODEL GONE · BUILT-IN RULES ONLY` };
+    if (engine.state === 'slow') return { guard, cloud: `${name} TOO SLOW · BUILT-IN RULES ONLY` };
     if (engine.state === 'unreachable') return { guard, cloud: `${name} UNREACHABLE · BUILT-IN RULES ONLY` };
     return { guard, cloud: `CLOUD CHECKS BY ${name} · RULES RUN ON-DEVICE` };
   }

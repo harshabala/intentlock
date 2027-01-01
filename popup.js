@@ -225,7 +225,7 @@ function renderNotice(backoffUntil, kind) {
   let text = null;
   if (trackingOff) text = 'Tracking is turned off in Settings. Turn it on to monitor tabs.';
   else if (minutesLeft > 0) {
-    const what = kind === 'unreachable' ? 'AI provider unreachable' : 'AI rate limit reached';
+    const what = { unreachable: 'AI provider unreachable', slow: 'AI model too slow to answer' }[kind] || 'AI rate limit reached';
     text = kind === 'model_gone'
       ? 'Your AI model is no longer offered. Pick another in Settings. Built-in rules check pages until then.'
       : `${what}. Built-in rules check pages for ~${minutesLeft} min. Local lock still active.`;

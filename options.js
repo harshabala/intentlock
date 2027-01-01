@@ -663,8 +663,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (code === 'invalid_api_key' || code === 'forbidden') {
       const status = code === 'forbidden' ? 403 : 401;
       showStatus('bad', `API key missing or rejected (HTTP ${status}). Check your key and try again.`, `${status} ERR`);
-    } else if (!code || code === 'network_error' || code === 'provider_timeout') {
-      showStatus('bad', `Provider unreachable at ${config.baseUrl}.`, 'NET ERR');
+    } else if (code === 'provider_timeout') {
+      showStatus('bad', `${config.model || formProviderName()} · ${message} Try again, or pick a faster model.`, 'TIMEOUT');
+    } else if (code === 'network_error') {
+      showStatus('bad', `Could not connect to ${originOf(config.baseUrl)}${Number.isFinite(ms) ? ` after ${Math.round(ms)} ms` : ''} · ${message}`, 'NET ERR');
     } else showStatus('bad', `Connection failed · ${message}`, Number.isFinite(ms) ? `${Math.round(ms)} MS` : 'ERR');
   }
 
@@ -821,13 +823,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const until = engine.backoffUntil;
       summary += until > Date.now() ? ` · Rate limited — retry in ${retryIn(until)}` : ' · Rate limited';
     } else if (!open) {
-      summary = `Chosen: ${chosen} · Falling back to Built-in rules (${{ no_key: 'no key saved', no_model: 'no model picked', model_gone: 'model no longer offered' }[problem] || 'unreachable'})`;
+      summary = `Chosen: ${chosen} · Falling back to Built-in rules (${{ no_key: 'no key saved', no_model: 'no model picked', model_gone: 'model no longer offered', slow: 'model too slow to answer' }[problem] || 'unreachable'})`;
     }
     const why = {
       no_key: 'No API key is saved in session memory.',
       no_model: 'No model is picked.',
       model_gone: `${name} no longer offers ${model}. Pick another model below.`,
       rate_limited: `The AI limit for ${name} was reached.`,
+      slow: `${model} took too long to answer. A faster model suits page checks better.`,
       unreachable: `${name} could not be reached.`,
     }[problem];
     return { summary, chosen, reason: `${why} Built-in domain and keyword rules are handling checks until ${label} is ready.`, open };

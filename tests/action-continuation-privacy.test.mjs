@@ -113,7 +113,7 @@ test('newtab shows the effective rules, budget and AI status before starting', a
   assert.match(summary(), /30-minute budget/, 'the form starts at 30 minutes');
   page.document.querySelector('[data-preset=""]').click();
   assert.match(summary(), /no time budget/);
-  assert.match(summary(), /AI second opinion: off \(local rules only\)/);
+  assert.match(summary(), /AI check: off \(built-in rules decide\)/);
   const intent = page.get('intent-input');
   intent.value = 'fix the login bug in our react app';
   intent.dispatchEvent({ type: 'input' });

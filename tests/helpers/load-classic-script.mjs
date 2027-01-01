@@ -9,6 +9,8 @@ export function createClassicContext(globals = {}) {
     console,
     setInterval: globals.setInterval || setInterval,
     clearInterval: globals.clearInterval || clearInterval,
+    setTimeout: globals.setTimeout || ((fn, ms) => setTimeout(fn, ms).unref()),
+    clearTimeout: globals.clearTimeout || clearTimeout,
   });
 }
 

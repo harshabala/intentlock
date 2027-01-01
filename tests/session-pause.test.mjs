@@ -30,7 +30,7 @@ h.chrome.alarms = {
   clear: (name) => alarms.delete(name),
   get: (name, cb) => cb(alarms.get(name)),
 };
-h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://unrelated.example/a' }; cb?.(tab); return Promise.resolve(tab); };
+h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://cnn.com/a' }; cb?.(tab); return Promise.resolve(tab); };
 h.chrome.tabs.sendMessage = (id, message, cb) => {
   if (message.type === 'SHOW_INTERVENTION') shown.push({ id, reason: message.reason });
   if (message.type === 'SHOW_CHECKIN') asked.push({ id, why: message.why, checkinId: message.id });
@@ -46,7 +46,7 @@ await worker.reloadConfig();
 const client = await import('../storage-client.js');
 await client.initializeStorageClient();
 const settle = async () => { for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 5)); await queue.enqueueStorageMutation(() => {}); } };
-const content = { id: 'privacy-test', tab: { id: 4 }, url: 'https://unrelated.example/a' };
+const content = { id: 'privacy-test', tab: { id: 4 }, url: 'https://cnn.com/a' };
 
 async function start(extra = {}) {
   await client.sendStorageAction({ type: 'SESSION_STARTED', session: {
@@ -58,7 +58,7 @@ async function start(extra = {}) {
 }
 const pause = (paused, session) => client.sendStorageAction({ type: 'PAUSE_SESSION', paused, sessionId: session.id });
 async function dwell(n) {
-  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'PAGE_DWELL', url: 'https://unrelated.example/a',
+  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'PAGE_DWELL', url: 'https://cnn.com/a',
     dwellMs: n * 30_000, dwellDeltaMs: 30_000 } }, content);
   await settle();
 }
@@ -79,13 +79,13 @@ test('pausing stops the budget alarm and resuming shifts it by the paused time',
   assert.equal(again.pausedMs, resumed.pausedMs, 'a repeated resume changes nothing');
 });
 
-test('two minutes of active dwell asks once, without locking and without AI', async () => {
+test('a minute of active dwell on a news site asks once, without locking and without AI', async () => {
   await start();
-  for (const n of [1, 2, 3]) await dwell(n);
-  assert.deepEqual(asked, [], '90 seconds is below the limit');
-  await dwell(4);
+  await dwell(1);
+  assert.deepEqual(asked, [], '30 seconds is below the limit');
+  for (const n of [2, 3, 4]) await dwell(n);
   assert.equal(asked.length, 1);
-  assert.match(asked[0].why, /been on this page a while/);
+  assert.match(asked[0].why, /doesn't look related to your task/);
   await dwell(5);
   await dwell(6);
   assert.equal(asked.length, 1, 'one check-in per site per session');
@@ -98,9 +98,9 @@ test('answering "yes" ends further check-ins on that site and is stored with the
   const result = await h.send({ type: 'CHECKIN_ANSWER', id: asked[0].checkinId, answer: 'yes', reason: 'synthetic reason' }, content);
   assert.equal(result.ok, true);
   const stored = h.local.activeSession;
-  assert.deepEqual(stored.checkins.aligned, ['host:unrelated.example']);
+  assert.deepEqual(stored.checkins.aligned, ['host:cnn.com']);
   assert.equal(stored.events.at(-1).actionType, 'CHECKIN');
-  assert.equal(h.local.relatedDomainMarks?.['unrelated.example'], undefined, 'never a permanent allow');
+  assert.equal(h.local.relatedDomainMarks?.['cnn.com'], undefined, 'never a permanent allow');
   asked.length = 0;
   for (const n of [5, 6, 7, 8]) await dwell(n);
   assert.deepEqual(asked, []);

@@ -146,13 +146,15 @@ CONTENT_EVENT received
             │
             ├─ if shouldIntervene → triggerIntervention(reasonLabel, tabId)
             │
-            └─ else → checkDriftLLM(intent, url, events)
+            └─ AI set up and the user has not ruled on the site → judge() decides instead of the rules
+                └─ checkDriftLLM(intent, url, title)
                   ├─ getCachedDrift(key) → return if hit
                   ├─ getLlmConfig() → if not configured, return aligned=true
                   ├─ isLlmBackedOff() → if backed off, skip
                   ├─ callProvider(prompt) → { aligned, confidence }
-                  ├─ setCachedDrift(key, result, 60s TTL)
-                  └─ if !aligned + confidence ≥ 0.7 → triggerIntervention(...)
+                  ├─ setCachedDrift(key, result, title)
+                  ├─ no answer → the rules decide this page
+                  └─ if !aligned + confidence ≥ 0.7 → lockOrWarn(...) (relaxed: one check-in)
 ```
 
 ### Intervention execution

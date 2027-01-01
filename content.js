@@ -47,12 +47,35 @@ function sendContentEvent(payload) {
   });
 }
 
-// Local page signals for the topic check. Only the title, the meta description or first heading
+// Page signals for the topic check. Only the title, the meta description or first heading
 // (300 characters at most) and whether a video is present; the worker keeps them in memory only.
-function sendPageSignals(url = globalThis.location?.href) {
+// Single-page sites change the address first and the title a moment later, so the title is read after a
+// short wait and once more in case it was late.
+const SIGNALS_SETTLE_MS = 800;
+const SIGNALS_LATE_MS = 4000;
+let signalTimers = [];
+let sentSignals = '';
+
+function stopPageSignals() {
+  signalTimers.forEach(clearTimeout);
+  signalTimers = [];
+}
+
+function watchPageSignals(settleMs) {
+  stopPageSignals();
+  if (settleMs) signalTimers.push(setTimeout(sendPageSignals, settleMs));
+  else sendPageSignals();
+  signalTimers.push(setTimeout(sendPageSignals, SIGNALS_LATE_MS));
+}
+
+function sendPageSignals() {
   try {
     const doc = globalThis.document;
+    const url = globalThis.location?.href;
     if (!doc || !url) return;
+    const seen = `${url}\n${doc.title}`;
+    if (seen === sentSignals) return;
+    sentSignals = seen;
     const description = doc.querySelector?.('meta[name="description"]')?.content || '';
     const heading = doc.querySelector?.('h1')?.textContent || '';
     const snippet = `${heading} ${description}`.replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -73,7 +96,7 @@ function ensureTracker() {
   pageTracker = createPageTracker({
     onReport: (payload) => {
       sendContentEvent(payload);
-      if (payload.actionType === 'SPA_NAVIGATION') sendPageSignals(payload.navigationUrl || payload.url);
+      if (payload.actionType === 'SPA_NAVIGATION') watchPageSignals(SIGNALS_SETTLE_MS);
     },
   });
   applyTrackerIdle();
@@ -125,8 +148,9 @@ function ensureOverlay() {
 function startTracking() {
   if (trackingActive) return;
   trackingActive = true;
+  sentSignals = '';
   ensureTracker().start();
-  sendPageSignals();
+  watchPageSignals(0);
 }
 
 function ensureCheckin() {
@@ -146,6 +170,7 @@ function ensureCheckin() {
 function stopTracking() {
   if (!trackingActive) return;
   trackingActive = false;
+  stopPageSignals();
   if (pageTracker) pageTracker.stop();
 }
 

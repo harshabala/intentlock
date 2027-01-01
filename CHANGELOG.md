@@ -5,7 +5,11 @@
 ### AI models
 - Settings lists the models the provider offers to your key. No model name is built in any more.
 - If a saved model is retired, IntentLock says so and built-in rules check pages until another is picked.
-- Reasoning models no longer run out of room before they answer.
+- Reasoning models no longer run out of room before they answer, and are asked to think briefly.
+- With an AI model set up, the AI judges each page against your intent, and "Still on task?" cards from the built-in rules stop. Pages that fit, or that it is unsure about, stay silent. Confident drift gets the 30 second warning on Balanced, a lock on Strict and one question on Relaxed.
+- A cloud provider now receives your intent, the site's address and the page title. Recent browsing events are no longer sent, and nothing is sent for sites you allow, block or confirm.
+- Built-in rules ask at most once per site, at least 3 minutes apart, and no longer ask because you stayed on a page for long.
+- "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
 
 ### Design
 - IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.

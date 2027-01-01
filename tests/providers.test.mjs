@@ -54,6 +54,7 @@ import {
   PROVIDER_LIST,
   testProviderConnection,
 } from '../providers.js';
+import { clearLlmBackoff, getBackoffKind } from '../llm-backoff.js';
 
 test('getProvider does not map unknown ids to OpenAI', () => {
   assert.equal(getProvider('unknown'), null);
@@ -509,6 +510,48 @@ test('a setting the model refuses is changed once and remembered', async () => {
     assert.equal((await chatCompletion('second')).ok, true);
     assert.equal(calls.length, 4);
   });
+});
+
+test('Gemini is asked to think briefly, and a model without that setting still answers', async () => {
+  const config = { llmProviderConfig: { providerId: 'gemini', model: 'synthetic-no-levels', baseUrl: GEMINI_URL } };
+  const answer = (_url, options) => (JSON.parse(options.body).generationConfig.thinkingConfig
+    ? { ok: false, status: 400, text: async () => '{"error":{"message":"Thinking level is not supported for this model."}}' }
+    : json({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }));
+  await withProvider({ config, key: 'k', fetch: answer }, async (calls) => {
+    assert.equal((await testProviderConnection()).ok, true);
+    assert.deepEqual(JSON.parse(calls[0].body).generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+    assert.equal((await testProviderConnection()).ok, true);
+    assert.equal(calls.length, 3, 'the refusal is remembered');
+  });
+});
+
+test('a slow model is a timeout, a failed connection is not, and both say what happened', async (t) => {
+  const config = { llmProviderConfig: { providerId: 'gemini', model: 'm', baseUrl: GEMINI_URL } };
+  const never = (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const waiting = async (seconds, run) => {
+    let result;
+    const done = run().then(value => { result = value; });
+    await new Promise(setImmediate);
+    t.mock.timers.tick(seconds * 1000 - 1);
+    await new Promise(setImmediate);
+    assert.equal(result, undefined, `still waiting just before ${seconds} seconds`);
+    t.mock.timers.tick(1);
+    await done;
+    return result;
+  };
+  const slow = await withProvider({ config, key: 'k', fetch: never }, () => waiting(28, () => testProviderConnection()));
+  assert.deepEqual([slow.code, slow.message], ['provider_timeout', 'No answer within 28 seconds.']);
+  const check = await withProvider({ config, key: 'k', fetch: never }, () => waiting(20, () => chatCompletion('slow check')));
+  assert.equal(check.error.code, 'provider_timeout');
+  assert.equal(getBackoffKind(), 'slow');
+  clearLlmBackoff();
+  t.mock.timers.reset();
+  const down = await withProvider({ config, key: 'k', fetch: () => { throw new TypeError('Failed to fetch'); } }, () => testProviderConnection());
+  assert.equal(down.code, 'network_error');
+  assert.match(down.message, /Failed to fetch/);
 });
 
 test('a model that answers with no text fails the connection test', async () => {

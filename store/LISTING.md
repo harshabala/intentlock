@@ -37,7 +37,7 @@ See how it went
 
 Private by design
 • No account, no sync, no analytics. Session data stays on this device and is deleted after 30 days.
-• AI is optional and off until you set it up. Use a local model, or your own key for a cloud provider. A cloud provider then receives your intent, the current site's address and up to five recent browsing events (what happened, and the site's address), never full page addresses or page contents.
+• AI is optional and off until you set it up. Use a local model, or your own key for a cloud provider. A cloud provider then receives your intent, the current site's address and the page's title, never full page addresses or page contents. It judges whether each page fits your task.
 
 Light and dark themes, keyboard control, reduced motion and a photosensitive safe mode.
 

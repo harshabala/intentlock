@@ -89,6 +89,9 @@ export const PROVIDER_LIST = Object.values(PROVIDERS);
 const MAX_PROVIDER_CONCURRENCY = 2;
 const MAX_PROMPT_LENGTH = 16_000;
 const PROVIDER_TIMEOUT_MS = 10_000;
+// Chrome stops a service worker whose request goes 30 seconds without an answer, so both limits stay below that.
+const CHECK_TIMEOUT_MS = 20_000;
+export const TEST_TIMEOUT_MS = 28_000;
 // Models that reason first count that toward the same limit, so a limit sized for the short answer would return nothing.
 // Only what a model really writes is billed.
 const MIN_OUTPUT_TOKENS = 2048;
@@ -151,12 +154,13 @@ async function fetchWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_MS) {
   const requestOptions = { ...options };
   delete requestOptions.controller;
   if (controller) activeProviderControllers.add(controller);
-  const timer = setTimeout(() => controller?.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller?.abort(); }, timeoutMs);
   try {
     return await fetch(url, controller ? { ...requestOptions, signal: controller.signal } : requestOptions);
   } catch (error) {
-    if (error?.name === 'AbortError') {
-      const timeoutError = new Error('Provider request timed out.');
+    if (timedOut) {
+      const timeoutError = new Error(`No answer within ${Math.round(timeoutMs / 1000)} seconds.`);
       timeoutError.code = 'provider_timeout';
       throw timeoutError;
     }
@@ -402,7 +406,7 @@ export async function getLlmConfig() {
   });
 }
 
-async function postProviderJson(url, { providerId, body, headers = {} }) {
+async function postProviderJson(url, { providerId, body, headers = {}, timeoutMs }) {
   const controller = createProviderController();
   try {
     await assertRequestAllowed(providerId);
@@ -415,7 +419,7 @@ async function postProviderJson(url, { providerId, body, headers = {} }) {
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
     controller,
-  });
+  }, timeoutMs);
   if (!response.ok) await throwApiFailure(response, providerId);
   return response.json();
 }
@@ -427,18 +431,22 @@ const SETTING_FIXES = {
   max_tokens(body) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; },
   temperature(body) { delete body.temperature; },
   response_format(body) { delete body.response_format; },
+  reasoning_effort(body) { delete body.reasoning_effort; },
+  // Gemini words this refusal in several ways ("Thinking level is not supported", "thinking_level").
+  thinking(body) { delete body.generationConfig.thinkingConfig; },
 };
+const hasSetting = (body, name) => (name === 'thinking' ? Boolean(body.generationConfig?.thinkingConfig) : name in body);
 
-async function postAdapted(url, { providerId, body, headers }) {
-  const id = JSON.stringify([providerId, new URL(url).origin, body.model]);
+async function postAdapted(url, { providerId, model, body, headers, timeoutMs }) {
+  const id = JSON.stringify([providerId, new URL(url).origin, model]);
   const refused = refusedSettings.get(id) || new Set();
-  for (const name of refused) if (name in body) SETTING_FIXES[name](body);
+  for (const name of refused) if (hasSetting(body, name)) SETTING_FIXES[name](body);
   for (;;) {
     try {
-      return await postProviderJson(url, { providerId, body, headers });
+      return await postProviderJson(url, { providerId, body, headers, timeoutMs });
     } catch (error) {
       const name = error.status === 400 &&
-        Object.keys(SETTING_FIXES).find((setting) => setting in body && error.bodyText?.includes(setting));
+        Object.keys(SETTING_FIXES).find((setting) => hasSetting(body, setting) && error.bodyText?.toLowerCase().includes(setting));
       if (!name) throw error;
       SETTING_FIXES[name](body);
       refused.add(name);
@@ -447,7 +455,7 @@ async function postAdapted(url, { providerId, body, headers }) {
   }
 }
 
-async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, authType, providerId }) {
+async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, authType, providerId, timeoutMs }) {
   const headers = {};
   let url = baseUrl;
   const effectiveAuthType = providerId === 'custom'
@@ -472,8 +480,10 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, 
   if (jsonMode) {
     body.response_format = { type: 'json_object' };
   }
+  // A page check is a yes or no; long reasoning only makes it late.
+  if (providerId === 'openai') body.reasoning_effort = 'low';
 
-  const data = await postAdapted(url, { providerId, body, headers });
+  const data = await postAdapted(url, { providerId, model, body, headers, timeoutMs });
   const usage = data.usage;
   return {
     text: data.choices?.[0]?.message?.content ?? null,
@@ -483,7 +493,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, 
   };
 }
 
-async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, providerId }) {
+async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, providerId, timeoutMs }) {
   const root = baseUrl.replace(/\/$/, '');
   const url = `${root}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const body = {
@@ -491,19 +501,21 @@ async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens,
     generationConfig: {
       temperature,
       maxOutputTokens: maxTokens,
+      // Newer models think at length unless told otherwise.
+      thinkingConfig: { thinkingLevel: 'low' },
     },
   };
   if (jsonMode) {
     body.generationConfig.responseMimeType = 'application/json';
   }
-  const data = await postProviderJson(url, { providerId, body });
+  const data = await postAdapted(url, { providerId, model, body, timeoutMs });
   return {
     text: data.candidates?.[0]?.content?.parts?.find((part) => part?.text && !part.thought)?.text ?? null,
     tokens: sumUsage(data.usageMetadata?.totalTokenCount),
   };
 }
 
-async function callOllama({ baseUrl, model, prompt, jsonMode, maxTokens, temperature, providerId }) {
+async function callOllama({ baseUrl, model, prompt, jsonMode, maxTokens, temperature, providerId, timeoutMs }) {
   const body = {
     model,
     messages: [{ role: 'user', content: prompt }],
@@ -513,7 +525,7 @@ async function callOllama({ baseUrl, model, prompt, jsonMode, maxTokens, tempera
   if (jsonMode) {
     body.format = 'json';
   }
-  const data = await postProviderJson(baseUrl, { providerId, body });
+  const data = await postProviderJson(baseUrl, { providerId, body, timeoutMs });
   return {
     text: data.message?.content ?? null,
     tokens: sumUsage(data.prompt_eval_count, data.eval_count),
@@ -539,6 +551,15 @@ async function requestCompletion(config, request) {
   }
   const { baseUrl, apiKey, model, authType, providerId } = config;
   return call({ baseUrl, apiKey, model, authType, providerId, ...request, maxTokens: Math.max(MIN_OUTPUT_TOKENS, request.maxTokens) });
+}
+
+/** What went wrong, keeping "too slow" apart from "could not connect". */
+function describeFailure(error, providerId) {
+  if (error.apiError) return error.apiError;
+  if (error.code === 'provider_timeout') return { code: 'provider_timeout', status: 0, message: error.message, providerId };
+  const apiError = classifyApiError(error.status || 0, '', providerId);
+  if (apiError.code !== 'network_error' || !error.message) return apiError;
+  return { ...apiError, message: `${apiError.message} (${redactSecrets(error.message).slice(0, 200)})` };
 }
 
 async function chatCompletionInternal(prompt, options = {}) {
@@ -587,7 +608,7 @@ async function chatCompletionInternal(prompt, options = {}) {
   }
 
   try {
-    const { text, tokens } = await requestCompletion(config, { prompt, jsonMode, maxTokens, temperature });
+    const { text, tokens } = await requestCompletion(config, { prompt, jsonMode, maxTokens, temperature, timeoutMs: CHECK_TIMEOUT_MS });
     // Usage is passed on only when the provider reported it; it is never estimated.
     const usage = tokens === null ? {} : { tokens };
 
@@ -612,8 +633,9 @@ async function chatCompletionInternal(prompt, options = {}) {
     }
     if (error?.code === 'ai_off' || await aiIsOff()) return aiOffResult();
     const bodyText = error.bodyText || error.message || '';
-    const apiError = error.apiError || classifyApiError(error.status || 0, bodyText, config.providerId);
+    const apiError = describeFailure(error, config.providerId);
 
+    if (apiError.code === 'provider_timeout') setQuotaBackoff({ retryAfterMs: TRANSIENT_BACKOFF_MS, kind: 'slow' });
     if (apiError.code === 'network_error' || (apiError.status || 0) >= 500) {
       setQuotaBackoff({ retryAfterMs: TRANSIENT_BACKOFF_MS, kind: 'unreachable' });
     }
@@ -767,7 +789,7 @@ export async function listProviderModels(form) {
       query.set('pageToken', data.nextPageToken);
     }
   } catch (error) {
-    const apiError = error.apiError || classifyApiError(error.status || 0, error.code === 'provider_timeout' ? error.message : '', config.providerId);
+    const apiError = describeFailure(error, config.providerId);
     const noList = config.providerId === 'custom' && [404, 405, 501].includes(error.status);
     return failed(redactSecrets(apiError.message), noList ? unlisted : { code: error.code || apiError.code });
   }
@@ -806,13 +828,13 @@ export async function testProviderConnection(override = null) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
   try {
-    const { text, tokens } = await requestCompletion(config, { prompt: TEST_PROMPT, jsonMode: true, maxTokens: 10, temperature: 0 });
+    const { text, tokens } = await requestCompletion(config, { prompt: TEST_PROMPT, jsonMode: true, maxTokens: 10, temperature: 0, timeoutMs: TEST_TIMEOUT_MS });
     if (!text) {
       return failed('The model returned no text. Pick another model.', { ...about, ms: elapsed(), code: 'empty_response', tokens });
     }
     return { ok: true, ms: elapsed(), message: 'Connected.', tokens, ...about };
   } catch (error) {
-    const apiError = error.apiError || classifyApiError(error.status || 0, error.code === 'provider_timeout' ? error.message : '', config.providerId);
+    const apiError = describeFailure(error, config.providerId);
     return failed(redactSecrets(apiError.message), { ...about, ms: elapsed(), code: error.code || apiError.code });
   } finally {
     connectionTestRunning = false;
