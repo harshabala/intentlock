@@ -3,7 +3,7 @@ import './theme.js';
 import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardStorageContinuation } from './storage-client.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
-import { announce, formatClock, installPage, isStill, setDisclosure } from './ui.js';
+import { announce, formatClock, installPage, setDisclosure } from './ui.js';
 import { isWaiting, lockedHost } from './views/session-parts.js';
 
 const CIRCUMFERENCE = 427.26;
@@ -83,11 +83,9 @@ function setTimer(label, clock, note, ratio, over = false, locked = false) {
   el('popup-progress-arc').setAttribute('data-waiting', String(locked));
 }
 
+// Chrome already animates the popup open; a second entrance only makes it feel late.
 function showPopup() {
-  const popup = el('popup');
-  if (!popup.hidden) return;
-  popup.hidden = false;
-  if (!isStill()) popup.classList.add('spring-enter');
+  el('popup').hidden = false;
 }
 
 function showError(message) {
@@ -235,6 +233,7 @@ function renderNotice(backoffUntil, kind) {
 
 function refresh() {
   const revision = privacyRevision;
+  const activeHost = activeTabHost();
   chrome.storage.local.get(KEYS, async (result) => {
     const stale = () => dataDeletionInProgress || revision !== privacyRevision;
     if (stale() || result.privacyMutationState?.deleting) return;
@@ -247,7 +246,7 @@ function refresh() {
       return;
     }
     justEnded = false;
-    const host = await activeTabHost();
+    const host = await activeHost;
     if (stale()) return;
     renderActive(session, host, result.interventionStates);
     renderNotice(Number(result.llmBackoffUntil) || 0, result.llmBackoffKind);

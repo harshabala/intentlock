@@ -12,6 +12,9 @@
 - Pages you open during a session join its tab group only if they are not in a group already.
 - "You're watching a video" needs a video that is playing, not just one on the page.
 - Pages left open while the extension reloads go quiet instead of raising errors, and logged errors show their details.
+- The AI check accepts background reading, related topics and searches, and waits for a page's real title before judging it. A warning goes away if the page turns out to fit.
+- A lock stays with the site it was placed on. Opening another site in the same tab no longer shows it there; a spent budget still does.
+- The toolbar popup opens at its full size and without a second fade.
 - "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
 
 ### Design
