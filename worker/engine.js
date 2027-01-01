@@ -1,6 +1,6 @@
 // worker/engine.js — what decides page checks right now, and the connection test.
 import { clearLlmBackoff, getBackoffKind, getQuotaBackoffUntil, isLlmBackedOff } from '../llm-backoff.js';
-import { getLlmConfig, isLlmConfigured, isLocalConfig, providerLabel, testProviderConnection } from '../providers.js';
+import { getLlmConfig, isLlmConfigured, isLocalConfig, listProviderModels, providerLabel, testProviderConnection } from '../providers.js';
 import { apiMessage } from './trace.js';
 import { assertStorageEpoch } from '../storage-queue.js';
 
@@ -34,6 +34,12 @@ export function installEngine(s) {
       backoffUntil: paused ? getQuotaBackoffUntil() : null,
       tokensUsed: Number.isFinite(activeSession?.tokensUsed) ? activeSession.tokensUsed : null,
     };
+  };
+
+  s.listModels = async function listModels(config, epoch) {
+    const result = await listProviderModels(config);
+    assertStorageEpoch(epoch);
+    return { status: 'ok', ...result };
   };
 
   s.testEngine = async function testEngine(config, epoch) {

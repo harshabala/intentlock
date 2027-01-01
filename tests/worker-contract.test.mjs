@@ -86,7 +86,7 @@ test('mutations need an extension page and a current epoch, and change nothing o
     assert.equal((await h.send({ ...message, epoch: epoch() + 1 })).status, 'error', `${message.type} with a wrong epoch`);
     assert.equal((await h.send({ ...message, epoch: epoch() }, content(4, 'https://a.example/'))).status, 'error', `${message.type} from a web page`);
   }
-  for (const type of ['GET_TRACE', 'GET_ENGINE_STATUS', 'TEST_ENGINE', 'ICON_THEME']) {
+  for (const type of ['GET_TRACE', 'GET_ENGINE_STATUS', 'TEST_ENGINE', 'LIST_MODELS', 'ICON_THEME']) {
     assert.equal((await h.send({ type, dark: true }, content(4, 'https://a.example/'))).status, 'error', `${type} from a web page`);
   }
   assert.deepEqual({ session: h.local.activeSession, history: h.local.sessionHistory }, before);

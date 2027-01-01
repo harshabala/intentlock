@@ -25,7 +25,8 @@
   const settings = (config, { state, msg, local, session } = {}) => ({
     local: { heuristicPolicy: policy(), ...(config ? { llmProviderConfig: config } : {}), ...local },
     session,
-    msg: { GET_ENGINE_STATUS: status(state), STORAGE_MUTATION: mutate, TEST_ENGINE: { status: 'ok', ok: true, ms: 184, message: 'Connected.' }, ...msg },
+    msg: { GET_ENGINE_STATUS: status(state), STORAGE_MUTATION: mutate, TEST_ENGINE: { status: 'ok', ok: true, ms: 184, message: 'Connected.' },
+      LIST_MODELS: { status: 'ok', ok: true, models: ['synthetic-large', 'synthetic-small', 'synthetic-model'] }, ...msg },
   });
   return {
     settings: settings(ollama),

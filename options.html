@@ -251,6 +251,25 @@
                 </label>
               </div>
             </div>
+            <div id="model-group" class="flex flex-col gap-xs">
+              <label id="model-label" for="model-select" class="font-label text-label-sm text-light-on-surface-variant uppercase">Model</label>
+              <select
+                id="model-select"
+                aria-describedby="model-note"
+                class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+              ></select>
+              <input
+                id="model-input"
+                type="text"
+                hidden
+                autocomplete="off"
+                spellcheck="false"
+                aria-labelledby="model-label"
+                aria-describedby="model-note"
+                class="min-h-[44px] w-full px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
+              >
+              <p id="model-note" role="status" class="font-label text-label-sm text-light-on-surface-variant [overflow-wrap:anywhere]"></p>
+            </div>
             <div id="provider-advanced-disclosure" class="border border-light-outline-variant rounded-sm flex flex-col">
               <button
                 id="provider-advanced-toggle"
@@ -261,23 +280,12 @@
               >
                 <span class="font-label text-label-lg text-light-on-surface">Advanced</span>
                 <div class="flex items-center gap-xs">
-                  <span id="advanced-summary" class="font-label text-label-sm text-light-on-surface-variant">Model &amp; endpoint</span>
+                  <span id="advanced-summary" class="font-label text-label-sm text-light-on-surface-variant">Endpoint</span>
                   <i id="advanced-caret" class="ph ph-caret-down text-[16px] text-light-on-surface transition-transform duration-state-change" aria-hidden="true"></i>
                 </div>
               </button>
 
-              <div id="provider-model-fields" hidden class="px-md pb-md pt-sm border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-md">
-                <label class="flex flex-col gap-xs">
-                  <span class="font-label text-label-sm text-light-on-surface-variant uppercase">Model</span>
-                  <input
-                    id="model-input"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck="false"
-                    class="min-h-[44px] px-md bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-sm font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-outline"
-                  >
-                </label>
-
+              <div id="provider-model-fields" hidden class="px-md pb-md pt-sm border-t border-light-outline-variant">
                 <label class="flex flex-col gap-xs">
                   <span class="font-label text-label-sm text-light-on-surface-variant uppercase">API endpoint</span>
                   <input

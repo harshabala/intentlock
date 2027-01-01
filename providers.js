@@ -3,6 +3,7 @@
 import { classifyApiError, logError, ERROR_TYPES, captureErrorEpoch, isErrorEpochCurrent } from './error-log.js';
 import {
   isLlmBackedOff,
+  MAX_BACKOFF_MS,
   parseRetryAfterMs,
   setQuotaBackoff,
   shouldLogQuotaError,
@@ -18,19 +19,17 @@ export const PROVIDERS = {
     id: 'openai',
     label: 'OpenAI',
     apiStyle: 'openai',
-    defaultModel: 'gpt-4o-mini',
     defaultBaseUrl: 'https://api.openai.com/v1/chat/completions',
     authType: 'bearer',
     requiresApiKey: true,
     keyHint: 'sk-...',
     keyPlaceholder: 'sk-...',
-    description: 'GPT-4o-mini for fast drift checks and plan generation.',
+    description: 'OpenAI models via the OpenAI API.',
   },
   gemini: {
     id: 'gemini',
     label: 'Google Gemini',
     apiStyle: 'gemini',
-    defaultModel: 'gemini-2.0-flash-lite',
     defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/models',
     authType: 'query',
     requiresApiKey: true,
@@ -42,7 +41,6 @@ export const PROVIDERS = {
     id: 'grok',
     label: 'xAI Grok',
     apiStyle: 'openai',
-    defaultModel: 'grok-2-latest',
     defaultBaseUrl: 'https://api.x.ai/v1/chat/completions',
     authType: 'bearer',
     requiresApiKey: true,
@@ -54,7 +52,6 @@ export const PROVIDERS = {
     id: 'ollama',
     label: 'Ollama (local)',
     apiStyle: 'ollama',
-    defaultModel: 'llama3.2',
     defaultBaseUrl: 'http://localhost:11434/api/chat',
     authType: 'none',
     requiresApiKey: false,
@@ -67,7 +64,6 @@ export const PROVIDERS = {
     id: 'lmstudio',
     label: 'LM Studio (local)',
     apiStyle: 'openai',
-    defaultModel: 'local-model',
     defaultBaseUrl: 'http://localhost:1234/v1/chat/completions',
     authType: 'none',
     requiresApiKey: false,
@@ -80,7 +76,6 @@ export const PROVIDERS = {
     id: 'custom',
     label: 'Custom provider',
     apiStyle: 'openai',
-    defaultModel: '',
     defaultBaseUrl: '',
     authType: 'bearer',
     requiresApiKey: true,
@@ -94,6 +89,11 @@ export const PROVIDER_LIST = Object.values(PROVIDERS);
 const MAX_PROVIDER_CONCURRENCY = 2;
 const MAX_PROMPT_LENGTH = 16_000;
 const PROVIDER_TIMEOUT_MS = 10_000;
+// Models that reason first count that toward the same limit, so a limit sized for the short answer would return nothing.
+// Only what a model really writes is billed.
+const MIN_OUTPUT_TOKENS = 2048;
+const MAX_MODELS = 1000;
+const MAX_MODEL_PAGES = 10;
 const inFlightRequests = new Map();
 const activeProviderControllers = new Set();
 
@@ -231,7 +231,7 @@ export function getDefaultProviderConfig(providerId = DEFAULT_PROVIDER_ID) {
   const provider = PROVIDERS[providerId] || PROVIDERS[DEFAULT_PROVIDER_ID];
   return {
     providerId: provider.id,
-    model: provider.defaultModel,
+    model: '',
     baseUrl: provider.defaultBaseUrl,
     customLabel: '',
     authType: provider.authType,
@@ -289,11 +289,12 @@ export function validateProviderConfig(config) {
   if (providerId === 'custom') {
     if (!config.customLabel?.trim()) return 'Enter a name for your custom provider.';
     if (!config.baseUrl?.trim()) return 'Enter the API endpoint URL.';
-    if (!config.model?.trim()) return 'Enter the model name.';
   }
 
   const endpointError = validateProviderEndpoint(providerId, baseUrl);
   if (endpointError) return endpointError;
+  // There is no built-in default: which models exist is the provider's to say.
+  if (!config.model?.trim()) return 'Pick a model first.';
 
   return null;
 }
@@ -309,7 +310,6 @@ export function isLlmConfigured(config) {
   }
 
   if (providerId === 'custom') {
-    if (!config.baseUrl?.trim() || !config.model?.trim()) return false;
     if (providerRequiresApiKey(providerId, config) && !config.apiKey) return false;
     return true;
   }
@@ -377,7 +377,7 @@ export async function getLlmConfig() {
           providerId,
           provider,
           apiKey,
-          model: stored.model || provider.defaultModel,
+          model: stored.model || '',
           baseUrl: providerId === 'custom' || provider.isLocal
             ? (stored.baseUrl || provider.defaultBaseUrl)
             : provider.defaultBaseUrl,
@@ -420,6 +420,33 @@ async function postProviderJson(url, { providerId, body, headers = {} }) {
   return response.json();
 }
 
+// Models differ in which optional settings they accept, and say so when they refuse one. What was learned is kept
+// per model while the worker runs, so no list of model names is needed here.
+const refusedSettings = new Map();
+const SETTING_FIXES = {
+  max_tokens(body) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; },
+  temperature(body) { delete body.temperature; },
+  response_format(body) { delete body.response_format; },
+};
+
+async function postAdapted(url, { providerId, body, headers }) {
+  const id = JSON.stringify([providerId, new URL(url).origin, body.model]);
+  const refused = refusedSettings.get(id) || new Set();
+  for (const name of refused) if (name in body) SETTING_FIXES[name](body);
+  for (;;) {
+    try {
+      return await postProviderJson(url, { providerId, body, headers });
+    } catch (error) {
+      const name = error.status === 400 &&
+        Object.keys(SETTING_FIXES).find((setting) => setting in body && error.bodyText?.includes(setting));
+      if (!name) throw error;
+      SETTING_FIXES[name](body);
+      refused.add(name);
+      refusedSettings.set(id, refused);
+    }
+  }
+}
+
 async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens, temperature, authType, providerId }) {
   const headers = {};
   let url = baseUrl;
@@ -446,7 +473,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, prompt, jsonMode, 
     body.response_format = { type: 'json_object' };
   }
 
-  const data = await postProviderJson(url, { providerId, body, headers });
+  const data = await postAdapted(url, { providerId, body, headers });
   const usage = data.usage;
   return {
     text: data.choices?.[0]?.message?.content ?? null,
@@ -471,7 +498,7 @@ async function callGemini({ baseUrl, apiKey, model, prompt, jsonMode, maxTokens,
   }
   const data = await postProviderJson(url, { providerId, body });
   return {
-    text: data.candidates?.[0]?.content?.parts?.[0]?.text ?? null,
+    text: data.candidates?.[0]?.content?.parts?.find((part) => part?.text && !part.thought)?.text ?? null,
     tokens: sumUsage(data.usageMetadata?.totalTokenCount),
   };
 }
@@ -511,7 +538,7 @@ async function requestCompletion(config, request) {
     throw error;
   }
   const { baseUrl, apiKey, model, authType, providerId } = config;
-  return call({ baseUrl, apiKey, model, authType, providerId, ...request });
+  return call({ baseUrl, apiKey, model, authType, providerId, ...request, maxTokens: Math.max(MIN_OUTPUT_TOKENS, request.maxTokens) });
 }
 
 async function chatCompletionInternal(prompt, options = {}) {
@@ -590,11 +617,15 @@ async function chatCompletionInternal(prompt, options = {}) {
     if (apiError.code === 'network_error' || (apiError.status || 0) >= 500) {
       setQuotaBackoff({ retryAfterMs: TRANSIENT_BACKOFF_MS, kind: 'unreachable' });
     }
+    if (apiError.code === 'not_found') {
+      // Every check would fail the same way until another model is picked.
+      setQuotaBackoff({ retryAfterMs: MAX_BACKOFF_MS, kind: 'model_gone' });
+    }
     if (apiError.code === 'quota_exceeded') {
       setQuotaBackoff({ retryAfterMs: parseRetryAfterMs(bodyText, Date.now(), error.retryAfterHeader) });
       if (shouldLogQuotaError()) {
         const modelHint = config.providerId === 'gemini'
-          ? ' Try model gemini-2.0-flash-lite in Advanced settings, or wait for quota reset.'
+          ? ' Pick another model in Settings, or wait for the quota to reset.'
           : '';
         await logError({
           type: ERROR_TYPES.API,
@@ -653,6 +684,97 @@ const TEST_FIELDS = ['providerId', 'model', 'baseUrl', 'customLabel', 'apiStyle'
 const TEST_PROMPT = 'Reply with the JSON object {"ok": true}.';
 let connectionTestRunning = false;
 
+// Unsaved form values as a config, or null when they are malformed. A saved key is added only when the destination
+// is the one it was saved for.
+function configFromForm(form, saved) {
+  if (!form || typeof form !== 'object' || Array.isArray(form) ||
+      Object.entries(form).some(([key, value]) => !TEST_FIELDS.includes(key) || (value != null && typeof value !== 'string') ||
+        value?.length > 8192)) return null;
+  const provider = getProvider(form.providerId);
+  const custom = provider?.id === 'custom';
+  const config = {
+    ...form,
+    provider,
+    model: form.model?.trim() || '',
+    baseUrl: (custom || provider?.isLocal ? form.baseUrl?.trim() : '') || provider?.defaultBaseUrl || '',
+    authType: custom ? (form.authType || provider.authType) : provider?.authType,
+    apiStyle: custom ? (form.apiStyle || provider.apiStyle) : provider?.apiStyle,
+    apiKey: form.key?.trim() || (providerDestination(form) === providerDestination(saved) ? saved.apiKey : null),
+  };
+  delete config.key;
+  return config;
+}
+
+/** Where a provider lists its models, next to the address checks are sent to. Null when the address does not tell. */
+export function modelListUrl(config) {
+  const base = String(config.baseUrl || '').replace(/\/+$/, '');
+  // xAI keeps a separate list of the models that can chat.
+  if (config.providerId === 'grok') return base.replace(/\/chat\/completions$/, '/language-models');
+  const style = styleOf(config);
+  if (style === 'gemini') return base;
+  const [from, to] = style === 'ollama' ? [/\/api\/chat$/, '/api/tags'] : [/\/chat\/completions$/, '/models'];
+  return from.test(base) ? base.replace(from, to) : null;
+}
+
+function readModels(data, style) {
+  const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : null;
+  if (!rows) return null;
+  return rows
+    // Gemini is the one that reports which models can answer a prompt.
+    .filter((row) => !Array.isArray(row?.supportedGenerationMethods) || row.supportedGenerationMethods.includes('generateContent'))
+    .map((row) => ({ id: row?.id ?? row?.name, created: Number.isFinite(row?.created) ? row.created : 0 }))
+    .filter(({ id }) => typeof id === 'string' && id.trim() && id.length <= 200)
+    .map(({ id, created }) => ({ id: style === 'gemini' ? id.replace(/^models\//, '') : id, created }));
+}
+
+/**
+ * The models the provider offers to this key, newest first where it reports dates. Sends the key and nothing else,
+ * only to the provider in `form`. `unlisted` means the provider has no list, so a name has to be typed.
+ */
+export async function listProviderModels(form) {
+  const failed = (message, extra = {}) => ({ ok: false, message, ...extra });
+  if (isStorageDeletionActive()) return failed('Data deletion is in progress.');
+  if (await trackingIsDisabled()) return failed('Turn tracking on to load the models.');
+  const config = configFromForm(form, await getLlmConfig());
+  if (!config?.provider) return failed('Invalid connection settings.');
+  const invalid = validateProviderEndpoint(config.providerId, config.baseUrl);
+  if (invalid) return failed(invalid);
+  if (providerRequiresApiKey(config.providerId, config) && !config.apiKey) return failed('Enter an API key first.', { code: 'no_key' });
+  const url = modelListUrl(config);
+  const unlisted = { code: 'unlisted', unlisted: true };
+  if (!url) return failed('This address has no model list.', unlisted);
+
+  const style = styleOf(config);
+  const headers = {};
+  const query = new URLSearchParams();
+  if (config.apiKey && style === 'gemini') headers['x-goog-api-key'] = config.apiKey;
+  else if (config.apiKey && config.authType === 'bearer') headers.Authorization = `Bearer ${config.apiKey}`;
+  else if (config.apiKey && config.authType === 'header') headers['x-api-key'] = config.apiKey;
+  else if (config.apiKey && config.authType === 'query') query.set('key', config.apiKey);
+  if (style === 'gemini') query.set('pageSize', '1000');
+
+  const found = new Map();
+  try {
+    for (let page = 0; page < MAX_MODEL_PAGES && found.size < MAX_MODELS; page++) {
+      // A redirect could carry the key to another address, so none is followed.
+      const response = await fetchWithTimeout(query.size ? `${url}?${query}` : url, { method: 'GET', headers, redirect: 'error' });
+      if (!response.ok) await throwApiFailure(response, config.providerId);
+      const data = await response.json();
+      const models = readModels(data, style);
+      if (!models) return failed('The provider sent no model list.', unlisted);
+      for (const { id, created } of models) if (!found.has(id) && found.size < MAX_MODELS) found.set(id, created);
+      if (style !== 'gemini' || typeof data.nextPageToken !== 'string' || !data.nextPageToken) break;
+      query.set('pageToken', data.nextPageToken);
+    }
+  } catch (error) {
+    const apiError = error.apiError || classifyApiError(error.status || 0, error.code === 'provider_timeout' ? error.message : '', config.providerId);
+    const noList = config.providerId === 'custom' && [404, 405, 501].includes(error.status);
+    return failed(redactSecrets(apiError.message), noList ? unlisted : { code: error.code || apiError.code });
+  }
+  const models = [...found].sort(([a, newer], [b, older]) => older - newer || a.localeCompare(b, 'en', { numeric: true })).map(([id]) => id);
+  return { ok: true, models };
+}
+
 /**
  * Sends one fixed prompt, with no user data, to the saved provider or to `override` (unsaved form values).
  * Nothing is stored: an entered key is used for this request only, and a saved key is used only when the
@@ -666,22 +788,8 @@ export async function testProviderConnection(override = null) {
   if (saved.disabled) return failed(aiOffResult().error.message);
   let config = saved;
   if (override !== null && override !== undefined) {
-    if (typeof override !== 'object' || Array.isArray(override) ||
-        Object.entries(override).some(([key, value]) => !TEST_FIELDS.includes(key) || (value != null && typeof value !== 'string') ||
-          value?.length > 8192)) return failed('Invalid connection settings.');
-    const provider = getProvider(override.providerId);
-    const custom = provider?.id === 'custom';
-    config = {
-      ...override,
-      provider,
-      model: override.model?.trim() || provider?.defaultModel || '',
-      baseUrl: (custom || provider?.isLocal ? override.baseUrl?.trim() : '') || provider?.defaultBaseUrl || '',
-      authType: custom ? (override.authType || provider.authType) : provider?.authType,
-      apiStyle: custom ? (override.apiStyle || provider.apiStyle) : provider?.apiStyle,
-      apiKey: override.key?.trim() ||
-        (providerDestination(override) === providerDestination(saved) ? saved.apiKey : null),
-    };
-    delete config.key;
+    config = configFromForm(override, saved);
+    if (!config) return failed('Invalid connection settings.');
   }
   const invalid = validateProviderConfig(config);
   if (invalid) return failed(invalid);
@@ -698,7 +806,10 @@ export async function testProviderConnection(override = null) {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
   try {
-    const { tokens } = await requestCompletion(config, { prompt: TEST_PROMPT, jsonMode: true, maxTokens: 10, temperature: 0 });
+    const { text, tokens } = await requestCompletion(config, { prompt: TEST_PROMPT, jsonMode: true, maxTokens: 10, temperature: 0 });
+    if (!text) {
+      return failed('The model returned no text. Pick another model.', { ...about, ms: elapsed(), code: 'empty_response', tokens });
+    }
     return { ok: true, ms: elapsed(), message: 'Connected.', tokens, ...about };
   } catch (error) {
     const apiError = error.apiError || classifyApiError(error.status || 0, error.code === 'provider_timeout' ? error.message : '', config.providerId);

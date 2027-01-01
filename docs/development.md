@@ -192,12 +192,13 @@ No other files need to change — the settings grid and policy schema pick it up
      id: 'my_provider',
      label: 'My Provider',
      apiStyle: 'openai',   // 'openai' | 'gemini' | 'ollama'
-     defaultModel: 'my-model',
      defaultBaseUrl: 'https://api.example.com/v1/chat/completions',
      authType: 'bearer',
      isLocal: false,
    }
    ```
+   There is no default model. Settings asks the provider which models the key can use (`listProviderModels`);
+   check that `modelListUrl` finds the list for the new endpoint.
 2. Add it to the `<select>` in `options.html` if it needs a dedicated UI entry (custom provider flow handles most cases already)
 3. Add provider validation tests in `tests/providers.test.mjs`
 

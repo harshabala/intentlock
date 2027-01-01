@@ -2,6 +2,11 @@
 
 ## [2.0.0] — not released yet
 
+### AI models
+- Settings lists the models the provider offers to your key. No model name is built in any more.
+- If a saved model is retired, IntentLock says so and built-in rules check pages until another is picked.
+- Reasoning models no longer run out of room before they answer.
+
 ### Design
 - IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.
 - New: Agent Console, completion screen for sessions without drift, token-limit screen, site-block screen, empty and error screens, workspace theme (light, dark, auto) and photosensitive safe mode.

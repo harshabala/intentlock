@@ -49,6 +49,10 @@ import {
   isLlmConfigured,
   getLlmConfig,
   chatCompletion,
+  listProviderModels,
+  modelListUrl,
+  PROVIDER_LIST,
+  testProviderConnection,
 } from '../providers.js';
 
 test('getProvider does not map unknown ids to OpenAI', () => {
@@ -89,7 +93,7 @@ test('validateProviderConfig requires custom provider fields', () => {
 });
 
 test('isLlmConfigured allows local providers without API keys', () => {
-  assert.equal(isLlmConfigured({ providerId: 'ollama', provider: getProvider('ollama') }), true);
+  assert.equal(isLlmConfigured({ providerId: 'ollama', provider: getProvider('ollama'), model: 'm' }), true);
   assert.equal(
     isLlmConfigured({ providerId: 'gemini', provider: getProvider('gemini'), apiKey: null }),
     false,
@@ -405,4 +409,113 @@ test('an opt-out that aborts a request is not logged as a provider failure', asy
     delete storageData.trackingEnabled;
     clearLlmBackoff();
   }
+});
+
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const json = body => ({ ok: true, json: async () => body });
+async function withProvider({ config = {}, key = null, fetch }, run) {
+  const before = [globalThis.chrome.storage.local.get, globalThis.chrome.storage.session.get, globalThis.fetch];
+  const calls = [];
+  globalThis.chrome.storage.local.get = (_keys, callback) => callback(config);
+  globalThis.chrome.storage.session.get = (_keys, callback) => callback(key ? { llmApiKey: key } : {});
+  globalThis.fetch = async (url, options) => { calls.push({ url, ...options }); return fetch(url, options, calls.length); };
+  try { return await run(calls); } finally {
+    [globalThis.chrome.storage.local.get, globalThis.chrome.storage.session.get, globalThis.fetch] = before;
+  }
+}
+
+test('no provider carries a built-in model name, and none counts as set up without one', () => {
+  for (const provider of PROVIDER_LIST) {
+    assert.equal('defaultModel' in provider, false, provider.id);
+    assert.equal(isLlmConfigured({ providerId: provider.id, apiKey: 'k', customLabel: 'x', baseUrl: provider.defaultBaseUrl || 'https://a.example/v1/chat/completions' }), false);
+  }
+});
+
+test('the model list comes from next to the address each provider is called at', () => {
+  const url = (providerId, baseUrl = getProvider(providerId).defaultBaseUrl, apiStyle) => modelListUrl({ providerId, baseUrl, apiStyle });
+  assert.equal(url('openai'), 'https://api.openai.com/v1/models');
+  assert.equal(url('gemini'), GEMINI_URL);
+  assert.equal(url('grok'), 'https://api.x.ai/v1/language-models');
+  assert.equal(url('ollama'), 'http://localhost:11434/api/tags');
+  assert.equal(url('lmstudio'), 'http://localhost:1234/v1/models');
+  assert.equal(url('custom', 'https://a.example/v1/chat/completions/', 'openai'), 'https://a.example/v1/models');
+  assert.equal(url('custom', 'https://a.example/generate', 'openai'), null);
+});
+
+test('Gemini models are read page by page, keep only what can answer a prompt, and the key stays out of the address', async () => {
+  await withProvider({ fetch: url => json(url.includes('pageToken=two')
+    ? { models: [{ name: 'models/c', supportedGenerationMethods: ['generateContent'] }] }
+    : { models: [{ name: 'models/a', supportedGenerationMethods: ['generateContent', 'countTokens'] }, { name: 'models/b', supportedGenerationMethods: ['embedContent'] }], nextPageToken: 'two' }) },
+  async (calls) => {
+    const result = await listProviderModels({ providerId: 'gemini', key: 'synthetic-gemini-key' });
+    assert.deepEqual(result, { ok: true, models: ['a', 'c'] });
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      assert.equal(call.method, 'GET');
+      assert.equal(call.body, undefined);
+      assert.equal(call.redirect, 'error');
+      assert.doesNotMatch(call.url, /synthetic-gemini-key/);
+      assert.deepEqual(call.headers, { 'x-goog-api-key': 'synthetic-gemini-key' });
+    }
+  });
+});
+
+test('each list format is read, newest first where dates are given', async () => {
+  const list = (providerId, body) => withProvider({ fetch: () => json(body) }, () => listProviderModels({ providerId, key: 'sk-synthetic' }));
+  assert.deepEqual((await list('openai', { data: [{ id: 'old', created: 1 }, { id: 'new', created: 9 }, { id: 7 }, null] })).models, ['new', 'old']);
+  assert.deepEqual((await list('grok', { models: [{ id: 'x', created: 1 }] })).models, ['x']);
+  assert.deepEqual((await list('ollama', { models: [{ name: 'b:latest' }, { name: 'a:3b' }] })).models, ['a:3b', 'b:latest']);
+});
+
+test('a saved key lists models only at the address it was saved for', async () => {
+  const config = { llmProviderConfig: { providerId: 'openai', model: 'm' } };
+  await withProvider({ config, key: 'sk-saved', fetch: () => json({ data: [] }) }, async (calls) => {
+    assert.equal((await listProviderModels({ providerId: 'openai' })).ok, true);
+    assert.equal(calls[0].headers.Authorization, 'Bearer sk-saved');
+    const other = await listProviderModels({ providerId: 'custom', customLabel: 'x', baseUrl: 'https://b.example/v1/chat/completions', authType: 'bearer', apiStyle: 'openai' });
+    assert.equal(other.code, 'no_key');
+    assert.equal((await listProviderModels({ providerId: 'openai', extra: 'x' })).ok, false);
+    assert.equal(calls.length, 1);
+  });
+  await withProvider({ config: { trackingEnabled: false }, fetch: () => json({ data: [] }) }, async (calls) => {
+    assert.equal((await listProviderModels({ providerId: 'ollama' })).ok, false);
+    assert.equal(calls.length, 0, 'nothing is sent while tracking is off');
+  });
+});
+
+test('only a provider without a list asks for a typed name', async () => {
+  const fail = (status, body = '') => () => ({ ok: false, status, text: async () => body });
+  const custom = { providerId: 'custom', customLabel: 'x', baseUrl: 'https://b.example/v1/chat/completions', authType: 'bearer', apiStyle: 'openai', key: 'k' };
+  assert.equal((await withProvider({ fetch: fail(404) }, () => listProviderModels(custom))).unlisted, true);
+  const rejected = await withProvider({ fetch: fail(401) }, () => listProviderModels({ providerId: 'openai', key: 'sk-x' }));
+  assert.equal(rejected.code, 'invalid_api_key');
+  assert.equal(rejected.unlisted, undefined);
+});
+
+test('a setting the model refuses is changed once and remembered', async () => {
+  const config = { llmProviderConfig: { providerId: 'openai', model: 'synthetic-reasoner' } };
+  const refuse = text => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: { message: text } }) });
+  const answer = (_url, options) => {
+    const body = JSON.parse(options.body);
+    if ('max_tokens' in body) return refuse("Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead.");
+    if ('temperature' in body) return refuse("Unsupported value: 'temperature' does not support 0.1 with this model.");
+    return json({ choices: [{ message: { content: '{}' } }] });
+  };
+  await withProvider({ config, key: 'sk-x', fetch: answer }, async (calls) => {
+    assert.equal((await chatCompletion('first')).ok, true);
+    assert.equal(calls.length, 3);
+    const body = JSON.parse(calls[2].body);
+    assert.ok(body.max_completion_tokens >= 1000, 'leaves room for a model that reasons first');
+    assert.equal((await chatCompletion('second')).ok, true);
+    assert.equal(calls.length, 4);
+  });
+});
+
+test('a model that answers with no text fails the connection test', async () => {
+  const config = { llmProviderConfig: { providerId: 'gemini', model: 'm', baseUrl: GEMINI_URL } };
+  const parts = list => () => json({ candidates: [{ content: { parts: list } }] });
+  const silent = await withProvider({ config, key: 'k', fetch: parts([{ text: 'thinking', thought: true }]) }, () => testProviderConnection());
+  assert.equal(silent.ok, false);
+  assert.equal(silent.code, 'empty_response');
+  assert.equal((await withProvider({ config, key: 'k', fetch: parts([{ text: 'x', thought: true }, { text: '{}' }]) }, () => testProviderConnection())).ok, true);
 });

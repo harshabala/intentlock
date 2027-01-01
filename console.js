@@ -198,6 +198,7 @@ export function footerLines({ session, state, engine, trackingEnabled }) {
   const name = providerName(engine).toUpperCase();
   if (engine.engine === 'cloud' && engine.state !== 'unconfigured') {
     if (engine.state === 'rate_limited') return { guard, cloud: `${name} RATE LIMITED · BUILT-IN RULES ONLY` };
+    if (engine.state === 'model_gone') return { guard, cloud: `${name} MODEL GONE · BUILT-IN RULES ONLY` };
     if (engine.state === 'unreachable') return { guard, cloud: `${name} UNREACHABLE · BUILT-IN RULES ONLY` };
     return { guard, cloud: `CLOUD CHECKS BY ${name} · RULES RUN ON-DEVICE` };
   }
@@ -278,12 +279,14 @@ export function statusCard({ state, session, engine = null, chosen = null, waiti
   }
   const limited = engine?.state === 'rate_limited';
   const down = engine?.state === 'unreachable';
+  const gone = engine?.state === 'model_gone';
   const noKey = engine?.state === 'unconfigured' && Boolean(chosen);
-  if (!limited && !down && !noKey) return null;
+  if (!limited && !down && !gone && !noKey) return null;
   const local = noKey ? /ollama|lmstudio|local/i.test(chosen) : engine.engine === 'local';
   let reason = 'Not set up';
   if (limited) reason = 'AI limit reached';
   else if (down) reason = 'Unreachable';
+  else if (gone) reason = 'Model no longer offered';
   else if (!local) reason = 'No key saved';
   return {
     kicker: 'Console // Engine Status', pill: 'FALLBACK: RULES', signal: true,

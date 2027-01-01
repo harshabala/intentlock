@@ -14,7 +14,7 @@ function boundBackoff(ms) {
 }
 
 let quotaBackoffUntil = 0;
-let backoffKind = null; // 'rate_limited' | 'unreachable'
+let backoffKind = null; // 'rate_limited' | 'unreachable' | 'model_gone'
 let lastQuotaLogAt = 0;
 let _backoffCallback = null;
 
@@ -57,7 +57,7 @@ export function setQuotaBackoff({ retryAfterMs = DEFAULT_QUOTA_BACKOFF_MS, now =
   // The kind describes the pause that lasts longest.
   if (until >= quotaBackoffUntil) {
     quotaBackoffUntil = until;
-    backoffKind = kind === 'unreachable' ? kind : 'rate_limited';
+    backoffKind = ['unreachable', 'model_gone'].includes(kind) ? kind : 'rate_limited';
   }
   if (_backoffCallback) _backoffCallback(quotaBackoffUntil, getBackoffKind());
 }
