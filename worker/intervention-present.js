@@ -130,7 +130,11 @@ export function installInterventionPresent(s) {
 
       const targetTabId = Number.isInteger(targetTab?.id) ? targetTab.id : null;
       const states = s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]);
-      const existing = s.stateForTab(states, targetTabId, session.id);
+      let existing = s.stateForTab(states, targetTabId, session.id);
+      if (s.hasLeftLock(existing, targetTab)) {
+        delete states[s.findStateEntry(states, existing)];
+        existing = null;
+      }
       if (existing) {
         if (!shouldRetryInterventionDisplay(existing)) return existing;
         const key = s.findStateEntry(states, existing);

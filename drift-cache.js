@@ -17,6 +17,13 @@ export function judgedTitle(title) {
   return ADDRESS.test(text) ? '' : text;
 }
 
+/** True while a title says no more than the site's name, as on a page that has not set its own yet. */
+export function isBareTitle(title, host) {
+  const plain = (text) => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const name = plain(judgedTitle(title));
+  return !name || name === plain(host) || String(host || '').split('.').some((label) => plain(label) === name);
+}
+
 export function buildDriftCacheKey(intent, url, engine = '') {
   return JSON.stringify([String(intent || '').trim(), String(url || '').trim(), String(engine || '')]);
 }

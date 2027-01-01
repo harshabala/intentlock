@@ -205,6 +205,24 @@ test('restart-safe state can be rehydrated for the requesting tab only', async (
   assert.deepEqual(wrongTab, { ok: true, state: null });
 });
 
+test('a drift lock does not follow its tab to another site, a budget lock does', async () => {
+  const lock = { sessionId: 'session-1', nonce: 'n', reason: 'drift', kind: 'drift', originalTabId: 7, originalUrl: 'https://news.test/', mode: 'overlay', displayed: true, timestamp: 10 };
+  for (const [kind, url, stays] of [
+    ['drift', 'https://docs.test/guide', false],
+    ['drift', 'https://news.test/other', true],
+    ['drift', 'about:blank', true],
+    ['budget', 'https://docs.test/guide', true],
+  ]) {
+    const state = { ...lock, kind };
+    const harness = await loadBackground({
+      activeSession: { id: 'session-1', intent: 'work', isActive: true, startTime: Date.now(), events: [] },
+      interventionStates: { 'session-1:7': state },
+    }, { 7: { url } });
+    assert.deepEqual(await harness.send({ type: 'GET_INTERVENTION_STATE' }, { tab: { id: 7 } }), { ok: true, state: stays ? state : null }, `${kind} ${url}`);
+    assert.equal(Boolean(harness.storageData.interventionStates), stays, `${kind} ${url} stored`);
+  }
+});
+
 test('stale or wrong-tab transitions are rejected without changing the session', async () => {
   const session = { id: 'session-1', intent: 'work', isActive: true, startTime: Date.now(), events: [] };
   const state = {

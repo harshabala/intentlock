@@ -2,13 +2,13 @@ import { DRIFT_CONFIDENCE_THRESHOLD } from '../drift.js';
 import { alignedKeys, driftedHosts, inGrace } from '../checkin-controller.js';
 import { alignmentOf, alignmentOfModel, decideDrift, sessionAlignKey } from '../drift-decision.js';
 import { buildDefaultPolicy, matchesRelatedHostname } from '../heuristic-policy.js';
-import { judgedTitle } from '../drift-cache.js';
+import { isBareTitle, judgedTitle } from '../drift-cache.js';
 import { checkDriftLLM } from '../llm.js';
 import { getLlmConfig, isLlmConfigured } from '../providers.js';
 import { getStorageGeneration, isStorageDeletionActive } from '../storage-queue.js';
 import { engineOf } from './engine.js';
 import { apiMessage } from './trace.js';
-import { DRIFT_DEBOUNCE_MS, SIGNALS_WAIT_MS } from './constants.js';
+import { DRIFT_DEBOUNCE_MS, LATE_TITLE_WAIT_MS, SIGNALS_WAIT_MS } from './constants.js';
 import { isSessionPaused } from '../session-metrics.js';
 
 // Expected refusals to run, not provider failures.
@@ -76,7 +76,7 @@ export function installDrift(s) {
     }
   };
 
-  s.evaluateDrift = function evaluateDrift(url, tabId, { dwellCheck = false, pageCheck = false, rulesOnly = false } = {}) {
+  s.evaluateDrift = function evaluateDrift(url, tabId, { dwellCheck = false, pageCheck = false, rulesOnly = false, titleSettled = false } = {}) {
     const epoch = getStorageGeneration();
     s.getLocalIfCurrent(['activeSession', 'customDistractionSites', 'trackingEnabled'], epoch, (result) => {
       if (result.trackingEnabled === false) return;
@@ -166,13 +166,13 @@ export function installDrift(s) {
         if (epoch !== getStorageGeneration() || isStorageDeletionActive()) return;
         if (!isLlmConfigured(config)) followRules();
         else if (!inGrace(session, url) && !waitForSignals()) {
-          void judge({ session, url, tabId, host: evaluatedDomain, title: signals?.title, dwellCheck, pageCheck, policy: activePolicy }, epoch);
+          void judge({ session, url, tabId, host: evaluatedDomain, title: signals?.title, dwellCheck, pageCheck, titleSettled, policy: activePolicy }, epoch);
         }
       }, followRules);
     });
   };
 
-  async function judge({ session, url, tabId, host, title: signalTitle, dwellCheck, pageCheck, policy }, epoch) {
+  async function judge({ session, url, tabId, host, title: signalTitle, dwellCheck, pageCheck, titleSettled, policy }, epoch) {
     const last = session.lastCheck;
     // The 30 second reports repeat a known verdict. After a worker restart the verdict is gone from
     // memory; a page on a site the AI had no objection to is not worth another request.
@@ -183,6 +183,11 @@ export function installDrift(s) {
     const open = Number.isInteger(tabId) ? await s.getTab(tabId) : { url };
     if (open?.url !== url) return;
     const title = judgedTitle(signalTitle || open.title);
+    // "YouTube" alone says nothing about the video. Such a page gets a moment to set its real title.
+    if (!titleSettled && (!dwellCheck || pageCheck) && isBareTitle(title, host)) {
+      setTimeout(() => s.evaluateDrift(url, tabId, { dwellCheck: true, pageCheck: true, titleSettled: true }), LATE_TITLE_WAIT_MS);
+      return;
+    }
     const details = {};
     const startedAt = Date.now();
     const clock = performance.now();
@@ -198,6 +203,7 @@ export function installDrift(s) {
       }
       return;
     }
+    if (check?.verdict === 'aligned' && Number.isInteger(tabId)) void s.cancelLockWarning(tabId, host);
     if (check?.verdict !== 'drift' || !Number.isInteger(tabId)) return;
 
     // The answer took a moment. Act only if it is still about this page, this title and this intent,

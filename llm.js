@@ -68,11 +68,17 @@ async function checkDriftLLM(intent, url, title = '', details = {}) {
       page_title: judgedTitle(title) || 'unknown',
     })}
 
-    "aligned" is true when the page could reasonably be part of that work: the topic itself, background
-    reading, a search for it, or a tool, document, message or sign-in page such work needs.
-    "aligned" is false when the page is about something else, even on a site that can be used for work.
-    "confidence" is how sure you are, from 0 to 1. Stay below 0.5 when the intent is vague, or when the
-    site and title do not show what the page is about.
+    "aligned" is true when the page could reasonably be part of that work: the topic itself, the wider
+    subject it belongs to, background reading, something similar to compare it with, a search for any of
+    these on any site, or a tool, document, message or sign-in page such work needs.
+    "aligned" is false when the page is about a different subject, even on a site that can be used for work.
+    The intent may be loosely worded or name something you do not know, such as a new product with the name
+    of an ordinary thing. Take such a name as the intent uses it.
+    For the intent "learn how the Zig language handles memory": an article on programming languages, a
+    chapter about memory in another language and a video search for "zig tutorial" are aligned; sofas, a
+    recipe, a music playlist and the front page of a news site are not.
+    "confidence" is how sure you are, from 0 to 1. Stay below 0.5 when the intent is vague, when the site
+    and title do not show what the page is about, or when a related page might still help.
     Respond ONLY in strict JSON format: {"aligned": boolean, "confidence": number}
     Do not add any additional text.
   `;

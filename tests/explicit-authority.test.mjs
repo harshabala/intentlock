@@ -7,6 +7,7 @@ let lastPrompt = '';
 let answer = '{"aligned": false, "confidence": 0.99}';
 const warned = [];
 const shown = [];
+const hidden = [];
 const checkinsShown = [];
 const tabUpdated = [];
 const messageListeners = [];
@@ -51,6 +52,7 @@ globalThis.chrome = {
     query: (_q, cb) => { cb?.([]); return Promise.resolve([]); },
     sendMessage: (id, message, cb) => {
       if (message.type === 'SHOW_INTERVENTION') shown.push(id);
+      if (message.type === 'HIDE_CHECKIN') hidden.push(id);
       if (message.type === 'SHOW_CHECKIN') (message.lockAt ? warned : checkinsShown).push(id);
       cb?.({ shown: true });
     },
@@ -61,6 +63,7 @@ globalThis.chrome = {
 };
 
 const { reloadConfig } = await import('../background.js');
+const { LATE_TITLE_WAIT_MS } = await import('../worker/constants.js');
 await reloadConfig();
 const settle = () => new Promise(resolve => setTimeout(resolve, 30));
 
@@ -130,6 +133,37 @@ test('an aligned or unsure page is silent even where the rules would lock or ask
     await visit(id, url);
     assert.ok(!shown.includes(id) && !checkinsShown.includes(id) && !warned.includes(id), reply);
   }
+});
+
+test('a warning goes away when the page turns out to fit', async () => {
+  await setStrictness('balanced');
+  answer = '{"aligned": false, "confidence": 0.95}';
+  await visit(50, 'https://late.example/watch', 'Loading the video');
+  assert.ok(warned.includes(50));
+  assert.ok(storageData.activeSession.lockWarnings['late.example']);
+  answer = '{"aligned": true, "confidence": 0.95}';
+  await visit(50, 'https://late.example/watch', 'How to write a budget memo');
+  assert.deepEqual(storageData.activeSession.lockWarnings, {});
+  assert.equal(storageData.activeSession.checkins.pending[50], undefined);
+  assert.deepEqual(hidden, [50]);
+});
+
+test('a page that only shows the site name is judged once it has had time to set its title', async (t) => {
+  await setStrictness('strict');
+  answer = '{"aligned": false, "confidence": 0.95}';
+  const before = fetchCalls;
+  const later = [];
+  const real = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...rest) => (ms === LATE_TITLE_WAIT_MS ? later.push(fn) : real(fn, ms, ...rest)));
+  await visit(51, 'https://www.videos.example/watch', 'Videos');
+  assert.equal(fetchCalls, before);
+  assert.ok(!shown.includes(51));
+  assert.ok(later.length);
+  for (const fn of later) fn();
+  await settle();
+  await settle();
+  assert.equal(fetchCalls, before + 1, 'a page that keeps the bare title is still judged');
+  assert.ok(shown.includes(51));
 });
 
 test('when the AI cannot answer, the rules decide the page', async () => {
