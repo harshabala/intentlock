@@ -17,24 +17,25 @@
 
 ## Why I made it
 
-I slip into rabbit holes. I sit down to do one particular thing, something catches my eye that is sort of related, then something that isn't, and much later I have read a lot and still haven't finished what I came to do.
+I slip into rabbit holes. I sit down to do one thing, something on the page points to something else, and I'm gone. An hour later I know a lot about a subject I had no plans to learn that day, and the thing I actually sat down to finish is still waiting for me.
 
-I like that curiosity. I don't want to lose it. But when there is something I need to finish, I need to sit and finish it.
+I don't want to lose that curiosity. A lot of what I know came from it, and ideas from one field keep helping me in another. But it costs me too, right? I start more than I finish, and that part I wanted to fix.
 
-And it has never been easier to get lost. TikTok, Instagram, X, the news, YouTube. There is so much there, and the next thing is already loading before you have decided you want it. You can keep as many tabs open as you like. Now there is AI as well, which is wonderful, and which will happily take you from one question into five more. Each of those feels worth your time while you are in it.
+And it has never been easier to slip. You can keep opening tabs forever. TikTok, Instagram, X, YouTube and the news all have one more thing for you, and then one more after that. Now there is AI as well. You ask it one question, it answers, and then it offers you three more places to go. I use these AI tools and I love them, but any of them can take me five subjects away from my work, and it still feels like work while it's happening.
 
-A list of banned sites doesn't solve this for me. YouTube can eat an evening, and it can also have the clearest explanation of the exact thing I am stuck on. What decides it is what I sat down to do.
+So I made IntentLock for myself first. You write down what you are here to do, and it holds on to that sentence for you while you browse. When the page in front of you has nothing to do with it, it asks. If you carry on anyway, it locks the page, unless you've set it to only ask.
 
-So IntentLock asks you to write that down first, in one sentence. Every page is then held up against it. Part of that is plain logic: the sites you have blocked stay blocked, and built-in rules know the usual detours. If you add your own AI key, the AI also looks at your sentence, the site's address and the page title, and judges whether the page fits. I wanted the best of both, so that the technology that can pull you in ten directions can also help you stay in one.
+I wanted the best of AI and the best of plain logic in it. If you connect an AI, it does the part AI is good at, which is looking at the title of a page and working out whether it fits what you said. The rest is logic: your time budget, the sites you block, when to warn you and when to lock. I didn't want an AI deciding all of that.
 
-And when it thinks you have drifted, it asks. Sometimes the rabbit hole is the work, and you can say so.
+I also didn't want to just block YouTube. Some of the best lectures I could ask for are on there, and so is everything else. Which one it is depends on what you sat down to do, so that is the first thing it asks you.
+
+And sometimes the rabbit hole is the work. Then you say so, and it lets you go on. The other ones can wait until tonight.
 
 ## What it does for you
 
-- **You begin with a decision.** A new tab asks what you are trying to achieve, before the browser suggests something else.
-- **You catch the drift early.** While it is one page, not an hour later.
-- **You stay in charge.** Say "yes, this is for my task" and it believes you for the rest of the session.
-- **You see where the time went.** Each session ends with an honest picture, and nobody sees it but you.
+Every new tab asks what you are trying to get done, before the browser suggests something else. If you drift, you hear about it on the first page and not an hour later. If it gets one wrong, tell it the page is for your task and it believes you for the rest of the session.
+
+When you finish, you can see where the time went. Nobody else can.
 
 ## A look around
 
@@ -42,7 +43,7 @@ And when it thinks you have drifted, it asks. Sometimes the rabbit hole is the w
 
 ![The new tab page asking what you are trying to achieve, with a time budget](docs/screenshots/declare-light.png)
 
-One sentence and, if you want, a time budget. I kept it to one sentence on purpose. If setting up the work takes longer than starting it, you have found another way to procrastinate.
+One sentence and, if you want, a time budget. I kept it that short because planning the work can turn into one more way of not starting it.
 
 ### 2. Get on with it
 
@@ -54,11 +55,11 @@ The ring is your time. The small blocks below it are your minutes: solid when yo
 
 ### 3. A question before a lock
 
-The card at the top of this page is the one I care about most. It tells you why it appeared, shows your own sentence back to you, and gives you thirty seconds to answer:
+The card at the top of this page is the part I care about most. It tells you why it appeared, shows your own sentence back to you, and gives you thirty seconds to answer:
 
 - **Yes, this is for my task.** It won't ask about this site again in this session. On a site like YouTube, that covers the page you are on, not all of YouTube.
 - **Just a quick check.** Five minutes, no guilt.
-- **I drifted, go back.** That's all it takes.
+- **I drifted, go back.** And you're back.
 
 Leave the page or close the tab and the countdown ends. Reload it and the countdown carries on, because we have all tried that.
 
@@ -68,9 +69,9 @@ Leave the page or close the tab and the countdown ends. Reload it and the countd
 |---|---|
 | ![A full-page lock asking why the page is needed](docs/screenshots/lock.png) | ![A full-page lock for a site on your own block list](docs/screenshots/blocked.png) |
 
-To go on, write why you need the page. Writing it down is the point. If you have a reason it takes a few seconds, and if you don't, you find out while typing.
+To go on, you have to write why you need the page. If you have a reason, it takes a few seconds. If you don't, you usually find out while you are typing it.
 
-Sites you put on your own block list have no continue button. You made that decision with a clear head, so it stands. And while a lock is in front of you, your time budget waits.
+Sites you put on your own block list have no continue button. You blocked them when you were thinking clearly, so it holds you to that. While a lock is in front of you, your time budget waits.
 
 ### 5. Look back
 
@@ -78,7 +79,7 @@ Sites you put on your own block list have no continue button. You made that deci
 |---|---|
 | ![Four sessions this week, 90 percent on intent](docs/screenshots/week.png) | ![The report of one session](docs/screenshots/report.png) |
 
-How much of the time was on your intent, how often you drifted, and which sites took the minutes. There are no badges and nothing to share.
+How much of the time was on your intent, how often you drifted, and which sites took the minutes. I left out streaks and badges, because then you start working for the badge.
 
 ### 6. Ask it why
 
@@ -98,20 +99,19 @@ The [toolbar popup](docs/screenshots/popup.png) has the timer, pause and end, fo
 
 ## The small things
 
-Something that interrupts you has to earn it. Most of the work went into when to stay quiet.
+If something is going to interrupt me while I work, it had better be right. So a lot of the time on this went into when it should say nothing.
 
-- **Unsure means silent.** If the AI check isn't confident, nothing happens.
-- **Reading around a subject counts.** Background, related topics and searches are part of the work.
-- **It waits for the page to introduce itself.** Some pages set their title late, so it gives them a moment before judging.
-- **A lock belongs to one site.** Go somewhere useful in the same tab and it is gone.
-- **Your breaks are yours.** Paused and idle time never counts as drift.
-- **It is easy on the eyes.** Light and dark themes, full keyboard control, reduced motion, and a safe mode that turns off flashes and moving patterns.
+If the AI isn't sure about a page, it stays quiet. Reading around a subject counts as working on it, so background, related topics and searches are fine. Some pages set their title late, and it gives them a few seconds before it judges them.
+
+A lock stays with the site it was for. Go somewhere useful in the same tab and it's gone. Time when you are paused or away never counts as drift.
+
+There are light and dark themes, and you can do everything from the keyboard. If motion bothers you, it respects your reduced motion setting, and there is a safe mode that turns off flashes and moving patterns.
 
 ## With or without AI
 
 It works with no AI at all. Built-in rules on your device compare each page with your task.
 
-Rules only go so far, though. They can't tell a lecture from a prank video. Connect an AI in Settings and it judges the pages instead, while the rules stand by in case it can't answer. Use OpenAI, Google Gemini, xAI Grok or your own endpoint, or keep everything on your machine with Ollama or LM Studio. You pick from the models your key can use.
+The rules can only do so much, though. They see YouTube, and they can't tell a lecture from a prank video. Connect an AI in Settings and it judges the pages instead, and the rules take over whenever it can't answer. Use OpenAI, Google Gemini, xAI Grok or your own endpoint, or keep everything on your machine with Ollama or LM Studio. You pick from the models your key can use.
 
 A cloud AI receives three things for each page it judges: **your intent, the site's address (like `https://example.com`) and the page's title.** A title can be private, such as an email subject, so choose with that in mind. It never receives the full address, what is on the page, or your other tabs. Nothing is sent for sites on your own allow and block lists.
 
