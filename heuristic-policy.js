@@ -206,6 +206,9 @@ export const SITE_CATEGORIES = [
       'discoveryplus.com', 'espnplus.com', 'plex.tv', 'tubitv.com',
       'pluto.tv', 'vudu.com', 'crackle.com', 'kanopy.com', 'mxplayer.in',
       'hotstar.com', 'sonyliv.com', 'zee5.com', 'voot.com', 'jiocinema.com',
+      'dailymotion.com', 'aha.video', 'sunnxt.com', 'erosnow.com',
+      'altbalaji.com', 'stan.com.au', 'nowtv.com', 'itv.com', 'viki.com',
+      'bilibili.com', 'iq.com',
     ],
   },
   {
@@ -222,6 +225,8 @@ export const SITE_CATEGORIES = [
       'fortnite.com', 'leagueoflegends.com', 'dota2.com', 'pathofexile.com',
       'guildwars2.com', 'wowhead.com', 'curse.com', 'overwolf.com',
       'gamesradar.com', 'ign.com', 'gamespot.com', 'polygon.com',
+      'chess.com', 'lichess.org', 'store.epicgames.com', 'steamcommunity.com',
+      'kotaku.com', 'pcgamer.com', 'crazygames.com',
     ],
   },
   {
@@ -244,6 +249,22 @@ export const SITE_CATEGORIES = [
       'inc.com', 'entrepreneur.com', 'cnbc.com', 'marketwatch.com',
       'usatoday.com', 'latimes.com', 'nypost.com', 'dailymail.co.uk',
       'independent.co.uk', 'telegraph.co.uk', 'thesun.co.uk',
+      'ndtv.com', 'timesofindia.com', 'indiatimes.com', 'hindustantimes.com',
+      'indianexpress.com', 'thehindu.com', 'indiatoday.in', 'news18.com',
+      'livemint.com', 'moneycontrol.com', 'business-standard.com',
+      'firstpost.com', 'scroll.in', 'thewire.in', 'theprint.in',
+      'thequint.com', 'deccanherald.com', 'zeenews.india.com', 'abplive.com',
+      'aajtak.in', 'bhaskar.com', 'news.google.com', 'msn.com', 'yahoo.com',
+      'news.yahoo.com', 'foxbusiness.com', 'ft.com', 'economist.com',
+      'sky.com', 'mirror.co.uk', 'metro.co.uk', 'smh.com.au', 'abc.net.au',
+      'cbc.ca', 'globalnews.ca', 'straitstimes.com', 'scmp.com', 'lemonde.fr',
+      'spiegel.de', 'elpais.com', 'tmz.com', 'people.com', 'eonline.com',
+      'variety.com', 'hollywoodreporter.com', 'deadline.com', 'pinkvilla.com',
+      'filmfare.com', 'bollywoodhungama.com', 'koimoi.com', 'behindwoods.com',
+      'rottentomatoes.com', 'imdb.com', 'macrumors.com', '9to5mac.com',
+      '9to5google.com', 'androidauthority.com', 'androidpolice.com',
+      'gsmarena.com', 'tomsguide.com', 'techradar.com', 'xda-developers.com',
+      'boredpanda.com', 'upworthy.com',
     ],
   },
   {
@@ -276,6 +297,13 @@ export const SITE_CATEGORIES = [
       'rei.com', 'patagonia.com', 'nike.com', 'adidas.com', 'underarmour.com',
       'zappos.com', 'sephora.com', 'ulta.com', 'walgreens.com', 'cvs.com',
       'rakuten.com', 'groupon.com', 'woot.com', 'slickdeals.net',
+      'flipkart.com', 'myntra.com', 'ajio.com', 'nykaa.com', 'meesho.com',
+      'snapdeal.com', 'tatacliq.com', 'croma.com', 'reliancedigital.in',
+      'bigbasket.com', 'blinkit.com', 'zepto.com', 'swiggy.com', 'zomato.com',
+      'bookmyshow.com', 'olx.in', 'carwale.com', 'cardekho.com',
+      'firstcry.com', 'lenskart.com', 'pepperfry.com', 'doordash.com',
+      'ubereats.com', 'deliveroo.co.uk', 'justeat.com', 'grubhub.com',
+      'zalando.com', 'argos.co.uk', 'johnlewis.com',
     ],
   },
   {
@@ -406,6 +434,11 @@ export const SITE_CATEGORIES = [
       'cbssports.com', 'nbcsports.com', 'foxsports.com', 'theathletic.com',
       'sofascore.com', 'flashscore.com', 'soccerway.com',
       'draftkings.com', 'fanduel.com', 'yahoo.com/sports',
+      'cricbuzz.com', 'espncricinfo.com', 'iplt20.com', 'icc-cricket.com',
+      'bcci.tv', 'goal.com', 'skysports.com', 'formula1.com', 'nba2k.com',
+      'transfermarkt.com', 'livescore.com', 'onefootball.com', 'wwe.com',
+      'ufc.com', 'chess24.com', 'sportskeeda.com', 'dream11.com',
+      'olympics.com',
     ],
   },
   {
@@ -430,6 +463,7 @@ export const SITE_CATEGORIES = [
       '9gag.com', 'ifunny.co', 'imgur.com', 'memedroid.com',
       'cheezburger.com', 'knowyourmeme.com', 'funnyjunk.com',
       'lolcat.com', 'ebaumsworld.com',
+      'thechive.com', 'memebase.cheezburger.com',
     ],
   },
   {
@@ -497,9 +531,16 @@ for (const cat of SITE_CATEGORIES) {
 // subdomains are not inherited: docs.aws.amazon.com is not shopping.
 const MOBILE_HOST_PREFIX = /^(?:m|mobile)\./;
 
+// Brands that run the same site under country domains: amazon.in and amazon.co.uk are amazon.com.
+const COUNTRY_SITE = /(^|\.)(amazon|ebay|ikea|google|yahoo|bing|indeed|glassdoor|booking|airbnb|tripadvisor|skyscanner|pinterest)\.(?:com?\.)?[a-z]{2}$/;
+
+export function canonicalHost(hostname) {
+  return String(hostname || '').replace(/^www\./, '').toLowerCase().replace(COUNTRY_SITE, '$1$2.com');
+}
+
 export function getSiteCategory(hostname) {
   if (!hostname) return null;
-  const normalized = String(hostname).replace(/^www\./, '').toLowerCase();
+  const normalized = canonicalHost(hostname);
   const categoryId = DOMAIN_TO_CATEGORY.get(normalized)
     || DOMAIN_TO_CATEGORY.get(normalized.replace(MOBILE_HOST_PREFIX, ''));
   if (!categoryId) return null;
@@ -653,30 +694,6 @@ export function resolveDomainPolicy(hostname, policy) {
   }
 }
 
-export function getEffectiveBlockList(policy) {
-  if (!policy || typeof policy !== 'object') return [];
-  const blocked = new Set();
-  const allowSet = new Set(
-    (Array.isArray(policy.customAllowDomains) ? policy.customAllowDomains : []).map(normalizeHostname)
-  );
-
-  for (const cat of SITE_CATEGORIES) {
-    if (policy.categoryPolicies?.[cat.id] === 'block') {
-      for (const domain of cat.domains) {
-        const n = normalizeHostname(domain);
-        if (!allowSet.has(n)) blocked.add(n);
-      }
-    }
-  }
-
-  for (const d of (Array.isArray(policy.customBlockDomains) ? policy.customBlockDomains : [])) {
-    const n = normalizeHostname(d);
-    if (!allowSet.has(n)) blocked.add(n);
-  }
-
-  return [...blocked];
-}
-
 // ── Drift evaluator ────────────────────────────────────────────────────
 
 function parseUrl(url) {
@@ -697,6 +714,50 @@ export function intentTerms(intent) {
   )];
 }
 
+// Words that turn up in tasks and on any page: "review the plan" and "customer reviews" share
+// nothing. They are evidence only when the task has no better words, and then one is not enough.
+const EVERYDAY_WORDS = new Set((
+  'write writing read reading review reviews plan planning prepare finish complete start work working build building '
+  + 'create draft edit update check find look learn study research compare test tests testing fix open send reply respond '
+  + 'buy choose pick decide manage organise organize watch show list note notes report reports product products feature features service services project projects '
+  + 'article articles post posts book online home live video videos page pages site web app apps '
+  + 'mobile data info information content team company user users people person friend friends '
+  + 'best good great better latest first last next year month week weekly monthly quarterly annual daily time today tomorrow '
+  + 'january february march april june july august september october november december '
+  + 'monday tuesday wednesday thursday friday saturday sunday morning evening night '
+  + 'order price deal offer free small simple quick full long short main part section chapter episode version number '
+  + 'idea ideas thing things stuff help guide tips question questions answer problem issue issues change changes '
+  + 'set setup make take give keep call meeting board file files document text message messages'
+).split(/\s+/));
+
+/** The words that carry the topic of an intent, and how many of them a page has to show. */
+export function topicTerms(intent) {
+  const terms = intentTerms(intent);
+  const specific = terms.filter(term => !EVERYDAY_WORDS.has(term));
+  return specific.length ? { terms: specific, needed: 1 } : { terms, needed: Math.min(2, terms.length) };
+}
+
+export function stem(w) {
+  for (const suffix of ['ations', 'ation', 'ings', 'ing', 'ions', 'ion', 'ed', 'es', 's']) {
+    if (w.length - suffix.length >= 4 && w.endsWith(suffix)) return w.slice(0, -suffix.length);
+  }
+  return w;
+}
+
+/** Whether a word is an intent term, allowing for endings: "art" is not in "start". */
+export function termMatches(token, term) {
+  const a = stem(token);
+  const b = stem(term);
+  if (a === b) return true;
+  return Math.min(a.length, b.length) >= 5 && (a.startsWith(b) || b.startsWith(a));
+}
+
+/** Whether an address mentions a term. Long terms may be run together, as in /r/dataengineering. */
+export function addressHasTerm(address, term) {
+  const text = String(address).toLowerCase();
+  return tokenize(text).some(token => termMatches(token, term)) || (term.length >= 5 && text.includes(term));
+}
+
 function originOf(url) {
   try {
     const parsed = new URL(url);
@@ -708,7 +769,7 @@ function originOf(url) {
 
 /** Whether a full URL (host, path, query) mentions an intent term. */
 export function urlMatchesIntent(url, intent) {
-  return isKeywordAligned(url, intentTerms(intent));
+  return isKeywordAligned(url, topicTerms(intent));
 }
 
 /**
@@ -729,10 +790,10 @@ export function minimizeSessionEvent(event, intent) {
   return copy;
 }
 
-function isKeywordAligned(url, terms) {
+function isKeywordAligned(url, { terms, needed }) {
   const parsed = parseUrl(url);
   if (!parsed || terms.length === 0) return false;
-  return terms.some(t => parsed.text.includes(t));
+  return terms.filter(t => addressHasTerm(parsed.text, t)).length >= needed;
 }
 
 // Category-aware alignment: some intent categories have a natural set of site
@@ -743,7 +804,8 @@ export const CATEGORY_ALIGNMENT = {
   coding:              ['code_forge', 'documentation', 'ai_tools'],
   // Forums are not research by default: reddit or Hacker News must earn
   // alignment through intent keywords or an explicit rule.
-  research:            ['documentation', 'news'],
+  // News must show a link to the topic too; a front page is not research.
+  research:            ['documentation'],
   learning:            ['documentation', 'code_forge', 'ai_tools'],
   admin:               ['email', 'messaging', 'productivity'],
   communication:       ['messaging', 'email'],
@@ -805,7 +867,7 @@ export function isUrlAligned(intent, url, policy, relatedHostnames = []) {
   if (matchesRelatedHostname(host, relatedHostnames)) return true;
   if (customRuleDecision(host, safePolicy) === 'block') return false;
 
-  return isKeywordAligned(url, intentTerms(intent))
+  return isKeywordAligned(url, topicTerms(intent))
     || isCategoryAligned(parsed.hostname, safePolicy.intentCategoryId);
 }
 
@@ -815,7 +877,7 @@ const REASON_LABELS = {
   rapid_context_switching:   "You've been switching between unrelated tabs rapidly.",
   repeated_unrelated_activity: "Your recent browsing doesn't match your intent.",
   warn_category_dwell:       "You've been on a watched site past your time limit.",
-  low_confidence:            'Browsing pattern is drifting from your declared intent.',
+  low_confidence:            'This feels like a drift from your goal.',
 };
 
 // page-tracker reports cumulative dwellMs plus the dwellDeltaMs since its last
@@ -901,7 +963,7 @@ export function evaluatePolicyDrift({
   const unrelated = recentEvents.filter(e => {
     if (!e.url) return false;
     const ep = parseUrl(e.url);
-    const keywordMatch = typeof e.intentMatch === 'boolean' ? e.intentMatch : isKeywordAligned(e.url, terms);
+    const keywordMatch = typeof e.intentMatch === 'boolean' ? e.intentMatch : isKeywordAligned(e.url, topicTerms(intent));
     return ep && !keywordMatch && !isCategoryAligned(ep.hostname, safePolicy.intentCategoryId);
   });
   const tabSwitches = recentEvents.filter(e => e.actionType === 'TAB_SWITCH').length;
@@ -955,44 +1017,6 @@ export function evaluatePolicyDrift({
     reasonLabel: REASON_LABELS[reason] || '',
     signals,
   };
-}
-
-// ── Onboarding / settings UI contract ─────────────────────────────────
-
-export const SETUP_WIZARD_STEPS = [
-  {
-    id: 'intent',
-    title: 'What are you working on?',
-    description: 'Describe your goal for this session. The more specific, the better.',
-  },
-  {
-    id: 'category',
-    title: 'Confirm your intent type',
-    description: 'We detected what kind of work this is. Adjust if needed.',
-  },
-  {
-    id: 'strictness',
-    title: 'How strict should IntentLock be?',
-    description: 'Choose how aggressively to block distracting sites.',
-  },
-  {
-    id: 'review',
-    title: 'Review your session policy',
-    description: 'Confirm which site categories will be blocked, warned, or allowed.',
-  },
-];
-
-export function getCategoryPolicyOptions(intentCategoryId) {
-  const intentCat = INTENT_CATEGORIES.find(c => c.id === intentCategoryId);
-  const strictness = intentCat?.defaultStrictness || 'balanced';
-  const preset = STRICTNESS_PRESETS[strictness] || STRICTNESS_PRESETS.balanced;
-  return SITE_CATEGORIES.map(cat => ({
-    siteCategoryId: cat.id,
-    label: cat.label,
-    description: cat.description,
-    recommended: preset[cat.id] || 'allow',
-    choices: ['block', 'warn', 'allow'],
-  }));
 }
 
 // ── Migration ──────────────────────────────────────────────────────────

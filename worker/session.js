@@ -269,6 +269,9 @@ export function installSession(s) {
       s.ungroupTabs(); // Group closed, cleanup state
       return;
     }
+    // A tab in a group, the user's own or another extension's, stays where it is.
+    const tab = await s.getTab(tabId);
+    if (!tab || (tab.groupId ?? -1) !== -1) return;
     try {
       await chrome.tabs.group({ tabIds: [tabId], groupId: s.sessionTabGroupId });
     } catch (e) {

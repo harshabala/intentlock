@@ -14,7 +14,7 @@ const HANDLED_MESSAGES = new Set([
   'CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION',
   'TEST_INTERVENTION', 'REPORT_VIEWED', 'STORAGE_MUTATION', 'PAUSE_SESSION', 'CHECKIN_ANSWER',
   'EXTEND_SESSION', 'REFINE_INTENT', 'GRANT_EXCEPTION', 'SAVE_OUTCOME', 'GET_TRACE', 'CLEAR_TRACE',
-  'GET_ENGINE_STATUS', 'TEST_ENGINE', 'ICON_THEME', 'OPEN_SITE_POLICIES',
+  'GET_ENGINE_STATUS', 'TEST_ENGINE', 'LIST_MODELS', 'ICON_THEME', 'OPEN_SITE_POLICIES',
 ]);
 const CONTENT_MESSAGES = new Set(['CONTENT_EVENT', 'GET_INTERVENTION_STATE', 'INTERVENTION_TRANSITION', 'LOG_ERROR', 'CHECKIN_ANSWER', 'OPEN_SITE_POLICIES']);
 const MUTATION_MESSAGES = new Set([
@@ -54,8 +54,14 @@ export function installMessages(s) {
 
   const messageHandlers = {
     STORAGE_MUTATION(message, _sender, sendResponse, epoch) {
-      applyStorageCommand(message.command, message.payload, epoch).then(
-        value => sendResponse({ status: 'ok', value }),
+      applyStorageCommand(message.command, message.payload, epoch).then(async value => {
+        // A pause belongs to the provider and model that caused it.
+        if (message.command === 'saveProvider') {
+          clearLlmBackoff();
+          await s.enqueueSessionMutation(() => s.storageRemove(['llmBackoffUntil', 'llmBackoffKind']), epoch);
+        }
+        sendResponse({ status: 'ok', value });
+      }).catch(
         error => sendResponse({ status: 'error', message: error.message }),
       );
     },
@@ -179,6 +185,12 @@ export function installMessages(s) {
       s.testEngine(message.config, epoch).then(
         sendResponse,
         (error) => replyError(sendResponse, error, 'The connection could not be tested.'),
+      );
+    },
+    LIST_MODELS(message, _sender, sendResponse, epoch) {
+      s.listModels(message.config, epoch).then(
+        sendResponse,
+        (error) => replyError(sendResponse, error, 'The models could not be loaded.'),
       );
     },
     ICON_THEME(message, _sender, sendResponse, epoch) {

@@ -117,6 +117,8 @@ export function installInterventionPresent(s) {
       let targetTab;
       if (Number.isInteger(tabId)) {
         targetTab = await s.getTab(tabId);
+        // Closing the tab is leaving the page. Nothing is left to lock.
+        if (!targetTab) return null;
       } else {
         const tabs = await s.queryTabs({ active: true, currentWindow: true });
         targetTab = tabs.find((tab) => (
@@ -130,7 +132,11 @@ export function installInterventionPresent(s) {
 
       const targetTabId = Number.isInteger(targetTab?.id) ? targetTab.id : null;
       const states = s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]);
-      const existing = s.stateForTab(states, targetTabId, session.id);
+      let existing = s.stateForTab(states, targetTabId, session.id);
+      if (s.hasLeftLock(existing, targetTab)) {
+        delete states[s.findStateEntry(states, existing)];
+        existing = null;
+      }
       if (existing) {
         if (!shouldRetryInterventionDisplay(existing)) return existing;
         const key = s.findStateEntry(states, existing);

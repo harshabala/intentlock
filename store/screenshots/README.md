@@ -6,11 +6,11 @@ Run `npm run screenshots:store` to capture all five from the real unpacked exten
 
 ## Shot list (capture in this order)
 
-1. **new tab intent form** — New tab page showing the session intent form (declare intent + optional time budget, Lock in).
-2. **active session** — Active session view after locking in (timer / session hub).
-3. **intervention** — Intervention overlay on a real site after drift (full-page lock; reflect or leave).
-4. **settings** — Settings / options page showing the heuristics grid (intent category + strictness).
-5. **settings** — Settings LLM section collapsed as optional (progressive disclosure closed; AI clearly secondary).
+1. **new tab intent form**: what you are working on, an optional time budget, Lock in.
+2. **active session**: the timer and focus density after locking in.
+3. **intervention**: the lock on a page after drift.
+4. **settings, site policies**: the 21 site categories and your own domains.
+5. **settings, top of the page**: work mode, lock strength and the optional AI panel, closed.
 
 ## Capture notes
 

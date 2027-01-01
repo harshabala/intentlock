@@ -43,6 +43,15 @@ export function installInterventionState(s) {
     )) || null;
   }
 
+  // A lock belongs to the site it was placed on. Once its tab shows another site, that page gets a check of
+  // its own. Only the lock for a spent budget goes along.
+  function hasLeftLock(state, tab) {
+    if (!state || state.kind === 'budget' || state.reason === BUDGET_REASON || !/^https?:/i.test(tab?.url || '')) return false;
+    const host = s.extractDomain(state.originalUrl);
+    const hostname = s.extractDomain(tab.url);
+    return Boolean(host && hostname) && host !== hostname;
+  }
+
   s.persistInterventionStates = async function persistInterventionStates(states) {
     const entries = Object.keys(states);
     if (entries.length === 0) {
@@ -84,11 +93,18 @@ export function installInterventionState(s) {
     assertStorageEpoch(epoch);
     if (result.trackingEnabled === false) return null;
     if (!result.activeSession?.isActive) return null;
-    return stateForTab(
-      cloneInterventionStates(result[INTERVENTION_STATE_KEY]),
-      tabId,
-      result.activeSession.id,
-    );
+    const find = (stored) => stateForTab(cloneInterventionStates(stored[INTERVENTION_STATE_KEY]), tabId, result.activeSession.id);
+    const state = find(result);
+    if (!state || !hasLeftLock(state, await s.getTab(tabId))) return state;
+    await s.enqueueSessionMutation(async () => {
+      const states = cloneInterventionStates((await s.storageGet([INTERVENTION_STATE_KEY]))[INTERVENTION_STATE_KEY]);
+      const key = Object.keys(states).find((candidate) => states[candidate]?.nonce === state.nonce);
+      if (!key) return;
+      delete states[key];
+      await s.persistInterventionStates(states);
+    }, epoch);
+    void s.syncLockClock();
+    return null;
   };
 
   s.handleInterventionTransition = async function handleInterventionTransition(message, sender) {
@@ -218,5 +234,6 @@ export function installInterventionState(s) {
   s.cloneInterventionStates = cloneInterventionStates;
   s.stateOwnsTab = stateOwnsTab;
   s.stateForTab = stateForTab;
+  s.hasLeftLock = hasLeftLock;
   s.findStateEntry = findStateEntry;
 }

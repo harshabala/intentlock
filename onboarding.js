@@ -14,31 +14,31 @@ const MODE_OFF = 'border-light-outline-variant bg-light-surface text-light-on-su
 const COPY = {
   1: {
     title: 'How IntentLock works',
-    sub: 'State what you are here to do, and IntentLock keeps your tabs aligned with that goal.',
-    tip: 'Everything runs locally in Chrome unless you add a cloud AI provider in Settings.',
+    sub: "Tell me what you are here to do, and I'll help you stay with it.",
+    tip: 'I run entirely in your browser unless you add a cloud AI in Settings.',
     btn: 'Continue',
   },
   2: {
     title: 'Set your first intent',
-    sub: 'Give IntentLock a starting anchor and focus budget.',
+    sub: 'Tell me one thing you want to finish, and how long you have.',
     tip: 'You can change your intent and focus budget at the start of any session.',
     btn: 'Continue',
   },
   3: {
     title: 'Pick your work mode',
-    sub: 'IntentLock reads the kind of work from each intent. This is what it uses when an intent does not say.',
+    sub: "I work out the kind of work from what you tell me. When I can't, I go by this.",
     tip: 'You can change your work mode anytime in Settings.',
     btn: 'Continue',
   },
   4: {
-    title: 'Calibrate lock strength',
-    sub: 'Choose how firmly IntentLock intervenes when you drift off-intent.',
+    title: 'How firm should I be?',
+    sub: 'Choose how firm I should be when you drift.',
     tip: 'You can change lock strength anytime in Settings. Balanced gives a 30s HUD warning before locking. Sites you block lock at once.',
     btn: 'Save & continue',
   },
   5: {
-    title: 'Calibration ready',
-    sub: 'Your local rules are armed. Start your first focus session.',
+    title: "I'm ready when you are",
+    sub: "Start your first session and I'll keep you company.",
     tip: 'Pin the IntentLock icon in your Chrome toolbar for one-click session control.',
     btn: 'Start first session',
   },
@@ -97,13 +97,13 @@ function bindRehearsal(root, intentInput) {
     event.preventDefault();
     if (continueBtn.disabled) return;
     if (related.checked) resolve('Allowed for session', 'In a real session, this site would stay open until the session ends.');
-    else resolve('5 min pass', 'In a real session, this site would open for 5 minutes. Then IntentLock checks it again.');
+    else resolve('5 min pass', 'In a real session, I would open this site for 5 minutes and then check again.');
   });
   root.querySelector('#close-tab-btn').addEventListener('click', () => {
     resolve('Tab closed', 'In a real session, the distracting tab would close and you would be back on your intent.');
   });
   root.querySelector('#end-session-btn').addEventListener('click', () => {
-    resolve('Session ended', 'In a real session, IntentLock asks you to confirm, then ends the session and saves its summary to History.');
+    resolve('Session ended', 'In a real session, I would ask you to confirm, then end it and save the summary to History.');
   });
   root.querySelector('#reset-lock-btn').addEventListener('click', () => { reset(); why.focus(); });
   root.querySelector('#rehearse-btn').addEventListener('click', () => {

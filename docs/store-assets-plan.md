@@ -5,8 +5,8 @@ Canonical listing copy lives in `store/LISTING.md`. This document retains the br
 ## 1. Listing Metadata & Copy
 
 ### Single-Sentence Summary (Max 160 characters)
-*Length: 110 characters — matches `store/LISTING.md` short description*
-> Declare your intent. IntentLock watches your tabs and locks the page when you drift. Local lock works with no API key.
+*Length: 126 characters — matches `store/LISTING.md` short description*
+> Tell IntentLock what you want to get done. It notices when you drift, asks about it, and helps you get back. Works with no API key.
 
 ### Detailed Description
 IntentLock enforces the browsing intent you declare before you start a session. Open a new tab, declare what you intend to do (optional time budget), and IntentLock watches your tabs. Local lock runs with no API key. If you drift, the page locks — reflect in writing to continue, or close the tab / end the session.

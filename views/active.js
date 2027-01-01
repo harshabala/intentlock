@@ -4,7 +4,7 @@ import {
   renderCells, scaleCaption, screenFor, sessionNumbers, setIntent, setRingClock, showProblem,
 } from './session-parts.js';
 
-const TRACKING_OFF = 'Tracking is turned off, so drift will not lock pages. Turn it on in Settings.';
+const TRACKING_OFF = "Tracking is off, so I can't tell when you drift. Turn it on in Settings.";
 
 export function render(ctx, data) {
   const root = cloneTemplate('view-active');
@@ -91,7 +91,7 @@ export function render(ctx, data) {
   function askToPause() {
     const { remaining } = sessionNumbers(session);
     find('pause-summary').textContent = remaining === null
-      ? 'Your timer will freeze and drift checks will stop until you resume.'
+      ? "I'll hold your timer and stop checking pages until you resume."
       : `${formatClock(remaining)} remaining will freeze and drift checks will stop until you resume.`;
     openDialog(pauseModal);
   }

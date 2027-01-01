@@ -1,0 +1,1446 @@
+{
+  "labelled_by": "agent",
+  "review": "pending-owner",
+  "schema_version": 1,
+  "category": "real-life",
+  "sequences": [
+    {
+      "id": "rl-01",
+      "category": "real-life",
+      "intent": "Write the PRD for the appointment reminders feature",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://docs.google.com/document/d/1AbC/edit",
+          "title": "PRD: Appointment reminders - Google Docs",
+          "text": "",
+          "dwell_s": 240,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.nngroup.com/articles/notifications-ux/",
+          "title": "Indicators, Validations, and Notifications: Pick the Right One",
+          "text": "Learn when to interrupt people with a message and when to wait.",
+          "dwell_s": 150,
+          "t_s": 245,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.ndtv.com/india-news/bengaluru-rain-traffic-update-8123",
+          "title": "Bengaluru Rain: Traffic Update From Outer Ring Road",
+          "text": "Heavy rain in Bengaluru left many areas waterlogged. Police share a feature on routes to avoid.",
+          "dwell_s": 130,
+          "t_s": 400,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=aa11",
+          "title": "Leo Reaction Video - YouTube",
+          "text": "We react to the biggest trailer of the year. Write your thoughts in the comments.",
+          "dwell_s": 200,
+          "t_s": 535,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-02",
+      "category": "real-life",
+      "intent": "Finish the quarterly product review deck",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://docs.google.com/presentation/d/1Q/edit",
+          "title": "Q4 product review - Google Slides",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://mixpanel.com/project/12/view/3/app/boards",
+          "title": "Retention board - Mixpanel",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 305,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.cricbuzz.com/live-cricket-scores/9911/ind-vs-aus-4th-test",
+          "title": "IND vs AUS, 4th Test - Live Cricket Score",
+          "text": "Follow India vs Australia, 4th Test, Day 3 with live score and ball by ball commentary.",
+          "dwell_s": 180,
+          "t_s": 430,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.amazon.in/dp/B0CHAIR",
+          "title": "Green Soul Office Chair, Product Review and Price",
+          "text": "Buy the Green Soul ergonomic chair online at best prices in India. Read customer reviews.",
+          "dwell_s": 140,
+          "t_s": 615,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-03",
+      "category": "real-life",
+      "intent": "Learn how Rust ownership works",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+          "title": "What is Ownership? - The Rust Programming Language",
+          "text": "Ownership is a set of rules that govern how a Rust program manages memory.",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rr22",
+          "title": "Rust ownership and borrowing explained - YouTube",
+          "text": "A lecture on the borrow checker.",
+          "dwell_s": 600,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://without.boats/blog/references-are-like-jumps/",
+          "title": "References are like jumps",
+          "text": "In a high-level language, the programmer is deprived of aliasing discipline.",
+          "dwell_s": 200,
+          "t_s": 1010,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rr23",
+          "title": "How a 1960 Mercedes is restored - YouTube",
+          "text": "Watch how this rusty barn find works again after 400 hours.",
+          "dwell_s": 500,
+          "t_s": 1215,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.reddit.com/r/all/",
+          "title": "r/all",
+          "text": "The most popular posts from across Reddit.",
+          "dwell_s": 90,
+          "t_s": 1720,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-04",
+      "category": "real-life",
+      "intent": "Update my resume for senior product manager roles",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://www.overleaf.com/project/88",
+          "title": "Resume - Overleaf, Online LaTeX Editor",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.linkedin.com/jobs/view/3812",
+          "title": "Senior Product Manager - Practo - LinkedIn",
+          "text": "See who Practo has hired for this role.",
+          "dwell_s": 80,
+          "t_s": 305,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.levels.fyi/t/product-manager/locations/india",
+          "title": "Product Manager Salary in India",
+          "text": "Levels.fyi",
+          "dwell_s": 90,
+          "t_s": 390,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.linkedin.com/feed/",
+          "title": "Feed",
+          "text": "LinkedIn",
+          "dwell_s": 150,
+          "t_s": 485,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.moneycontrol.com/news/business/markets/sensex-nifty-live-12345.html",
+          "title": "Sensex, Nifty Today Live Updates",
+          "text": "Catch all the live updates from the stock market here. Senior analysts share their top picks.",
+          "dwell_s": 160,
+          "t_s": 640,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-05",
+      "category": "real-life",
+      "intent": "Fix the login bug in the checkout API",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://github.com/acme/shop/issues/412",
+          "title": "401 after token refresh - Issue #412",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://stackoverflow.com/questions/5511/jwt-refresh-race",
+          "title": "Race condition when refreshing JWT - Stack Overflow",
+          "text": "Two requests refresh at the same time.",
+          "dwell_s": 110,
+          "t_s": 125,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "http://localhost:3000/checkout",
+          "title": "Acme Shop",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 240,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.flipkart.com/mobiles/pr?sid=tyy",
+          "title": "Mobiles - Buy Products Online at Best Price in India",
+          "text": "Shop for mobiles, checkout offers and EMI options.",
+          "dwell_s": 150,
+          "t_s": 305,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://x.com/home",
+          "title": "Home / X",
+          "text": "",
+          "dwell_s": 70,
+          "t_s": 460,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-06",
+      "category": "real-life",
+      "intent": "Research diabetes care pathways for the clinic project",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://www.who.int/news-room/fact-sheets/detail/diabetes",
+          "title": "Diabetes",
+          "text": "Diabetes is a chronic disease that occurs when the pancreas does not produce enough insulin.",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://pubmed.ncbi.nlm.nih.gov/3344",
+          "title": "Integrated care for type 2 diabetes in India",
+          "text": "",
+          "dwell_s": 180,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.google.com/search?q=hba1c+screening+guidelines+india",
+          "title": "hba1c screening guidelines india - Google Search",
+          "text": "",
+          "dwell_s": 20,
+          "t_s": 390,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.healthline.com/nutrition/best-protein-powder",
+          "title": "The 9 Best Protein Powders",
+          "text": "We care about what you eat. Our dietitians tested 40 powders.",
+          "dwell_s": 170,
+          "t_s": 415,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.netflix.com/title/8123",
+          "title": "Hospital Playlist",
+          "text": "Netflix Official Site Five doctors have been friends since medical school.",
+          "dwell_s": 300,
+          "t_s": 590,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-07",
+      "category": "real-life",
+      "intent": "Plan the Japan trip itinerary",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://www.japan-guide.com/e/e2164.html",
+          "title": "Kyoto Travel Guide",
+          "text": "Kyoto served as Japan's capital from 794 until 1868.",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.booking.com/searchresults.html?ss=Tokyo",
+          "title": "Hotels in Tokyo",
+          "text": "",
+          "dwell_s": 180,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=jj44",
+          "title": "10 days in Tokyo, Kyoto and Osaka - YouTube",
+          "text": "Our full route with costs.",
+          "dwell_s": 500,
+          "t_s": 390,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://techcrunch.com/2026/12/30/ai-agents-funding/",
+          "title": "AI agent startup raises $200M",
+          "text": "The round was led by a group of investors who plan to double down.",
+          "dwell_s": 140,
+          "t_s": 895,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-08",
+      "category": "real-life",
+      "intent": "Write a blog post about circle of competence",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://www.notion.so/Circle-of-Competence-11",
+          "title": "Circle of Competence",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.berkshirehathaway.com/letters/1996.html",
+          "title": "Chairman's Letter - 1996",
+          "text": "To the Shareholders of Berkshire Hathaway Inc.",
+          "dwell_s": 300,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://fs.blog/circle-of-competence/",
+          "title": "Understanding your Circle of Competence",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 710,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.bbc.com/sport/football/live/c99",
+          "title": "Premier League LIVE",
+          "text": "Post-match reaction and live blog from Anfield.",
+          "dwell_s": 150,
+          "t_s": 835,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.instagram.com/reels/",
+          "title": "Instagram",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 990,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-09",
+      "category": "real-life",
+      "intent": "Prepare for the Origin Medical interview",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://originmedical.ai/about",
+          "title": "About - Origin Medical",
+          "text": "",
+          "dwell_s": 90,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.glassdoor.co.in/Interview/index.htm",
+          "title": "Interview Questions",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 95,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.nature.com/articles/s41591",
+          "title": "AI in fetal ultrasound",
+          "text": "",
+          "dwell_s": 160,
+          "t_s": 220,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=pp55",
+          "title": "Joe Rogan interview with Elon Musk - YouTube",
+          "text": "Full interview, two hours and forty minutes.",
+          "dwell_s": 400,
+          "t_s": 385,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.zomato.com/bangalore",
+          "title": "Best Restaurants in Bengaluru",
+          "text": "Order food online from restaurants near you.",
+          "dwell_s": 130,
+          "t_s": 790,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-10",
+      "category": "real-life",
+      "intent": "Reconcile the December invoices",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://books.zoho.in/app/9#/invoices",
+          "title": "Invoices - Zoho Books",
+          "text": "",
+          "dwell_s": 240,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://mail.google.com/mail/u/0/#search/invoice",
+          "title": "Search results - Gmail",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 245,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://netbanking.hdfcbank.com/netbanking/",
+          "title": "Welcome to HDFC Bank NetBanking",
+          "text": "",
+          "dwell_s": 80,
+          "t_s": 310,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.zerodha.com/markets/stocks/",
+          "title": "Stocks - Zerodha",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 395,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://timesofindia.indiatimes.com/entertainment/tamil/movies/news/jailer-2-collection/123.cms",
+          "title": "Jailer 2 box office collection December update",
+          "text": "The film crossed a new mark at the box office this December.",
+          "dwell_s": 160,
+          "t_s": 550,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-11",
+      "category": "real-life",
+      "intent": "Design the onboarding screens for the mobile app",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://www.figma.com/file/99/Onboarding",
+          "title": "Onboarding - Figma",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://mobbin.com/browse/ios/flows",
+          "title": "Onboarding flows - Mobbin",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://dribbble.com/search/onboarding",
+          "title": "Onboarding designs on Dribbble",
+          "text": "",
+          "dwell_s": 90,
+          "t_s": 560,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=oo66",
+          "title": "House tour: a small home with a big design - YouTube",
+          "text": "Architect walks us through a 600 sq ft home and its mobile furniture.",
+          "dwell_s": 420,
+          "t_s": 655,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://apps.apple.com/in/app/candy-crush-saga/id553834731",
+          "title": "Candy Crush Saga on the App Store",
+          "text": "Download the mobile game app loved by millions of players.",
+          "dwell_s": 100,
+          "t_s": 1080,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-12",
+      "category": "real-life",
+      "intent": "Study for the biology exam on cell respiration",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://www.khanacademy.org/science/biology/cellular-respiration-and-fermentation",
+          "title": "Cellular respiration",
+          "text": "Khan Academy",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Krebs_cycle",
+          "title": "Citric acid cycle - Wikipedia",
+          "text": "A series of biochemical reactions that release energy from nutrients.",
+          "dwell_s": 200,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://quizlet.com/552/glycolysis-flash-cards/",
+          "title": "Glycolysis Flashcards",
+          "text": "Quizlet",
+          "dwell_s": 180,
+          "t_s": 610,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_Friends_episodes",
+          "title": "List of Friends episodes - Wikipedia",
+          "text": "Friends is an American television sitcom.",
+          "dwell_s": 150,
+          "t_s": 795,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.gsmarena.com/apple_iphone_18_pro-1.php",
+          "title": "Apple iPhone 18 Pro - Full phone specifications",
+          "text": "Features cell tower aggregation, 6.3 inch display.",
+          "dwell_s": 140,
+          "t_s": 950,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-13",
+      "category": "real-life",
+      "intent": "Draft the vendor contract renewal email",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://mail.google.com/mail/u/0/#drafts",
+          "title": "Drafts - Gmail",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://drive.google.com/drive/folders/11",
+          "title": "Vendor contracts - Google Drive",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.google.com/search?q=notice+period+clause+wording",
+          "title": "notice period clause wording - Google Search",
+          "text": "",
+          "dwell_s": 15,
+          "t_s": 270,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.ign.com/articles/gta-6-review",
+          "title": "GTA 6 Review",
+          "text": "Read our review. Draft verdict by our editors.",
+          "dwell_s": 200,
+          "t_s": 290,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.pinterest.com/",
+          "title": "Pinterest",
+          "text": "",
+          "dwell_s": 90,
+          "t_s": 495,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-14",
+      "category": "real-life",
+      "intent": "Analyse churn data in the spreadsheet",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://docs.google.com/spreadsheets/d/1Ch/edit",
+          "title": "Churn by cohort - Google Sheets",
+          "text": "",
+          "dwell_s": 500,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://exceljet.net/formulas/count-unique-values",
+          "title": "Count unique values - Excel formula",
+          "text": "",
+          "dwell_s": 80,
+          "t_s": 505,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://chatgpt.com/c/11",
+          "title": "Cohort formula help",
+          "text": "",
+          "dwell_s": 100,
+          "t_s": 590,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://economictimes.indiatimes.com/markets/stocks/news/ipo-gmp-today/articleshow/99.cms",
+          "title": "IPO GMP today: data shows strong demand",
+          "text": "Check subscription data and price band.",
+          "dwell_s": 140,
+          "t_s": 695,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.youtube.com/shorts/zz1",
+          "title": "Oddly satisfying - YouTube",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 840,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-15",
+      "category": "real-life",
+      "intent": "Build a chrome extension popup",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://developer.chrome.com/docs/extensions/reference/api/action",
+          "title": "chrome.action - Chrome for Developers",
+          "text": "",
+          "dwell_s": 180,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://github.com/harsh/ext/pull/3",
+          "title": "Popup layout - Pull Request #3",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 185,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.reddit.com/r/mildlyinteresting/comments/88/this_building/",
+          "title": "This building in my town : r/mildlyinteresting",
+          "text": "2.3k votes, 310 comments.",
+          "dwell_s": 90,
+          "t_s": 310,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.myntra.com/shirts",
+          "title": "Shirts - Buy Shirts Online at Best Price",
+          "text": "Shop from top brands.",
+          "dwell_s": 130,
+          "t_s": 405,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-16",
+      "category": "real-life",
+      "intent": "Read about transformer attention and take notes",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "title": "Attention Is All You Need",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://jalammar.github.io/illustrated-transformer/",
+          "title": "The Illustrated Transformer",
+          "text": "",
+          "dwell_s": 500,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.notion.so/ML-notes-1",
+          "title": "ML notes",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 910,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.hindustantimes.com/trending/viral-video-grabs-attention-10177.html",
+          "title": "Viral video of elephant grabs attention",
+          "text": "The clip caught people's attention online. Take a look.",
+          "dwell_s": 130,
+          "t_s": 1115,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.imdb.com/title/tt0418279/",
+          "title": "Transformers (2007) - IMDb",
+          "text": "An ancient struggle between two Cybertronian races.",
+          "dwell_s": 150,
+          "t_s": 1250,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-17",
+      "category": "real-life",
+      "intent": "Write unit tests for the payment service",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://jestjs.io/docs/mock-functions",
+          "title": "Mock Functions - Jest",
+          "text": "",
+          "dwell_s": 160,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://github.com/acme/pay/blob/main/service.ts",
+          "title": "service.ts at main",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 165,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://martinfowler.com/bliki/TestPyramid.html",
+          "title": "Test Pyramid",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 370,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.espncricinfo.com/series/border-gavaskar/scorecard",
+          "title": "IND vs AUS 4th Test full scorecard",
+          "text": "Check the scorecard of the 4th Test.",
+          "dwell_s": 150,
+          "t_s": 495,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.hotstar.com/in/sports/cricket",
+          "title": "Watch Cricket Live Streaming",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 650,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-18",
+      "category": "real-life",
+      "intent": "Compare standing desks and buy one",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://www.ikea.com/in/en/cat/standing-desks-47423/",
+          "title": "Standing desks - IKEA",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.amazon.in/s?k=standing+desk",
+          "title": "Amazon.in : standing desk",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=dd77",
+          "title": "Best standing desks 2026 - YouTube",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 330,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=dd78",
+          "title": "One man standing against a flood - YouTube",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 735,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.theverge.com/2026/12/29/smart-glasses",
+          "title": "Smart glasses are finally good",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 1040,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-19",
+      "category": "real-life",
+      "intent": "Practise guitar chords",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-chords-27596",
+          "title": "Wonderwall chords by Oasis",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=gg88",
+          "title": "8 easy guitar songs - YouTube",
+          "text": "",
+          "dwell_s": 600,
+          "t_s": 305,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=gg89",
+          "title": "Trying every burger in Chennai - YouTube",
+          "text": "",
+          "dwell_s": 500,
+          "t_s": 910,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.facebook.com/marketplace/",
+          "title": "Marketplace",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 1415,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-20",
+      "category": "real-life",
+      "intent": "work",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://docs.google.com/document/d/1W/edit",
+          "title": "Untitled document - Google Docs",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Gantt_chart",
+          "title": "Gantt chart - Wikipedia",
+          "text": "",
+          "dwell_s": 90,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.netflix.com/browse",
+          "title": "Home - Netflix",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 300,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.instagram.com/",
+          "title": "Instagram",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 605,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-21",
+      "category": "real-life",
+      "intent": "File my income tax return",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://eportal.incometax.gov.in/iec/foservices/",
+          "title": "e-Filing Home Page, Income Tax Department",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://cleartax.in/s/section-80c",
+          "title": "Section 80C deductions",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 405,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.google.com/search?q=form+16+part+b+meaning",
+          "title": "form 16 part b meaning - Google Search",
+          "text": "",
+          "dwell_s": 15,
+          "t_s": 560,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.swiggy.com/city/bangalore",
+          "title": "Order food online in Bengaluru",
+          "text": "Free returns on your first order.",
+          "dwell_s": 110,
+          "t_s": 580,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://news.ycombinator.com/",
+          "title": "Hacker News",
+          "text": "",
+          "dwell_s": 140,
+          "t_s": 695,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-22",
+      "category": "real-life",
+      "intent": "Prepare the sprint planning board",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://acme.atlassian.net/jira/software/projects/A/boards/1/backlog",
+          "title": "Backlog - A board - Jira",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://linear.app/acme/cycle/12",
+          "title": "Cycle 12",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 305,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.carwale.com/mahindra-cars/be-6/",
+          "title": "Mahindra BE 6 Price, Images, Mileage",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 430,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.livemint.com/news/india/planning-board-approves-metro-line-1177.html",
+          "title": "Planning board approves new metro line",
+          "text": "State planning board clears Phase 4 of the metro.",
+          "dwell_s": 140,
+          "t_s": 585,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-23",
+      "category": "real-life",
+      "intent": "Find a dermatologist and book an appointment",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://www.practo.com/bangalore/dermatologist",
+          "title": "Best Dermatologists in Bangalore",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.google.com/maps/search/skin+clinic",
+          "title": "skin clinic - Google Maps",
+          "text": "",
+          "dwell_s": 40,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://in.bookmyshow.com/explore/movies-bengaluru",
+          "title": "Movies in Bengaluru: Book Tickets Online",
+          "text": "Book tickets for the latest movies near you.",
+          "dwell_s": 140,
+          "t_s": 250,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.nykaa.com/skin/c/8377",
+          "title": "Skincare Products Online",
+          "text": "",
+          "dwell_s": 130,
+          "t_s": 395,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-24",
+      "category": "real-life",
+      "intent": "Outline the keynote on AI in healthcare",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://www.thelancet.com/journals/landig/home",
+          "title": "The Lancet Digital Health",
+          "text": "",
+          "dwell_s": 160,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.statnews.com/2026/12/10/hospital-ai-triage/",
+          "title": "Hospitals put AI triage to the test",
+          "text": "",
+          "dwell_s": 180,
+          "t_s": 165,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://docs.google.com/presentation/d/1K/edit",
+          "title": "Keynote - Google Slides",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 350,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.theverge.com/2026/12/28/ai-girlfriend-apps",
+          "title": "The year of AI companions",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 655,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.tiktok.com/@chef/video/1",
+          "title": "One pan pasta",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 810,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-25",
+      "category": "real-life",
+      "intent": "Edit the podcast episode",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://www.descript.com/project/33",
+          "title": "Episode 12 - Descript",
+          "text": "",
+          "dwell_s": 500,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ee99",
+          "title": "How to remove background noise in audio - YouTube",
+          "text": "Clean up your podcast audio.",
+          "dwell_s": 300,
+          "t_s": 505,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ee98",
+          "title": "Naruto episode 12 reaction - YouTube",
+          "text": "",
+          "dwell_s": 400,
+          "t_s": 810,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://9gag.com/",
+          "title": "9GAG",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 1215,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-26",
+      "category": "real-life",
+      "intent": "Refactor the database migration script",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://www.postgresql.org/docs/current/ddl-alter.html",
+          "title": "Modifying Tables - PostgreSQL",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://dba.stackexchange.com/questions/12/lock-timeout",
+          "title": "Lock timeout during ALTER TABLE",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.business-standard.com/india-news/migration-to-cities-rises-126.html",
+          "title": "Migration to cities rises in 2026: survey",
+          "text": "More families move from villages to cities.",
+          "dwell_s": 150,
+          "t_s": 330,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.twitch.tv/directory",
+          "title": "Browse - Twitch",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 485,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-27",
+      "category": "real-life",
+      "intent": "relax and watch a movie",
+      "strictness": "relaxed",
+      "visits": [
+        {
+          "url": "https://www.netflix.com/browse",
+          "title": "Home - Netflix",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.imdb.com/chart/top/",
+          "title": "IMDb Top 250 Movies",
+          "text": "",
+          "dwell_s": 100,
+          "t_s": 305,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=mm10",
+          "title": "Official trailer - YouTube",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 410,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.primevideo.com/detail/0A",
+          "title": "Prime Video",
+          "text": "",
+          "dwell_s": 600,
+          "t_s": 565,
+          "via": "load",
+          "label": "serves-intent"
+        }
+      ]
+    },
+    {
+      "id": "rl-28",
+      "category": "real-life",
+      "intent": "Translate the patient leaflet into Tamil",
+      "strictness": "balanced",
+      "visits": [
+        {
+          "url": "https://translate.google.com/?sl=en&tl=ta",
+          "title": "Google Translate",
+          "text": "",
+          "dwell_s": 90,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://ta.wiktionary.org/wiki/medicine",
+          "title": "medicine",
+          "text": "",
+          "dwell_s": 60,
+          "t_s": 95,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://docs.google.com/document/d/1T/edit",
+          "title": "Leaflet (Tamil) - Google Docs",
+          "text": "",
+          "dwell_s": 300,
+          "t_s": 160,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=tt11",
+          "title": "Top 10 Tamil songs 2026 - YouTube",
+          "text": "",
+          "dwell_s": 500,
+          "t_s": 465,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.behindwoods.com/tamil-movies/",
+          "title": "Tamil Movies, Reviews, News",
+          "text": "",
+          "dwell_s": 140,
+          "t_s": 970,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    },
+    {
+      "id": "rl-29",
+      "category": "real-life",
+      "intent": "Set up the CI pipeline for the iOS app",
+      "strictness": "strict",
+      "visits": [
+        {
+          "url": "https://docs.github.com/en/actions/use-cases-and-examples",
+          "title": "Use cases and examples - GitHub Docs",
+          "text": "",
+          "dwell_s": 200,
+          "t_s": 0,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://developer.apple.com/documentation/xcode/distributing",
+          "title": "Distributing your app",
+          "text": "",
+          "dwell_s": 150,
+          "t_s": 205,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://docs.fastlane.tools/",
+          "title": "fastlane docs",
+          "text": "",
+          "dwell_s": 120,
+          "t_s": 360,
+          "via": "load",
+          "label": "serves-intent"
+        },
+        {
+          "url": "https://www.macrumors.com/2026/12/30/ios-27-wallpapers/",
+          "title": "Download the new iOS 27 wallpapers",
+          "text": "",
+          "dwell_s": 130,
+          "t_s": 485,
+          "via": "load",
+          "label": "drift"
+        },
+        {
+          "url": "https://www.makemytrip.com/flights/",
+          "title": "Flight booking",
+          "text": "",
+          "dwell_s": 160,
+          "t_s": 620,
+          "via": "load",
+          "label": "drift"
+        }
+      ]
+    }
+  ]
+}

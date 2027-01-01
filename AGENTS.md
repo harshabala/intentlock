@@ -141,7 +141,7 @@ Intervention must:
 
 Language examples:
 - “What are you trying to achieve?”
-- “You are drifting from your intent.”
+- “This feels like a drift from your goal.”
 - “Continue anyway?”
 
 ---

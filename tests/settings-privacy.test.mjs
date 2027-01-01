@@ -50,7 +50,7 @@ async function loadSettings(client, { hash = '', reply = () => undefined, sent =
   const page = { ...h.chrome, runtime: Object.create(h.chrome.runtime, {
     sendMessage: { value(message, callback) {
       sent.push(message);
-      if (message.type === 'GET_ENGINE_STATUS' || message.type === 'TEST_ENGINE') {
+      if (['GET_ENGINE_STATUS', 'TEST_ENGINE', 'LIST_MODELS'].includes(message.type)) {
         queueMicrotask(() => callback?.(reply(message)));
         return;
       }
@@ -223,7 +223,8 @@ test('a saved key is never shown and never leaves with a test of another endpoin
     baseUrl: 'https://one.example/v1/chat', authType: 'bearer', apiStyle: 'openai' };
   h.session.llmApiKey = 'synthetic-secret';
   const sent = [];
-  const document = await loadSettings(client, { sent, reply: () => ({ status: 'ok', ok: true, ms: 5 }) });
+  const document = await loadSettings(client, { sent, reply: message => message.type === 'LIST_MODELS'
+    ? { status: 'ok', ok: false, unlisted: true } : { status: 'ok', ok: true, ms: 5 } });
   assert.equal(document.getElementById('api-key').value, '');
   assert.match(document.getElementById('api-key').placeholder, /saved in session/);
   assert.doesNotMatch(document.body.textContent, /synthetic-secret/);
@@ -330,4 +331,29 @@ test('#ai and #sites open their panel and move focus to it', async () => {
     assert.equal(document.getElementById(panel).hidden, false);
     assert.equal(document.activeElement.id, trigger);
   }
+});
+
+test('the models are the ones the key can use, and a retired one has to be replaced before saving', async () => {
+  h.local.llmProviderConfig = { providerId: 'gemini', customLabel: '', model: 'retired-model',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/models', authType: 'query', apiStyle: 'gemini' };
+  h.session.llmApiKey = 'synthetic-gemini-key-000';
+  const sent = [];
+  const document = await loadSettings(client, { sent, reply: message => ({
+    GET_ENGINE_STATUS: { status: 'ok', engine: 'cloud', providerId: 'gemini', model: 'retired-model', state: 'model_gone' },
+    LIST_MODELS: { status: 'ok', ok: true, models: ['model-a', 'model-b'] },
+  })[message.type] });
+  const at = id => document.getElementById(id);
+  assert.match(at('ai-fallback-reason').textContent, /no longer offers retired-model/);
+  assert.equal(sent.some(message => message.type === 'LIST_MODELS'), false, 'nothing is asked until the panel opens');
+  at('ai-disclosure-btn').click();
+  await until(() => /retired-model is no longer offered/.test(at('model-note').textContent));
+  assert.doesNotMatch(JSON.stringify(sent), /synthetic-gemini-key/);
+  assert.deepEqual(at('model-select').children.map(option => option.value), ['', 'model-a', 'model-b']);
+  at('save-provider-btn').click();
+  await until(() => /Pick a model first/.test(at('provider-status').textContent));
+  at('model-select').value = 'model-b';
+  at('model-select').dispatchEvent({ type: 'change' });
+  at('save-provider-btn').click();
+  await until(() => h.local.llmProviderConfig.model === 'model-b');
+  await h.send({ type: 'DELETE_ALL_DATA' });
 });

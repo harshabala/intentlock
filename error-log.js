@@ -33,7 +33,7 @@ export function classifyApiError(status, bodyText = '', providerId = 'unknown') 
   let code = 'api_error';
   let message = `API request failed (${status || 'network error'}).`;
 
-  if (status === 401 || lower.includes('invalid api key') || lower.includes('incorrect api key')) {
+  if (status === 401 || lower.includes('invalid api key') || lower.includes('incorrect api key') || lower.includes('api key not valid')) {
     code = 'invalid_api_key';
     message = 'API key is invalid or unauthorized. Check your key in Settings.';
   } else if (status === 403) {
@@ -44,7 +44,7 @@ export function classifyApiError(status, bodyText = '', providerId = 'unknown') 
     message = 'API quota or rate limit exceeded. Usage may be full — try again later or check your provider billing.';
   } else if (status === 404 || lower.includes('not found')) {
     code = 'not_found';
-    message = 'API endpoint or model not found. Check model name and endpoint in Advanced settings.';
+    message = 'The provider does not offer this model or address. Pick a model in Settings.';
   } else if (status === 400) {
     code = 'bad_request';
     message = 'API rejected the request. Configuration may be incorrect.';
@@ -144,7 +144,7 @@ export async function logError({ type = ERROR_TYPES.RUNTIME, message, details = 
     source,
   };
 
-  console.error(`[IntentLock:${type}] ${entry.message}`, entry.details || '');
+  console.error(`[IntentLock:${type}] ${entry.message}`, entry.details ? JSON.stringify(entry.details) : '');
 
   if (typeof chrome === 'undefined' || !chrome.storage?.local) {
     return Promise.resolve(entry);

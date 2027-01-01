@@ -6,8 +6,10 @@ import { configure, onboard, start, visit } from '../../tests/browser/steps.mjs'
 const out = process.env.INTENTLOCK_CHECKIN_SHOT;
 const cardHost = '#intentlock-checkin-host';
 
+// Skipped before the browser starts: a journey that loads no page counts as a failure.
+test.skip(!out, 'set INTENTLOCK_CHECKIN_SHOT to a png path');
+
 test('capture the check-in card', async ({ journey }) => {
-  test.skip(!out, 'set INTENTLOCK_CHECKIN_SHOT to a png path');
   await mkdir(dirname(out), { recursive: true });
   const home = await onboard(journey);
   await configure(journey);

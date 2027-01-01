@@ -17,9 +17,10 @@ export function installLockWarning(s) {
       const result = await s.storageGet(['activeSession', INTERVENTION_STATE_KEY, 'trackingEnabled']);
       const session = result.activeSession;
       if (result.trackingEnabled === false || !session?.isActive || !wantsWarning(session, tabId, decision)) return false;
-      if (s.stateForTab(s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]), tabId, session.id)) return false;
-
       const tab = await s.getTab(tabId);
+      const lock = s.stateForTab(s.cloneInterventionStates(result[INTERVENTION_STATE_KEY]), tabId, session.id);
+      if (lock && !s.hasLeftLock(lock, tab)) return false;
+
       const host = s.tabHost(tab);
       // The tab moved on while the check ran; its new page gets its own check.
       if (check?.host && check.host !== host) return true;
@@ -53,6 +54,23 @@ export function installLockWarning(s) {
       return true;
     });
   }
+
+  /** The page in this tab turned out to fit the task, so its countdown stops. Other tabs keep theirs. */
+  s.cancelLockWarning = function cancelLockWarning(tabId, host) {
+    return s.enqueueSessionMutation(async () => {
+      const { activeSession: session } = await s.storageGet(['activeSession']);
+      const warning = session?.isActive ? session.lockWarnings?.[host] : null;
+      if (!warning?.tabIds?.includes(tabId)) return;
+      warning.tabIds = warning.tabIds.filter((id) => id !== tabId);
+      if (!warning.tabIds.length) {
+        delete session.lockWarnings[host];
+        chrome.alarms.clear(`${LOCK_WARNING_ALARM}${host}`);
+      }
+      if (session.checkins?.pending?.[tabId]?.lockAt) delete session.checkins.pending[tabId];
+      await s.storageSet({ activeSession: session });
+      await s.sendTabMessage(tabId, { type: 'HIDE_CHECKIN' });
+    });
+  };
 
   s.lockOrWarn = async function lockOrWarn(reason, tabId, details = {}) {
     if (await warn(reason, tabId, details)) return null;

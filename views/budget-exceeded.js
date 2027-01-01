@@ -29,7 +29,7 @@ export function render(ctx, data) {
       return over ? CELL.drift : CELL.remaining;
     }));
     find('overrun-msg').textContent = over
-      ? `Your ${session.timeBudget}-minute budget has elapsed. Extend intentionally or wrap up and review your report.`
+      ? `You gave yourself ${session.timeBudget} minutes and they're up. Take a little more, or wrap up and see how it went.`
       : `${GRACE_MINUTES}-minute grace window armed. Return to your active session.`;
     find('grace-btn').hidden = !over;
     find('grace-return-link').hidden = over;

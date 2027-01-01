@@ -1,7 +1,5 @@
 # Task 1: API Key Migration and Secure Session Storage Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** Secure the OpenAI API key by storing it in `chrome.storage.session` instead of `chrome.storage.local`, implement migration on startup/options load, update options UI text/notice, and update the test runner to mock session storage correctly.
 
 **Architecture:** We will update `llm.js`'s `getApiKey()` helper to read from session storage with a local storage fallback. In `background.js` startup, we will check if a key exists in local storage and migrate it to session storage. In `options.js`, we will handle options load migration, saving to session storage, and clearing session storage on reset. In `options.html`, we will update the text description and add a notice. In `newtab.js`, we will check the API key from session storage with fallback. In `tests/llm.test.mjs`, we will update the mock to include `chrome.storage.session`.

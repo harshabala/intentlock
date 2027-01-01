@@ -9,7 +9,6 @@ import {
   buildDefaultPolicy,
   mergePolicyWithIntent,
   resolveDomainPolicy,
-  getEffectiveBlockList,
   evaluatePolicyDrift,
   isUrlAligned,
 } from '../heuristic-policy.js';
@@ -177,21 +176,6 @@ test('linkedin.com resolves to allow for any policy (professional_network defaul
 
 test('null policy in resolveDomainPolicy returns neutral without throwing', () => {
   assert.equal(resolveDomainPolicy('youtube.com', null), 'neutral');
-});
-
-test('getEffectiveBlockList includes youtube.com for strict policy', () => {
-  const policy = buildDefaultPolicy('coding', 'strict');
-  const list = getEffectiveBlockList(policy);
-  assert.ok(Array.isArray(list));
-  assert.ok(list.includes('youtube.com'), 'youtube.com should be in block list');
-  assert.ok(list.includes('twitter.com'), 'twitter.com should be in block list');
-});
-
-test('getEffectiveBlockList excludes customAllowDomains', () => {
-  const policy = buildDefaultPolicy('coding', 'strict');
-  policy.customAllowDomains = ['youtube.com'];
-  const list = getEffectiveBlockList(policy);
-  assert.ok(!list.includes('youtube.com'), 'customAllowDomains should not be in block list');
 });
 
 test('mergePolicyWithIntent auto-classifies job_search text', () => {
@@ -369,34 +353,8 @@ test('quarterly report in Google Docs stays aligned after two minutes', () => {
 });
 
 import {
-  SETUP_WIZARD_STEPS,
-  getCategoryPolicyOptions,
   migrateLegacyDistractionSites,
 } from '../heuristic-policy.js';
-
-test('SETUP_WIZARD_STEPS has exactly 4 steps with correct ids', () => {
-  assert.equal(SETUP_WIZARD_STEPS.length, 4);
-  assert.deepEqual(SETUP_WIZARD_STEPS.map(s => s.id), ['intent', 'category', 'strictness', 'review']);
-});
-
-test('each wizard step has title and description', () => {
-  for (const step of SETUP_WIZARD_STEPS) {
-    assert.ok(typeof step.title === 'string' && step.title.length > 0);
-    assert.ok(typeof step.description === 'string' && step.description.length > 0);
-  }
-});
-
-test('getCategoryPolicyOptions returns entries for all site categories', () => {
-  const opts = getCategoryPolicyOptions('coding');
-  assert.ok(Array.isArray(opts));
-  assert.ok(opts.length >= 20);
-  for (const o of opts) {
-    assert.ok(typeof o.siteCategoryId === 'string');
-    assert.ok(typeof o.label === 'string');
-    assert.ok(Array.isArray(o.choices));
-    assert.ok(['block', 'warn', 'allow'].includes(o.recommended));
-  }
-});
 
 test('migrateLegacyDistractionSites with default 8 domains returns deep_work balanced policy', () => {
   const legacy = ['twitter.com', 'x.com', 'facebook.com', 'reddit.com',

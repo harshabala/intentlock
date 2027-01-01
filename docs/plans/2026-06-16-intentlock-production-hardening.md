@@ -1,7 +1,5 @@
 # IntentLock Production Hardening Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** Secure the OpenAI API key, verify the override cooldown logic with tests, implement a premium onboarding wizard, scope down extension permissions, and prepare Chrome Web Store assets for production readiness.
 
 **Architecture:** We will use `chrome.storage.session` to secure the API key in memory so that it is automatically cleared when the browser is closed, while providing automatic migration from `chrome.storage.local`. We will write a Node test suite `tests/cooldown.test.mjs` to test cooldown behaviors, build an inline CSS-designed onboarding wizard in `newtab.html/js/css`, scope down host permissions in `manifest.json`, and write documentation for store assets.

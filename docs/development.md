@@ -59,7 +59,7 @@ node --test --test-reporter=spec tests/*.test.mjs
 
 # Manifest, runtime reference, workflow, packaging, and version checks
 npm run verify:static
-npm run validate:version -- v1.6.0
+npm run validate:version -- v2.0.0
 
 # Deterministic release artifact (writes to dist/ by default)
 npm run package
@@ -81,7 +81,7 @@ npm run screenshots:store         # real 1280x800 store shots into store/screens
 
 See [browser journeys](browser-journeys.md) for the pinned browser, isolation,
 actual coverage, historical results and setup failures. See
-[manual acceptance for 1.6.0](manual-acceptance.md) for lifecycle, real-time and
+[manual acceptance, written for 1.6.0](manual-acceptance.md) for lifecycle, real-time and
 accessibility checks, and [pilot preparation](pilot/README.md) for the voluntary
 seven-day protocol. Neither automated success nor preparation means a pilot ran.
 
@@ -192,12 +192,13 @@ No other files need to change — the settings grid and policy schema pick it up
      id: 'my_provider',
      label: 'My Provider',
      apiStyle: 'openai',   // 'openai' | 'gemini' | 'ollama'
-     defaultModel: 'my-model',
      defaultBaseUrl: 'https://api.example.com/v1/chat/completions',
      authType: 'bearer',
      isLocal: false,
    }
    ```
+   There is no default model. Settings asks the provider which models the key can use (`listProviderModels`);
+   check that `modelListUrl` finds the list for the new endpoint.
 2. Add it to the `<select>` in `options.html` if it needs a dedicated UI entry (custom provider flow handles most cases already)
 3. Add provider validation tests in `tests/providers.test.mjs`
 
@@ -205,7 +206,7 @@ No other files need to change — the settings grid and policy schema pick it up
 
 ## Security notes
 
-These notes describe current 1.6.0 source, not a completed security audit.
+These notes describe current 2.0.0 source, not a completed security audit.
 Earlier 1.5.1 remediation work was not all merged; do not inherit its guarantees.
 
 - The manifest permits packaged scripts and broad HTTP/HTTPS page access.
@@ -251,7 +252,7 @@ Earlier 1.5.1 remediation work was not all merged; do not inherit its guarantees
 **LLM not triggering?**
 - Settings → LLM provider — confirm provider + key are saved
 - Settings → Diagnostics — check for `api_error`, `quota_exceeded`, `invalid_api_key`
-- The `drift-cache.js` caches results for 60 seconds; wait or reload the session to force a fresh check
+- `drift-cache.js` keeps one verdict per page, intent and title for 30 minutes in the worker's memory; start a new session to force a fresh check
 
 **Policy not loading?**
 - Open Service Worker console → `chrome.storage.local.get(['heuristicPolicy'], console.log)`

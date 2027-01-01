@@ -19,6 +19,15 @@ async function ask(journey, path = '/watch') {
 
 const activeCheckins = async (journey) => (await journey.storage()).activeSession.checkins;
 
+test('a video that is not playing raises no question until it plays', async ({ journey }) => {
+  await begin(journey);
+  const page = await visit(journey, 'video.localhost', '/still');
+  await page.waitForTimeout(2500);
+  await expect(page.locator(cardHost)).not.toBeVisible();
+  await page.evaluate(() => document.querySelector('video').play());
+  await expect(page.locator(cardHost)).toBeVisible();
+});
+
 test('a video unrelated to the intent gets a non-blocking check-in; "yes" lasts for this session only', async ({ journey }) => {
   const { home } = await begin(journey);
   const page = await ask(journey);
@@ -26,7 +35,7 @@ test('a video unrelated to the intent gets a non-blocking check-in; "yes" lasts 
   try {
     // It names the intent and says why; it is not the lock.
     await expect.poll(() => card.read('.intent', 'this.textContent')).toContain(intent);
-    await expect.poll(() => card.read('#intentlock-checkin-why', 'this.textContent')).toContain('watching a video');
+    await expect.poll(() => card.read('#intentlock-checkin-why', 'this.textContent')).toContain('This video feels like a drift');
     await expect(page.locator(lockHost)).not.toBeVisible();
     await expect(page.locator('main')).not.toHaveAttribute('inert', '');
     await page.locator('#work-action').click(); // the page stays usable

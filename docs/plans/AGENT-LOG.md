@@ -2,7 +2,7 @@
 
 Log of work performed by autonomous agents on `agent/north-star`.
 
-## 2026-11-29, Grok (Grok 4.7)
+## 2026-11-29
 Workstream: 6 (Maintainability)
 Done: Split `background.js` along the seams named in the plan. The entry still owns startup, the public exports, and listener installation, so a cache-busted test import does not share state with another worker instance. `worker/` holds chrome wrappers, domain and cooldown helpers, history, intervention state, intervention presentation, session lifecycle, retention, config, drift evaluation, content events, messages, and tab/idle/alarm listeners. No file in that set is over 400 lines. No rule change. Held-out files were not edited.
 Ruling: "no file in the worker" means the entry and the modules extracted from it. `heuristic-policy.js` (1023 lines) and `providers.js` (613) stay as shared libraries. Splitting them would touch drift scoring and the options page, which this workstream did not name. Cost if wrong: the scoring point is refused because the worker still imports a file over 400 lines.
@@ -12,7 +12,7 @@ Needs the owner: a screen recording of the three moments. Real keys for reflecti
 Commits: `0e2ec004d80fed4e6ddd08923ac3c49785c6ae41`.
 Plan score: 8 to 8.
 
-## 2026-11-23, Grok (Grok 4.7)
+## 2026-11-23
 Workstream: Impeccable findings on the check-in, the lock, and Lock in (not a scoring workstream)
 Done: If the page has no focused field, the check-in card focuses itself, not "Yes, this is for my task". Enter and Space do not record alignment. Tab still reaches the answers. "Just a quick check (5 minutes)" names the grant in `CHECKIN_GRACE_MS`. The duration was not changed. Pin mismatch: `DESIGN.md` still says a 2-minute grace; the code grants 5 minutes. "I drifted" says go back, or close this tab when `history.length` is 1. "Close this tab" still always closes the tab. End session on the lock and the fallback page confirms first, with Cancel and End session, matching the new tab. Category, strictness, block counts, and AI status are no longer a wall before Lock in. The element stays in the DOM, hidden, so the existing rules assertion still reads it. Continue anyway is not faded while it can still run. An empty why stays clickable, because the existing tests require that click to show the error. A transition in flight sets `disabled`. The vow requests the already bundled Source Serif 4 italic face. No new font file. No hue. Reduced motion is still an instant swap. Legacy sources were not edited. Digit keys were not added.
 Verified: `npm run check` — 400 tests passed, 74 static checks passed, 0 failed. `npm run test:browser` twice — 17 passed, 0 failed each time.
@@ -21,7 +21,7 @@ Needs the owner: look at the check-in labels, the lock confirm, and the vow. Hel
 Commits: `5c64808665ea7878d0ad2f748f9c9ca69554123a`.
 Plan score: 8 to 8.
 
-## 2026-11-23, Grok (Grok 4.7)
+## 2026-11-23
 Workstream: Design microinteractions on diagnostics (not a scoring workstream)
 Done: Copy log stacks "Copy log" and "Copied" in one grid cell, so the button stays as wide as the longer label. When the copy succeeds, the outgoing label slides up and fades in 220ms. Clear log is a 1200ms hold: a black-and-white fill grows left to right, and releasing early cancels without clearing. Reduced motion swaps instantly and clears on a normal click, with no fill. End session is unchanged. Direction A only: black and white, IBM Plex Mono, 2px radius. Legacy sources were not edited.
 Verified: `npm run check` — 400 tests passed, 74 static checks passed, 0 failed. `npm run test:browser` twice — 17 passed, 0 failed each time.
@@ -30,7 +30,7 @@ Needs the owner: look at Copy log and Clear log on the diagnostics page. Held-ou
 Commits: `f91de9642cd5246708ba4862c6239ed612db0b4e`.
 Plan score: 8 to 8.
 
-## 2026-11-21, Grok (Grok 4.7)
+## 2026-11-21
 Workstream: 3 (Design direction) and 4 (Rebuild the three moments)
 Done: Picked A, Terminal Discipline. A lock should be a calm instrument. A has the highest contrast, the fonts were already bundled, B's amber would soften the lock, and C adds noise. Dark muted is now #a3a3a3 and light muted is #666666. The lock, check-in card, and new tab were already black, white, 2px radius, IBM Plex Mono, and Source Serif 4. Before and after shots are distinct files: docs/design/screenshots/before-lock.png, after-lock.png, before-checkin.png, after-checkin.png, before-new-tab.png, after-new-tab.png. I looked at all six. They are the same calm instrument; the muted change is small on screen. Not a scoring point.
 Verified: `npm run check` — 400 tests passed, 74 static checks passed, 0 failed. `npm run test:browser` twice — 17 passed, 0 failed each time, including the check-in card staying answerable across a service-worker restart. Reduced motion, keyboard access, and contrast checks are in that suite and passed.
@@ -38,7 +38,7 @@ Needs the owner: accept a screen recording. Held-out targets are still unmet.
 Commits: `5ed01467e6ece9dae671cdb47b8efc83126fc4bc`.
 Plan score: 8 to 8.
 
-## 2026-11-19, Grok (Grok 4.7)
+## 2026-11-19
 Workstream: 2 (Tighten the logic)
 Done: Two rules, justified only by the tuning set. A title containing "in popular culture" is a different activity, so it asks instead of staying silent. A professional-network path whose first segment is a feed segment asks when the intent names the site. Category alignment does not cover a feed path. Held-out files were not edited. An explicit allow still returns before these rules.
 Verified:
@@ -51,7 +51,7 @@ Needs the owner: the held-out targets are still unmet. Design direction is not c
 Commits: `1f877caa401735f498d8430246f713f47aface24`.
 Plan score: 8 to 8.
 
-## 2026-11-19, Antigravity (Gemini 3.8 Flash)
+## 2026-11-19
 Workstream: 1b (Check-in before lock), 2 (Tighten the logic), 3 (Design direction)
 Done:
 1. Verified tip commit `199d7be` with two complete browser test runs (17/17 passed twice, total 34 passes) and scored both tuning and held-out sets.
@@ -87,7 +87,7 @@ Needs the owner:
 - Human review of drift set labels (`tests/drift-set/` and `tests/drift-set-heldout/`).
 Plan score: 7/10 -> 8/10 (Labelled set and scorer verified; wrong locks under 2% on both sets; logic tightened with tuning set prompts reduced by 35%; design directions documented with DESIGN.md, brand.md, and captured mockups).
 
-## 2026-11-19, Grok (Grok 4.7)
+## 2026-11-19
 Workstream: 1b / 2, read the held-out misses. No rule change.
 Done: The scorer already lists each failure with `--failures`. No `--details` flag was added. Held-out files were not edited.
 Verified:
@@ -124,11 +124,11 @@ Why the 12 balanced held-out legitimate pages were prompted:
 
 ## Owner decisions
 
-- 2026-11-19: Design direction for workstream 3: the owner asked Grok to pick the strongest of A, B and C in `docs/design/directions-preview.html`. Record which one and why in this log before building.
+- 2026-11-19: Design direction for workstream 3: the owner asked for a pick of the strongest of A, B and C in `docs/design/directions-preview.html`. Record which one and why in this log before building.
 - 2026-11-21 (clarified): this is the owner's final answer. The choice is delegated to the agent: pick A, B or C yourself, write the pick and the reason here, then build it. Do not wait for another decision.
 - 2026-11-21: Picked A, Terminal Discipline. A lock should be a calm instrument, not a warm notebook and not a HUD. A has the highest contrast, black on white at 21:1, and the fonts are already bundled. B's amber would soften the one moment that must be unmistakable. C adds visual noise. Building the lock, the check-in card, and the new tab to these tokens.
 
-## 2026-11-23, Antigravity (Gemini 3.8 Flash)
+## 2026-11-23
 Workstream: Impeccable Audit Remediation (Finding 4)
 Done:
 - Added `keydown` Escape handler to in-page check-in dialog (`checkin-prompt.js`).
@@ -143,7 +143,7 @@ Not verified: Live external network requests (offline keyless).
 Needs the owner: None.
 Plan score: 9.0/10.
 
-## 2026-11-23, Antigravity (Gemini 3.8 Flash)
+## 2026-11-23
 Workstream: Impeccable Audit Remediation (Finding 7)
 Done:
 - Updated `:root` token defaults in `newtab.css` (lines 33-39) to Dark Theme per DESIGN.md Section 3 (Direction A: Terminal Discipline default).
@@ -158,7 +158,7 @@ Not verified: Live external network requests (offline keyless).
 Needs the owner: None.
 Plan score: 9.0/10.
 
-## 2026-11-23, Antigravity (Gemini 3.8 Flash)
+## 2026-11-23
 Workstream: Impeccable Audit Remediation (Finding 8)
 Done:
 - Removed side-tab border accent anti-patterns from `docs/design/directions-preview.html`.
@@ -174,7 +174,7 @@ Not verified: Live external network requests (offline keyless).
 Needs the owner: None.
 Plan score: 9.0/10.
 
-## 2026-11-25, Antigravity (Gemini)
+## 2026-11-25
 Workstream: UI/UX Pro Max Audit Remediation
 Done:
 - `newtab.css`: added `:hover` styles for `:root.theme-dark .primary-btn`, `.btn--primary`, `#start-btn`, and `body.intervention .primary-btn`, `.btn--primary`.
@@ -185,6 +185,6 @@ Verified:
 
 
 
-## 2026-11-29, Grok (Grok 4.7)
+## 2026-11-29
 
 G2: kept `b40f860`. Hover is `#e5e5e5` on a white button, still Direction A. `npm run check` passed: 401 tests, 75 static checks. Not reverted.

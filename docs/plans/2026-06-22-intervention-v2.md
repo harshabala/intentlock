@@ -1,7 +1,5 @@
 # Intervention V2 — Tighten Drift Flow
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task.
-
 **Goal:** Complete the partial intervention pipeline: LLM confidence gating, drift caching, per-page dwell time, SPA navigation tracking, and in-page overlay intervention (tab hijack as fallback).
 
 **Architecture:** Content script module (`content.js`) imports `page-tracker.js` (dwell + SPA) and `intervention-overlay.js` (shadow-DOM UI). Background receives `CONTENT_EVENT` messages, logs enriched events, and calls `evaluateDrift`. `triggerIntervention` tries overlay via `tabs.sendMessage` first; falls back to `intervention.html` tab replacement. `drift-cache.js` provides in-memory TTL cache for LLM drift checks. `drift.js` exports shared `DRIFT_CONFIDENCE_THRESHOLD = 0.7`.

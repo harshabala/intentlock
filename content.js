@@ -29,30 +29,69 @@ function setSessionPaused(session) {
   applyTrackerIdle();
 }
 
+// A page that was open while the extension was reloaded keeps this old script, and every call to the
+// extension throws from then on.
+const RELOADED_MESSAGE = 'IntentLock was updated. Reload this page.';
+
 function sendRuntimeMessage(message) {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      const error = chrome.runtime.lastError;
-      resolve({ response, error: error ? new Error(error.message) : null });
-    });
+    try {
+      chrome.runtime.sendMessage(message, (response) => {
+        const error = chrome.runtime.lastError;
+        resolve({ response, error: error ? new Error(error.message) : null });
+      });
+    } catch {
+      resolve({ error: new Error(RELOADED_MESSAGE) });
+    }
   });
 }
 
 function sendContentEvent(payload) {
-  chrome.runtime.sendMessage({
-    type: 'CONTENT_EVENT',
-    payload,
-  }, () => {
-    void chrome.runtime.lastError;
-  });
+  try {
+    chrome.runtime.sendMessage({
+      type: 'CONTENT_EVENT',
+      payload,
+    }, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    stopTracking();
+  }
 }
 
-// Local page signals for the topic check. Only the title, the meta description or first heading
-// (300 characters at most) and whether a video is present; the worker keeps them in memory only.
-function sendPageSignals(url = globalThis.location?.href) {
+// Page signals for the topic check. Only the title, the meta description or first heading
+// (300 characters at most) and whether a video is playing; the worker keeps them in memory only.
+// Single-page sites change the address first and the title a moment later, so the title is read after a
+// short wait and once more in case it was late.
+const SIGNALS_SETTLE_MS = 800;
+const SIGNALS_LATE_MS = 4000;
+let signalTimers = [];
+let sentSignals = '';
+
+// A page that merely contains a video is not being watched.
+const isPlaying = (video) => !video.paused && !video.ended;
+
+function stopPageSignals() {
+  signalTimers.forEach(clearTimeout);
+  signalTimers = [];
+}
+
+function watchPageSignals(settleMs) {
+  stopPageSignals();
+  if (settleMs) signalTimers.push(setTimeout(sendPageSignals, settleMs));
+  else sendPageSignals();
+  signalTimers.push(setTimeout(sendPageSignals, SIGNALS_LATE_MS));
+}
+
+function sendPageSignals() {
   try {
     const doc = globalThis.document;
+    const url = globalThis.location?.href;
     if (!doc || !url) return;
+    const hasVideo = Array.from(doc.querySelectorAll?.('video') || []).some(isPlaying);
+    const seen = `${url}\n${doc.title}\n${hasVideo}`;
+    if (seen === sentSignals) return;
+    sentSignals = seen;
     const description = doc.querySelector?.('meta[name="description"]')?.content || '';
     const heading = doc.querySelector?.('h1')?.textContent || '';
     const snippet = `${heading} ${description}`.replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -61,7 +100,7 @@ function sendPageSignals(url = globalThis.location?.href) {
       url,
       pageTitle: String(doc.title || '').slice(0, 200),
       pageText: snippet,
-      hasVideo: Boolean(doc.querySelector?.('video')),
+      hasVideo,
     });
   } catch {
     // Signals are optional; the rules fall back to URL evidence.
@@ -73,7 +112,7 @@ function ensureTracker() {
   pageTracker = createPageTracker({
     onReport: (payload) => {
       sendContentEvent(payload);
-      if (payload.actionType === 'SPA_NAVIGATION') sendPageSignals(payload.navigationUrl || payload.url);
+      if (payload.actionType === 'SPA_NAVIGATION') watchPageSignals(SIGNALS_SETTLE_MS);
     },
   });
   applyTrackerIdle();
@@ -125,8 +164,11 @@ function ensureOverlay() {
 function startTracking() {
   if (trackingActive) return;
   trackingActive = true;
+  sentSignals = '';
   ensureTracker().start();
-  sendPageSignals();
+  watchPageSignals(0);
+  // Media events do not bubble, so this listens on the way down.
+  globalThis.document?.addEventListener?.('play', sendPageSignals, true);
 }
 
 function ensureCheckin() {
@@ -146,6 +188,8 @@ function ensureCheckin() {
 function stopTracking() {
   if (!trackingActive) return;
   trackingActive = false;
+  globalThis.document?.removeEventListener?.('play', sendPageSignals, true);
+  stopPageSignals();
   if (pageTracker) pageTracker.stop();
 }
 

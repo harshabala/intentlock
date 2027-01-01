@@ -14,19 +14,16 @@
 | `INTENT_CATEGORIES` | `IntentCategory[]` | 12 intent definitions with keywords and default strictness |
 | `classifyIntentCategory(text)` | function | Keyword-only intent classifier → `{categoryId, confidence, matchedKeywords}` |
 | `SITE_CATEGORIES` | `SiteCategory[]` | 21 site category definitions with domain lists |
-| `DOMAIN_TO_CATEGORY` | `Map<string, string>` | Built at module load; 529 entries |
+| `DOMAIN_TO_CATEGORY` | `Map<string, string>` | Built at module load; 690 entries |
 | `getSiteCategory(hostname)` | function | Looks up a hostname → `{categoryId, label}` or `null` |
 | `STRICTNESS_PRESETS` | object | `{strict, balanced, relaxed}` → categoryId → `'block'|'warn'|'allow'` |
 | `buildDefaultPolicy(intentCategoryId, strictness?)` | function | Returns a `HeuristicPolicy` object |
 | `mergePolicyWithIntent(intentText, existingPolicy?)` | function | Classifies intent and builds policy |
 | `normalizeHostname(h)` | internal | Strips `www.`, lowercases |
 | `resolveDomainPolicy(hostname, policy)` | function | Returns `'block'|'warn'|'allow'|'neutral'` |
-| `getEffectiveBlockList(policy)` | function | Returns `string[]` of all blocked hostnames |
 | `intentTerms(text)` | function | Tokenizes, strips stop words, deduplicates |
 | `CATEGORY_ALIGNMENT` | object | Maps intentCategoryId → aligned site category IDs |
 | `evaluatePolicyDrift(params)` | function | Main drift evaluator — returns `{shouldIntervene, score, reason, reasonLabel, signals}` |
-| `SETUP_WIZARD_STEPS` | `Step[]` | 4 onboarding step descriptors for the wizard UI |
-| `getCategoryPolicyOptions(intentCategoryId)` | function | Returns all 21 site categories with recommended policy for an intent |
 | `migrateLegacyDistractionSites(sites)` | function | Converts old flat domain list → `HeuristicPolicy` |
 
 ---
@@ -88,7 +85,7 @@ No API call. Falls back to `null` category if the text is too vague — `buildDe
 }
 ```
 
-**21 categories, 529 unique domains.** A domain appears in exactly one category (first-write-wins in `DOMAIN_TO_CATEGORY`).
+**21 categories, 690 unique domains.** A domain appears in exactly one category (first-write-wins in `DOMAIN_TO_CATEGORY`).
 
 | Category ID | Default policy | Example domains |
 |-------------|---------------|-----------------|
@@ -191,7 +188,7 @@ const CATEGORY_ALIGNMENT = {
   deep_work:              ['productivity'],
   job_search:             ['job_boards', 'professional_network'],
   coding:                 ['code_forge', 'documentation', 'ai_tools'],
-  research:               ['documentation', 'news'],
+  research:               ['documentation'],
   learning:               ['documentation', 'code_forge', 'ai_tools'],
   admin:                  ['email', 'messaging', 'productivity'],
   communication:          ['messaging', 'email'],
@@ -201,6 +198,14 @@ const CATEGORY_ALIGNMENT = {
   entertainment_allowed:  ['short_video', 'streaming', 'gaming', 'social_media', 'memes'],
 };
 ```
+
+News is not aligned with `research` on its own: an article has to show a link to the topic.
+
+### Topic words
+
+`topicTerms(intent)` returns `{ terms, needed }`. Everyday words ("review", "plan", "page", month names) are left out, and `needed` is how many terms a page must show. An intent made only of everyday words keeps them and needs two (one, if it has only one). `addressHasTerm` and `termMatches` compare whole words after light stemming; an address may also contain a term of five letters or more inside a longer word, as in `/r/dataengineering`. `canonicalHost` maps country sites such as `amazon.in` to the catalogued domain.
+
+`decideDrift` in `drift-decision.js` applies these to the address, title and description. One topic word in a title is enough; on a blocked or warned category a description alone needs two. `tests/drift-set*/` and `scripts/score-drift.mjs` measure the result.
 
 Technical Q&A hosts (`stackoverflow.com`, `*.stackexchange.com`, `superuser.com`, `serverfault.com`, `askubuntu.com`, `mathoverflow.net`) are catalogued as forums but count as aligned for `coding` and `learning` intents only. A custom block still wins.
 

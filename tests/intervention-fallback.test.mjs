@@ -92,7 +92,7 @@ test('a live lock keeps its reflection controls and requires a reason', async ()
   const page = await loadFallback({ ok: true, state: { sessionId: 's', nonce: 'n', reason: 'Time budget exceeded.' } });
   assert.equal(page.title(), 'Time budget exceeded.');
   assert.equal(page.find('[data-role="intent"]').textContent, 'synthetic intent');
-  assert.match(page.find('[data-role="reason"]').textContent, /budget has run out/);
+  assert.match(page.find('[data-role="reason"]').textContent, /used the time you gave yourself/);
   assert.equal(page.find('.override-btn').disabled, true);
 });
 
@@ -143,6 +143,6 @@ test('a dismissed lock says why, and offers only what works', async () => {
 
   const ended = await loadFallback({ ok: true, state }, { stored: {} });
   ended.message('HIDE_INTERVENTION');
-  assert.equal(ended.title(), 'Your focus session has ended.');
+  assert.equal(ended.title(), 'This session has ended.');
   assert.deepEqual(ended.buttons(), ['Close this tab', 'Start a new session']);
 });

@@ -5,7 +5,7 @@ import { onPlainClick } from './session-parts.js';
 const PROBLEMS = {
   ERR_TRACKING_OFF: {
     title: 'Tracking is turned off',
-    text: 'IntentLock is not checking any pages, so the lock cannot run. Your session timer is still running.',
+    text: "I'm not checking any pages, so I can't lock them either. Your timer is still running.",
     hint: 'Turn tracking on in Settings, then retry the check.',
     still: 'Tracking is still off. Turn it on in Settings to test the lock.',
   },

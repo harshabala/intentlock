@@ -13,7 +13,7 @@
 | **Work branch** | `feat/flow-metrics-2026-07` (create from latest default if needed) |
 | **Stack** | Chrome MV3 extension, vanilla JS ES modules, node:test |
 | **Task IDs** | IL-1, IL-2, IL-3, IL-4, IL-5 |
-| **Fable plan status** | Complete Fable plan (100% included below) |
+| **Plan status** | Complete plan (100% included below) |
 | **Work already done** | IL-1 foundation landed + PR #2; IL-2–5 remaining |
 
 ## Agent instructions (start here)
@@ -83,7 +83,7 @@ Plain everyday words, zero jargon:
 | `<local-path>` | Original product task specs + metrics definitions |
 | `<local-path>` | Why these metrics matter (senior PM framing) |
 | `<local-path>` | Multi-repo orchestration notes |
-| `<local-path>` | What Fable completed (mostly plans only) |
+| `<local-path>` | What was completed (mostly plans only) |
 
 
 ## Work already completed (do not redo)
@@ -182,11 +182,11 @@ Strong mechanism; weak **session report**. Behavior products need a scoreboard o
 
 ---
 
-## Full Fable implementation plan (100% — implement against this)
+## Full implementation plan (100% — implement against this)
 
 # IntentLock — Implementation Plan: Flow Metrics (IL-1 … IL-5)
 
-**Repo:** `/private/tmp/claude-501/<local-scratch>/43b1ff6a-912a-4fa7-82d6-aa16bd3c1ddd/scratchpad/portfolio/IntentLock`
+**Repo:** `IntentLock`
 **Branch:** `feat/flow-metrics-2026-07` (checked out) · **Default branch:** `main`
 **Stack:** Chrome MV3, vanilla JS ES modules, no build step, `node:test` suite (114 tests currently passing)
 **Test command (verified):** `node --test tests/*.mjs`

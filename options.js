@@ -5,6 +5,7 @@ import {
   providerRequiresApiKey,
   validateApiKey,
   validateProviderConfig,
+  validateProviderEndpoint,
 } from './providers.js';
 import { logError, ERROR_TYPES } from './error-log.js';
 import {
@@ -137,7 +138,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const providerSelect = $('provider-select');
-  const modelInput = $('model-input');
+  const modelInput = $('model-input'); // Holds the chosen model; shown only when a name has to be typed.
+  const modelSelect = $('model-select');
   const baseUrlInput = $('base-url-input');
   const customLabelInput = $('custom-label');
   const apiStyleSelect = $('api-style-select');
@@ -161,6 +163,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let savedConfig = null;
   let engine = null;
   let engineRequest = 0;
+  let modelRequest = 0;
+  let models = null; // what the provider offers this key, once loaded
   let retryTimer = null;
   let policy = buildDefaultPolicy('deep_work', 'balanced');
   let trackingEnabled = true;
@@ -486,7 +490,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     return {
       providerId: provider.id,
-      model: modelInput.value.trim() || provider.defaultModel,
+      model: modelInput.value.trim(),
       baseUrl,
       customLabel: customLabelInput.value.trim(),
       authType: isCustom ? authTypeSelect.value : provider.authType,
@@ -538,7 +542,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('runtime-value').textContent = provider.id === 'custom' ? provider.label : providerName(provider);
     $('custom-provider-fields').hidden = choice !== 'custom';
     $('privacy-note').hidden = isLocal;
-    modelInput.placeholder = provider.defaultModel;
     baseUrlInput.placeholder = provider.defaultBaseUrl || 'https://api.example.com/v1/chat/completions';
     baseUrlInput.readOnly = isCloudProvider(choice);
     $('base-url-hint').textContent = isLocal
@@ -546,6 +549,72 @@ document.addEventListener('DOMContentLoaded', async () => {
       : choice === 'custom' ? 'Full URL to your provider endpoint.' : `${provider.label} always uses this address.`;
     apiKeyInput.placeholder = keySaved ? SAVED_KEY_MASK : provider.keyPlaceholder;
   }
+
+  // ── AI engine: the models this key can use ──────────────────────────
+
+  function renderModels(note) {
+    const chosen = modelInput.value.trim();
+    const names = models || (chosen ? [chosen] : []);
+    modelSelect.textContent = '';
+    for (const name of ['', ...names]) {
+      const option = element('option', '', name || (names.length ? 'Pick a model' : 'No models loaded'));
+      option.value = name;
+      modelSelect.appendChild(option);
+    }
+    modelSelect.value = chosen;
+    modelSelect.disabled = !names.length;
+    $('model-note').textContent = note;
+  }
+
+  function typeModel(on) {
+    modelInput.hidden = !on;
+    modelSelect.hidden = on;
+    $('model-label').setAttribute('for', on ? 'model-input' : 'model-select');
+  }
+
+  function resetModels() {
+    modelRequest++;
+    models = null;
+    typeModel(false);
+    const local = getProvider(providerSelect.value)?.isLocal;
+    renderModels(local ? 'Models come from your local server.' : 'Models load from the provider once a key is entered.');
+  }
+
+  // Asks the provider itself, so new models appear and retired ones go without an update to IntentLock.
+  // Resolves to what came back, or null when nothing was asked or the form has moved on.
+  async function loadModels() {
+    const config = getFormConfig();
+    const key = apiKeyInput.value.trim();
+    if (deletionInProgress || !getProvider(providerSelect.value) || validateProviderEndpoint(config.providerId, config.baseUrl)) return null;
+    if (providerRequiresApiKey(config.providerId, config) && (key ? validateApiKey(config.providerId, key, config) : !keyIsSaved())) return null;
+    const request = ++modelRequest;
+    const name = formProviderName();
+    $('model-note').textContent = `Loading models from ${name}…`;
+    const result = await ask({ type: 'LIST_MODELS', config: { ...config, ...(key ? { key } : {}) } });
+    if (request !== modelRequest || deletionInProgress) return null;
+    if (!result?.ok || !Array.isArray(result.models)) {
+      typeModel(Boolean(result?.unlisted));
+      if (result?.unlisted) $('model-note').textContent = `${name} does not list its models here. Type the model name.`;
+      else renderModels(`Models could not be loaded. ${result?.message || 'Reload the extension and try again.'}`);
+      return result || { ok: false, message: 'Could not reach the extension. Reload it and try again.' };
+    }
+    models = result.models;
+    typeModel(false);
+    const chosen = modelInput.value.trim();
+    const gone = chosen && !models.includes(chosen);
+    if (gone) modelInput.value = '';
+    renderModels(!models.length ? `${name} offers no models to this key.`
+      : gone ? `${chosen} is no longer offered. Pick another model, then Save. Built-in rules check pages until then.`
+        : `${models.length} ${models.length === 1 ? 'model' : 'models'} available from ${name}.`);
+    showRestingStatus({ quiet: true });
+    return result;
+  }
+
+  modelSelect.addEventListener('change', () => {
+    modelInput.value = modelSelect.value;
+    showRestingStatus();
+  });
+  modelInput.addEventListener('change', () => showRestingStatus());
 
   // ── AI engine: the status line ──────────────────────────────────────
 
@@ -575,6 +644,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       else showStatus('idle', 'Not saved yet · Save to turn AI off.', 'IDLE', options);
     } else if (!$('api-key-group').hidden && !keyIsSaved()) {
       showStatus('idle', 'Nothing set up · Enter an API key or switch to Local AI.', 'IDLE', options);
+    } else if (!modelInput.value.trim()) {
+      showStatus('idle', 'Not saved yet · Pick a model, then Save.', 'IDLE', options);
     } else if (!saved) {
       showStatus('idle', `Not saved yet · Save to use ${formProviderName()}.`, 'IDLE', options);
     } else if (keyIsSaved() && !$('api-key-group').hidden) {
@@ -585,11 +656,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function showTestFailure(config, { ms, code, message }) {
+    if (code === 'not_found') {
+      showStatus('bad', `${config.model || 'This model'} is not offered by ${formProviderName()} anymore. Pick another model, then Save.`, '404 ERR');
+      return;
+    }
     if (code === 'invalid_api_key' || code === 'forbidden') {
       const status = code === 'forbidden' ? 403 : 401;
       showStatus('bad', `API key missing or rejected (HTTP ${status}). Check your key and try again.`, `${status} ERR`);
-    } else if (!code || code === 'network_error' || code === 'provider_timeout') {
-      showStatus('bad', `Provider unreachable at ${config.baseUrl}.`, 'NET ERR');
+    } else if (code === 'provider_timeout') {
+      showStatus('bad', `${config.model || formProviderName()} · ${message} Try again, or pick a faster model.`, 'TIMEOUT');
+    } else if (code === 'network_error') {
+      showStatus('bad', `Could not connect to ${originOf(config.baseUrl)}${Number.isFinite(ms) ? ` after ${Math.round(ms)} ms` : ''} · ${message}`, 'NET ERR');
     } else showStatus('bad', `Connection failed · ${message}`, Number.isFinite(ms) ? `${Math.round(ms)} MS` : 'ERR');
   }
 
@@ -598,13 +675,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const choice = storedChoice(stored);
     const provider = getProvider(choice);
     providerSelect.value = choice;
-    modelInput.value = provider ? stored.model || provider.defaultModel : '';
+    modelInput.value = (provider && stored.model) || '';
     baseUrlInput.value = provider ? stored.baseUrl || provider.defaultBaseUrl : '';
     customLabelInput.value = stored?.customLabel || '';
     authTypeSelect.value = (provider && stored.authType) || 'bearer';
     apiStyleSelect.value = (provider && stored.apiStyle) || 'openai';
     apiKeyInput.value = '';
     setDisclosure(advancedToggle, choice === 'custom');
+    resetModels();
     updateProviderUI();
     showRestingStatus({ quiet: true });
   }
@@ -614,13 +692,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const provider = getProvider(choice);
     const saved = provider && savedConfig?.providerId === choice ? savedConfig : null;
     providerSelect.value = choice;
-    modelInput.value = saved?.model || provider?.defaultModel || '';
+    modelInput.value = saved?.model || '';
     baseUrlInput.value = saved?.baseUrl || provider?.defaultBaseUrl || '';
     apiKeyInput.value = '';
     clearFieldError(apiKeyInput, 'api-key-hint');
     setDisclosure(advancedToggle, choice === 'custom');
+    resetModels();
     updateProviderUI();
     showRestingStatus();
+    loadModels();
   }
 
   engineChoice.querySelectorAll('.seg-btn').forEach((button) => {
@@ -720,8 +800,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (engine.engine === RULES || engine.state === 'unconfigured') {
       // A provider is stored and AI is not switched off, so only the key can be missing.
       const waiting = provider && storedChoice(savedConfig) !== RULES;
-      if (!waiting) return { kind: RULES, summary: 'No AI · Deterministic domain & keyword matching' };
-      return { kind: engineOf(provider.id), name, model: engine.model || provider.defaultModel, problem: 'no_key' };
+      if (!waiting) return { kind: RULES, summary: 'No AI · My own rules, on this device' };
+      return { kind: engineOf(provider.id), name, model: engine.model, problem: savedConfig.model ? 'no_key' : 'no_model' };
     }
     const kind = engine.engine;
     const parts = [name];
@@ -743,14 +823,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       const until = engine.backoffUntil;
       summary += until > Date.now() ? ` · Rate limited — retry in ${retryIn(until)}` : ' · Rate limited';
     } else if (!open) {
-      summary = `Chosen: ${chosen} · Falling back to Built-in rules (${problem === 'no_key' ? 'no key saved' : 'unreachable'})`;
+      summary = `Chosen: ${chosen} · Falling back to Built-in rules (${{ no_key: 'no key saved', no_model: 'no model picked', model_gone: 'model no longer offered', slow: 'model too slow to answer' }[problem] || 'unreachable'})`;
     }
     const why = {
       no_key: 'No API key is saved in session memory.',
+      no_model: 'No model is picked.',
+      model_gone: `${name} no longer offers ${model}. Pick another model below.`,
       rate_limited: `The AI limit for ${name} was reached.`,
+      slow: `${model} took too long to answer. A faster model suits page checks better.`,
       unreachable: `${name} could not be reached.`,
     }[problem];
-    return { summary, chosen, reason: `${why} Built-in domain and keyword rules are handling checks until ${label} is ready.`, open };
+    return { summary, chosen, reason: `${why} I'll use my built-in rules until ${label} is ready.`, open };
   }
 
   // The header says what decides page checks now; the form below may hold a choice that is not saved yet.
@@ -790,8 +873,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('ai-error-title').textContent = atHome ? 'Local AI engine' : 'Cloud AI engine';
     $('ai-error-summary').textContent = `Could not reach ${name} at ${originOf(config.baseUrl)}`;
     $('ai-error-help').textContent = atHome
-      ? `Make sure ${name} is running locally, or switch to Built-in rules so IntentLock can keep checking tabs without a local model.`
-      : 'Check your key and model, or switch to Built-in rules so IntentLock can keep checking tabs without AI.';
+      ? `Make sure ${name} is running on this computer, or switch to Built-in rules and I'll carry on without a model.`
+      : "Check your key and model, or switch to Built-in rules and I'll carry on without AI.";
     const reason = message || 'The last check could not connect.';
     $('ai-error-detail').textContent = Number.isFinite(ms) ? `Failed after ${Math.round(ms).toLocaleString('en-US')} ms — ${reason}` : reason;
     $('endpoint-input').value = config.baseUrl;
@@ -859,13 +942,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const config = getFormConfig();
     const key = apiKeyInput.value.trim();
+    if (!keyLooksRight(config, key)) return;
     const configError = validateProviderConfig(config);
     if (configError) {
       showStatus('bad', configError, 'NOT SAVED');
       reportInvalid(configError, config.providerId);
       return;
     }
-    if (!keyLooksRight(config, key)) return;
 
     saveProviderBtn.disabled = true;
     showStatus('busy', 'Saving provider configuration…', 'SAVING');
@@ -908,13 +991,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   testEngineBtn.addEventListener('click', async () => {
     if (deletionInProgress) return;
-    const config = getFormConfig();
-    const invalid = validateProviderConfig(config);
-    if (invalid) { showStatus('bad', invalid, 'NOT TESTED'); return; }
-    if (!keyLooksRight(config, apiKeyInput.value.trim())) return;
+    if (!keyLooksRight(getFormConfig(), apiKeyInput.value.trim())) return;
     const name = formProviderName();
     testEngineBtn.disabled = true;
     showStatus('busy', `Testing connection to ${name}...`, 'PING');
+    // The list answers first: it shows whether the key works, and whether the model still exists.
+    const listed = await loadModels();
+    const config = getFormConfig();
+    const invalid = validateProviderConfig(config);
+    if (invalid) {
+      testEngineBtn.disabled = providerSelect.value === RULES;
+      if (listed && !listed.ok && !listed.unlisted && !config.model) showTestFailure(config, listed);
+      else if (listed?.ok) showStatus('idle', `Connected to ${name} · Pick a model, then Save.`, 'NO MODEL');
+      else showStatus('bad', invalid, 'NOT TESTED');
+      return;
+    }
     const result = await runTest(config);
     testEngineBtn.disabled = providerSelect.value === RULES;
     if (!result) return;
@@ -980,7 +1071,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       if (!await saveRulesOnly()) return;
       showEngineForm({ open: false });
-      announce('Saved. IntentLock now uses built-in rules only.');
+      announce("Saved. I'll use only my built-in rules from now on.");
       $('ai-disclosure-btn').focus();
     } catch (error) {
       say($('ai-error-status'), error.message);
@@ -1008,9 +1099,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }), (error) => showStatus('bad', `Key not removed · ${error.message}`, 'SAVE ERR'));
   });
 
-  authTypeSelect.addEventListener('change', updateProviderUI);
-  apiStyleSelect.addEventListener('change', updateProviderUI);
-  apiKeyInput.addEventListener('input', () => clearFieldError(apiKeyInput, 'api-key-hint'));
+  for (const select of [authTypeSelect, apiStyleSelect]) {
+    select.addEventListener('change', () => { updateProviderUI(); loadModels(); });
+  }
+  baseUrlInput.addEventListener('change', () => loadModels());
+  apiKeyInput.addEventListener('change', () => loadModels());
+  apiKeyInput.addEventListener('input', (event) => {
+    clearFieldError(apiKeyInput, 'api-key-hint');
+    if (event?.inputType === 'insertFromPaste') loadModels();
+  });
 
   // ── Appearance ──────────────────────────────────────────────────────
 
@@ -1152,7 +1249,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── Panels, addresses, and the first load ───────────────────────────
 
-  bindDisclosure($('ai-disclosure-btn'), () => renderEngine());
+  const aiIsOpen = () => $('ai-disclosure-btn').getAttribute('aria-expanded') === 'true';
+  bindDisclosure($('ai-disclosure-btn'), () => {
+    renderEngine();
+    if (aiIsOpen() && !models) loadModels();
+  });
   bindDisclosure($('policies-disclosure-btn'));
   bindDisclosure(advancedToggle);
   bindDisclosure(moreModes);
@@ -1165,6 +1266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const trigger = { '#ai': $('ai-disclosure-btn'), '#sites': $('policies-disclosure-btn') }[location.hash];
     if (!trigger) return;
     setDisclosure(trigger, true);
+    if (location.hash === '#ai' && !models) loadModels();
     renderEngine();
     trigger.focus();
   }

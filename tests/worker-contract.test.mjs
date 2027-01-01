@@ -86,7 +86,7 @@ test('mutations need an extension page and a current epoch, and change nothing o
     assert.equal((await h.send({ ...message, epoch: epoch() + 1 })).status, 'error', `${message.type} with a wrong epoch`);
     assert.equal((await h.send({ ...message, epoch: epoch() }, content(4, 'https://a.example/'))).status, 'error', `${message.type} from a web page`);
   }
-  for (const type of ['GET_TRACE', 'GET_ENGINE_STATUS', 'TEST_ENGINE', 'ICON_THEME']) {
+  for (const type of ['GET_TRACE', 'GET_ENGINE_STATUS', 'TEST_ENGINE', 'LIST_MODELS', 'ICON_THEME']) {
     assert.equal((await h.send({ type, dark: true }, content(4, 'https://a.example/'))).status, 'error', `${type} from a web page`);
   }
   assert.deepEqual({ session: h.local.activeSession, history: h.local.sessionHistory }, before);
@@ -262,7 +262,7 @@ test('a policy lock carries kind, rule and category, and is traced once', async 
   assert.equal(state.category, null);
   assert.deepEqual(state.rule, { source: 'custom', pattern: 'blocked.example', action: 'block' });
   assert.ok(state.timeLeftMs > 29 * MIN && state.timeLeftMs <= 30 * MIN);
-  assert.equal(state.reason, 'You visited a site your session has blocked.');
+  assert.equal(state.reason, 'You asked me to keep this site closed while you work.');
   assert.equal(h.local.activeSession.lastCheck.verdict, 'blocked');
   assert.equal(trace().length, 1);
   assert.equal(trace()[0].type, 'screen_block');

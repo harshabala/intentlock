@@ -50,7 +50,7 @@
             </span>
           </div>
           <p id="step-sub" class="font-body text-body-md text-light-on-surface-variant">
-            State what you are here to do, and IntentLock keeps your tabs aligned with that goal.
+            Tell me what you are here to do, and I'll help you stay with it.
           </p>
         </div>
       </header>
@@ -63,17 +63,17 @@
               <i class="ph ph-target text-[16px] text-light-on-surface" aria-hidden="true"></i>
             </div>
             <p class="font-label text-label-sm text-light-on-surface-variant">
-              Name your task and focus budget on any New Tab or in the extension popup.
+              Tell me your goal, and how long you have, in any new tab or from the toolbar.
             </p>
           </div>
 
           <div class="border border-light-outline-variant bg-light-surface-container-low rounded-sm p-md flex flex-col gap-xs">
             <div class="flex items-center justify-between gap-xs">
-              <span class="font-title text-title-md text-light-on-surface truncate">2. Check-in HUD</span>
+              <span class="font-title text-title-md text-light-on-surface truncate">2. Check-in</span>
               <i class="ph ph-pulse text-[16px] text-light-on-surface shrink-0" aria-hidden="true"></i>
             </div>
             <p class="font-label text-label-sm text-light-on-surface-variant">
-              A quiet floating bar warns you if a tab drifts away from your stated goal.
+              If a page feels like a drift from your goal, I ask you about it in a small card.
             </p>
           </div>
 
@@ -83,7 +83,7 @@
               <i class="ph ph-lock-simple text-[16px] text-light-on-surface" aria-hidden="true"></i>
             </div>
             <p class="font-label text-label-sm text-light-on-surface-variant">
-              If drift continues, a full-screen pause lets you return to task or log an override.
+              If you stay, I lock the page. You can go back, or tell me why you need it.
             </p>
           </div>
 
@@ -93,7 +93,7 @@
               <i class="ph ph-terminal-window text-[16px] text-light-on-surface" aria-hidden="true"></i>
             </div>
             <p class="font-label text-label-sm text-light-on-surface-variant">
-              Inspect live alignment, review session history, and tune site policies in Settings.
+              See what I decided and why, look back at your sessions, and change my rules in Settings.
             </p>
           </div>
         </div>
@@ -262,7 +262,7 @@
             </div>
     
             <h2 id="lock-heading" class="font-headline text-headline-lg text-dark-on-surface text-balance">
-              You are drifting from your intent.
+              This feels like a drift from your goal.
             </h2>
             <p class="font-body text-body-md text-dark-on-surface-variant">
               This is a preview. Nothing you do here is saved.
@@ -287,12 +287,12 @@
           <form id="lock-form" class="flex flex-col gap-md">
             <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
               <div class="inline-flex items-center gap-xs">
-                <label for="why-input" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+                <label for="why-input" class="font-label text-label-sm text-dark-on-surface-variant uppercase">How does this help your goal?</label>
                 <span class="info-tip-wrap">
                   <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="About grace override">
                     <i class="ph ph-info text-[14px]" aria-hidden="true"></i>
                   </button>
-                  <span role="tooltip" class="info-tip-panel">A brief reason unlocks a 5-minute grace window. Checking the box below allows this domain for the rest of the session.</span>
+                  <span role="tooltip" class="info-tip-panel">Give me a short reason and I'll open this site for 5 minutes. Tick the box below and I'll leave it open for the rest of the session.</span>
                 </span>
               </div>
               <textarea
@@ -300,11 +300,11 @@
                 rows="3"
                 maxlength="500"
                 data-autofocus
-                placeholder="Write why this page supports your intent..."
+                placeholder="Tell me how this page helps..."
                 class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"
               ></textarea>
               <span id="why-hint" class="font-label text-label-sm text-dark-on-surface-variant">
-                Grants 5 min on this site. Check below to allow for the full session.
+                I'll give you 5 minutes here. Tick the box below if you need it all session.
               </span>
             </div>
     

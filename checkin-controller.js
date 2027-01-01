@@ -1,9 +1,10 @@
 // checkin-controller.js — service-worker side of the check-in prompt.
 // Everything the user answers is stored on the active session (`session.checkins`), so it is cleared
 // when the session ends and is never a permanent allow. Dependencies are injected so it stays testable.
-import { REASK_MS, sessionAlignKey } from './drift-decision.js';
+import { sessionAlignKey } from './drift-decision.js';
 
-export const CHECKIN_MIN_GAP_MS = 90_000; // global minimum gap between check-ins
+export const CHECKIN_MIN_GAP_MS = 3 * 60_000; // global minimum gap between check-ins
+export const CHECKIN_CLEAR_GAP_MS = 30_000; // the same, before asking about an endless feed
 export const CHECKIN_GRACE_MS = 5 * 60 * 1000; // "just a quick check"
 const PENDING_MAX_AGE_MS = 10 * 60 * 1000;
 const MAX_LIST = 100;
@@ -25,33 +26,25 @@ const hostOfKey = (key) => {
   }
 };
 
-/** host -> { answer, at, reasked } from the answered sites, for the "second ask after an interval" rules. */
-export function answeredMap(session) {
-  const out = {};
-  for (const [key, site] of Object.entries(checkinState(session).sites)) {
-    const host = hostOfKey(key);
-    if (!host || !site.answer || site.answer === 'quick') continue;
-    const normalized = site.answer === 'yes' ? 'yes' : 'drifted';
-    if (!out[host] || site.at >= out[host].at) out[host] = { answer: normalized, at: site.at, reasked: Boolean(site.reasked) };
-    else if (site.reasked) out[host].reasked = true;
-  }
-  return out;
-}
 export const driftedHosts = (session) => checkinState(session).drifted;
 
-/** One check-in per site per session, unless a "quick check" grace period has expired. */
-export function canAsk(state, key, tabId, now, kind = null, host = null) {
-  if (now - state.lastAt < CHECKIN_MIN_GAP_MS) return false;
+/** The user asked for a quick look at this site and the time is not up. */
+export function inGrace(session, url, now = Date.now()) {
+  const site = checkinState(session).sites[sessionAlignKey(url)];
+  return site?.answer === 'quick' && now < site.graceUntil;
+}
+
+/**
+ * One check-in per site per session, unless a "quick check" grace period has expired. Sites such as
+ * YouTube are answered page by page, but still asked about only once.
+ */
+export function canAsk(state, key, tabId, now, clear = false) {
+  if (now - state.lastAt < (clear ? CHECKIN_CLEAR_GAP_MS : CHECKIN_MIN_GAP_MS)) return false;
   const pending = state.pending[tabId];
   if (pending && now - pending.at < PENDING_MAX_AGE_MS) return false;
-  // A second ask after an answered "yes" (page on another topic) or "drifted" (relaxed repeat) waits an interval, once.
-  if (kind === 'moved_on' || kind === 'repeat') {
-    const entry = host ? answeredMap({ checkins: state })[host] : null;
-    return Boolean(entry) && !entry.reasked && now - entry.at >= REASK_MS && !state.sites[key]?.answer;
-  }
-  const site = state.sites[key];
-  if (!site) return true;
-  return site.answer === 'quick' && now >= site.graceUntil;
+  const host = hostOfKey(key);
+  const asked = Object.entries(state.sites).filter(([other]) => other === key || (host && hostOfKey(other) === host));
+  return asked.every(([, site]) => site.answer === 'quick' && now >= site.graceUntil);
 }
 
 function pushUnique(list, value) {
@@ -71,9 +64,7 @@ export function createCheckinController({
       const key = sessionAlignKey(url);
       const state = checkinState(session);
       const t = now();
-      const host = extractDomain(url);
-      const kind = decision.checkinKind || null;
-      if (!key || !canAsk(state, key, tabId, t, kind, host)) return false;
+      if (!key || !canAsk(state, key, tabId, t, decision.clear === true)) return false;
       const tab = await getTab(tabId);
       if (!tab || sessionAlignKey(tab.url) !== key) return false;
       const id = createId();
@@ -88,10 +79,6 @@ export function createCheckinController({
       }
       state.lastAt = t;
       state.sites[key] = { at: t, answer: null, graceUntil: 0 };
-      if (kind === 'moved_on' || kind === 'repeat') {
-        // This host has now had its one further ask.
-        for (const [k, site] of Object.entries(state.sites)) if (hostOfKey(k) === host) site.reasked = true;
-      }
       state.count += 1;
       await storageSet({ activeSession: session });
       return true;

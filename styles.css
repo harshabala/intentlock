@@ -6,6 +6,8 @@
 
 /* Pages stay hidden until the stored theme is applied, so they never flash the wrong one. */
 html:not(.theme-ready) body { visibility: hidden; }
+/* Until then the empty page follows the system, so a dark popup does not open white. */
+html:not(.theme-ready) { color-scheme: light dark; }
 
 /* IntentLock 2.0 — Visualize Value & Ordered Dither Motion System */
 :root {
@@ -1659,6 +1661,7 @@ input:where([type='file']):focus { outline: 1px solid ButtonText; outline: 1px a
 .min-h-\[36px\] { min-height: 36px; }
 .min-h-\[40px\] { min-height: 40px; }
 .min-h-\[44px\] { min-height: 44px; }
+.min-h-\[490px\] { min-height: 490px; }
 .min-h-\[56px\] { min-height: 56px; }
 .min-h-full { min-height: 100%; }
 .min-h-screen { min-height: 100vh; }

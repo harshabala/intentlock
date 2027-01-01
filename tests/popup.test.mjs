@@ -65,7 +65,7 @@ test('popup shows a check only for the site in the active tab, and never while t
   activeUrl = 'https://docs.example/';
   page = await open({ timeBudget: 30, lastCheck }, { trackingEnabled: false });
   assert.equal(page.get('popup-align-readout').hidden, true);
-  assert.match(page.text('popup-notice'), /Tracking is turned off/);
+  assert.match(page.text('popup-notice'), /Tracking is off/);
 });
 
 test('popup counts up without a budget and past an exceeded one', async () => {
@@ -81,7 +81,7 @@ test('popup counts up without a budget and past an exceeded one', async () => {
 
 test('popup says when the AI check is rate limited', async () => {
   const page = await open({ timeBudget: 30 }, { llmBackoffUntil: Date.now() + 4 * MIN });
-  assert.equal(page.text('popup-notice'), 'AI rate limit reached. Built-in rules check pages for ~4 min. Local lock still active.');
+  assert.equal(page.text('popup-notice'), "AI rate limit reached. I'll use my built-in rules for about 4 min.");
 });
 
 test('popup pauses only after confirmation and resumes at once', async () => {

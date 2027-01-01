@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url';
 import {
   buildDefaultPolicy, mergePolicyWithIntent, evaluatePolicyDrift, minimizeSessionEvent,
 } from '../heuristic-policy.js';
+import { CHECKIN_CLEAR_GAP_MS, CHECKIN_MIN_GAP_MS } from '../checkin-controller.js';
 import { decideDrift, sessionAlignKey } from '../drift-decision.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SET_DIRS = { tuning: join(root, 'tests', 'drift-set'), heldout: join(root, 'tests', 'drift-set-heldout') };
+const SET_DIRS = { tuning: join(root, 'tests', 'drift-set'), heldout: join(root, 'tests', 'drift-set-heldout'), real: join(root, 'tests', 'drift-set-real') };
 const SET_DIR = SET_DIRS.tuning;
 const PRESETS = ['relaxed', 'balanced', 'strict'];
 const T0 = 1_700_000_000_000;
@@ -51,14 +52,15 @@ const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, '
  * two-outcome evaluatePolicyDrift (kept so before/after numbers stay reproducible).
  * Simulated user: a check-in on a serves-intent visit is answered "yes" (site, or page on a hub, aligned for
  * the rest of the session); on a drift visit "I drifted" (a later unrelated page on that site locks).
- * The global minimum gap and the "quick check" grace period are not modelled.
+ * The "quick check" grace period is not modelled.
  */
 export function replay(sequence, strictness, engine = 'checkin') {
   const policy = mergePolicyWithIntent(sequence.intent, buildDefaultPolicy(null, strictness));
   const events = [];
   const sessionAligned = [];
   const driftedHosts = [];
-  const answered = {};
+  const askedHosts = new Set();
+  let lastAsk = -Infinity;
   const log = (event) => {
     events.push(minimizeSessionEvent(event, sequence.intent));
     if (events.length > MAX_EVENTS) events.shift();
@@ -69,8 +71,11 @@ export function replay(sequence, strictness, engine = 'checkin') {
       return { ...r, outcome: r.shouldIntervene ? 'lock' : 'silent' };
     }
     const r = decideDrift({
-      intent: sequence.intent, url: v.url, title: v.title, snippet: v.text, events: [...events], policy, now, sessionAligned, driftedHosts, answered,
+      intent: sequence.intent, url: v.url, title: v.title, snippet: v.text, events: [...events], policy, now, sessionAligned, driftedHosts,
     });
+    // The worker asks once per site, and leaves a gap between any two cards.
+    if (r.outcome === 'checkin' && (askedHosts.has(hostOf(v.url)) || now - lastAsk < (r.clear ? CHECKIN_CLEAR_GAP_MS : CHECKIN_MIN_GAP_MS))) return { ...r, outcome: 'silent' };
+    if (r.outcome === 'checkin') { askedHosts.add(hostOf(v.url)); lastAsk = now; }
     return r;
   };
   return sequence.visits.map((v) => {
@@ -91,14 +96,8 @@ export function replay(sequence, strictness, engine = 'checkin') {
     }
     if (result.outcome === 'checkin') {
       const host = hostOf(v.url);
-      const reasked = ['moved_on', 'repeat'].includes(result.checkinKind) || Boolean(answered[host]?.reasked);
-      if (v.label === 'serves-intent') {
-        sessionAligned.push(sessionAlignKey(v.url));
-        answered[host] = { answer: 'yes', at: start, reasked };
-      } else {
-        driftedHosts.push(host);
-        answered[host] = { answer: 'drifted', at: start, reasked };
-      }
+      if (v.label === 'serves-intent') sessionAligned.push(sessionAlignKey(v.url));
+      else driftedHosts.push(host);
     }
     return {
       outcome: result.outcome, locked: result.outcome === 'lock', reason: result.reason, checkinKind: result.checkinKind, score: result.score ?? 0,

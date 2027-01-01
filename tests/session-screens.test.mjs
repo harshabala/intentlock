@@ -226,7 +226,7 @@ test('tracking turned off shows on the session page at once', async () => {
   const { page, browser } = await open({ activeSession: sessionOf() }, { minutes: 3 });
   browser.write('local', { trackingEnabled: false });
   assert.equal(page.text('status-badge'), 'Tracking turned off');
-  assert.match(page.text('next-step'), /Tracking is turned off/);
+  assert.match(page.text('next-step'), /Tracking is off/);
   browser.write('local', { trackingEnabled: true });
   assert.equal(page.text('status-badge'), 'Locked in');
 });

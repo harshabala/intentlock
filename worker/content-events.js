@@ -62,7 +62,7 @@ export function installContentEvents(s) {
       s.pageSignals.set(tabId, {
         url: payload.url, title: payload.pageTitle || '', snippet: payload.pageText || '', video: payload.hasVideo === true,
       });
-      s.evaluateDrift(payload.url, tabId, { dwellCheck: true, signalsWaited: true });
+      s.evaluateDrift(payload.url, tabId, { dwellCheck: true, pageCheck: true });
       return;
     }
 

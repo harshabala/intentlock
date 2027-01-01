@@ -7,16 +7,16 @@
   const TEXT = {
     drift: {
       badge: 'Drift detected',
-      heading: 'You are drifting from your intent.',
-      hint: 'Grants 5 min on this site. Check below to allow for the full session.',
-      tip: 'A brief reason unlocks a 5-minute grace window. Checking the box below allows this domain for the rest of the session.',
+      heading: 'This feels like a drift from your goal.',
+      hint: "I'll give you 5 minutes here. Tick the box below if you need it all session.",
+      tip: "Give me a short reason and I'll open this site for 5 minutes. Tick the box below and I'll leave it open for the rest of the session.",
       tipLabel: 'About grace override',
       action: 'Continue 5 min',
     },
     budget: {
       badge: 'Budget exceeded',
       heading: TIME_BUDGET_COPY,
-      reason: 'Your time budget has run out. End the session when you are done.',
+      reason: "You've used the time you gave yourself. End the session when you are done.",
       hint: 'Continuing does not add time to your budget.',
       tip: 'Continuing does not add time to your budget. It records your reason and stops this lock until you extend the budget or end the session.',
       tipLabel: 'About budget override',
@@ -178,13 +178,13 @@
       <form id="lock-form" class="flex flex-col gap-md">
         <div data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs">
           <div class="inline-flex items-center gap-xs">
-            <label for="intentlock-reflection" class="font-label text-label-sm text-dark-on-surface-variant uppercase">Why is this needed?</label>
+            <label for="intentlock-reflection" class="font-label text-label-sm text-dark-on-surface-variant uppercase">How does this help your goal?</label>
             <span class="info-tip-wrap">
               <button type="button" data-component-variant="icon" class="info-tip-btn" aria-label="${TEXT[kind].tipLabel}" aria-describedby="intentlock-tip"><i class="ph ph-info text-[14px]" aria-hidden="true"></i></button>
               <span id="intentlock-tip" role="tooltip" class="info-tip-panel tip-center" data-role="tip">${TEXT[kind].tip}</span>
             </span>
           </div>
-          <textarea id="intentlock-reflection" rows="3" maxlength="2000" aria-describedby="intentlock-continue-hint" placeholder="Write why this page supports your intent..." class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:border-dark-outline focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"></textarea>
+          <textarea id="intentlock-reflection" rows="3" maxlength="2000" aria-describedby="intentlock-continue-hint" placeholder="Tell me how this page helps..." class="w-full px-md py-sm bg-dark-surface-container-low text-dark-on-surface placeholder:text-dark-on-surface-variant border border-dark-outline rounded-sm font-body text-body-md resize-none focus:outline-none focus:border-dark-outline focus:ring-2 focus:ring-dark-outline focus:ring-offset-1 focus:ring-offset-dark-surface"></textarea>
           <span id="intentlock-continue-hint" data-role="explanation" class="font-label text-label-sm text-dark-on-surface-variant">${TEXT[kind].hint}</span>
         </div>
         <label for="intentlock-mark-related" class="inline-flex items-center gap-sm min-h-[44px] -my-[12px] cursor-pointer select-none">
@@ -252,10 +252,10 @@
     const category = state?.category || '';
     return {
       badge: category ? 'Screen block · User policy' : 'Site blocked · Your list',
-      heading: `${host} is blocked during this session.`,
+      heading: `I keep ${host} closed while you work.`,
       reason: category
-        ? `Your ${category} policy is set to block during active focus sessions.`
-        : 'This site is on your block list for active focus sessions.',
+        ? `Your rule for ${category} tells me to block it while you work.`
+        : 'You put it on your block list yourself.',
       ruleName: `Rule // ${category || 'Custom block'}`,
       ruleDetail: `Pattern: ${rule.pattern || host} · Action: Block`,
     };
@@ -482,12 +482,14 @@
       } else {
         const text = TEXT[kind];
         render(reflectionCard(kind), '16');
-        const why = text.reason || (reason === text.heading ? '' : reason);
+        // The heading already says it feels like a drift, so the line below it says something else.
+        const repeats = reason === text.heading || reason === 'This page feels like a drift from your goal.';
+        const why = text.reason || (repeats ? "I can't see how this page helps with what you set out to do." : reason);
         const open = kind === 'drift' && Number.isFinite(session?.startTime) && !(session.timeBudget > 0);
         setHeader({
           ...text,
           badge: open ? `${text.badge} · No budget` : text.badge,
-          reason: open ? `Open session with no time limit. ${why || 'This page looks off-track from your stated goal.'}` : why,
+          reason: open ? `Open session with no time limit. ${why}` : why,
         });
         bindReflection();
         syncContinueEnabled();

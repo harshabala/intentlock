@@ -3,7 +3,7 @@ import './theme.js';
 import { initializeStorageClient, captureStorageEpoch, sendStorageAction, guardStorageContinuation } from './storage-client.js';
 import { sanitizeSessionHistory } from './privacy-utils.js';
 import { activeElapsedMs, isSessionPaused } from './session-metrics.js';
-import { announce, formatClock, installPage, isStill, setDisclosure } from './ui.js';
+import { announce, formatClock, installPage, setDisclosure } from './ui.js';
 import { isWaiting, lockedHost } from './views/session-parts.js';
 
 const CIRCUMFERENCE = 427.26;
@@ -83,11 +83,9 @@ function setTimer(label, clock, note, ratio, over = false, locked = false) {
   el('popup-progress-arc').setAttribute('data-waiting', String(locked));
 }
 
+// Chrome already animates the popup open; a second entrance only makes it feel late.
 function showPopup() {
-  const popup = el('popup');
-  if (!popup.hidden) return;
-  popup.hidden = false;
-  if (!isStill()) popup.classList.add('spring-enter');
+  el('popup').hidden = false;
 }
 
 function showError(message) {
@@ -211,7 +209,7 @@ function renderIdle(history) {
     setTelemetry(null, null);
   }
   setTimer('Idle', '--:--', 'READY', 0);
-  setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Declare an intent to start a session.');
+  setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Tell me what you want to get done.');
   el('popup-fullpage-btn').setAttribute('aria-label', 'Open full extension view');
   el('popup-actions').hidden = true;
   el('popup-ended-panel').hidden = false;
@@ -223,16 +221,19 @@ function renderIdle(history) {
 function renderNotice(backoffUntil, kind) {
   const minutesLeft = Math.ceil((backoffUntil - Date.now()) / 60000);
   let text = null;
-  if (trackingOff) text = 'Tracking is turned off in Settings. Turn it on to monitor tabs.';
+  if (trackingOff) text = "Tracking is off, so I can't help you stay on track. Turn it on in Settings.";
   else if (minutesLeft > 0) {
-    const what = kind === 'unreachable' ? 'AI provider unreachable' : 'AI rate limit reached';
-    text = `${what}. Built-in rules check pages for ~${minutesLeft} min. Local lock still active.`;
+    const what = { unreachable: 'AI provider unreachable', slow: 'AI model too slow to answer' }[kind] || 'AI rate limit reached';
+    text = kind === 'model_gone'
+      ? "Your AI model is no longer offered. Pick another in Settings. Until then I'll use my built-in rules."
+      : `${what}. I'll use my built-in rules for about ${minutesLeft} min.`;
   }
   setStrip('popup-notice', el('popup-error').hidden ? text : null);
 }
 
 function refresh() {
   const revision = privacyRevision;
+  const activeHost = activeTabHost();
   chrome.storage.local.get(KEYS, async (result) => {
     const stale = () => dataDeletionInProgress || revision !== privacyRevision;
     if (stale() || result.privacyMutationState?.deleting) return;
@@ -245,7 +246,7 @@ function refresh() {
       return;
     }
     justEnded = false;
-    const host = await activeTabHost();
+    const host = await activeHost;
     if (stale()) return;
     renderActive(session, host, result.interventionStates);
     renderNotice(Number(result.llmBackoffUntil) || 0, result.llmBackoffKind);

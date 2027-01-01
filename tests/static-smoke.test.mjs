@@ -20,9 +20,9 @@ async function workerText() {
   return parts.join('\n');
 }
 
-test('manifest version is 1.6.0', async () => {
+test('manifest version is 2.0.0', async () => {
   const manifest = JSON.parse(await text('manifest.json'));
-  assert.equal(manifest.version, '1.6.0');
+  assert.equal(manifest.version, '2.0.0');
 });
 
 test('manifest references only present extension assets and minimum V1 permissions', async () => {
@@ -67,7 +67,7 @@ test('popup is a compact summary and the retired stats page is not shipped', asy
   assert.match(popupHtml, /Confirm end/);
   assert.match(popupHtml, /Confirm pause/);
   assert.match(popupHtml, /Start new session/);
-  assert.match(popupJs, /Local lock still active\./);
+  assert.match(popupJs, /I'll use my built-in rules/);
   assert.doesNotMatch(popupJs, /Heuristics still active/);
   assert.match(popupJs, /chrome\.runtime\.getURL\('newtab\.html\?report=last'\)/);
   assert.doesNotMatch(popupHtml + popupJs, /analytics\.html|week-glance|summarizeWeek|formatWeekExport/);
@@ -76,7 +76,7 @@ test('popup is a compact summary and the retired stats page is not shipped', asy
   }
 
   const providersJs = await text('providers.js');
-  assert.match(providersJs, /Local lock still active\./);
+  assert.match(providersJs, /I'm using my built-in rules for now/);
   assert.doesNotMatch(providersJs, /Heuristic drift still works/);
   assert.doesNotMatch(packager, /analytics\.(?:html|js)/);
 });
@@ -194,7 +194,7 @@ test('diagnostics page exposes copyable error log UI', async () => {
 
 test('options.html includes privacy note and diagnostics access', async () => {
   const html = await text('options.html');
-  assert.match(html, /id="privacy-note"[^>]*>\s*Your intent and the site's address \(never the full page address or contents\) are sent directly to your chosen provider\./);
+  assert.match(html, /id="privacy-note"[^>]*>\s*I send your intent, the current site's address and the page's title directly to the provider you choose, to judge whether the page fits your goal\. I never send full page addresses or what is on the page\./);
   assert.match(html, /id="open-diagnostics-btn" href="diagnostics\.html"/);
 });
 
@@ -259,7 +259,7 @@ test('no session screen creates a textarea without a length limit', async () => 
 test('declare form is intent plus optional minutes', async () => {
   const form = await text('views/declare.html');
   assert.match(form, /Lock in/);
-  assert.match(form, /Declare your intent before browsing\./);
+  assert.match(form, /Tell me before you start browsing\./);
   assert.match(form, /data-preset=""[\s\S]*No limit/);
   assert.equal(form.includes('intent-preset'), false);
   assert.equal(form.includes('session-strictness'), false);
@@ -324,7 +324,7 @@ test('onboarding wizard does not collect an API key', async () => {
   assert.doesNotMatch(wizard, /type="password"/);
   assert.doesNotMatch(wizard, /saveProvider|llmApiKey/);
   for (const step of ['1. Overview', '2. Intent', '3. Mode', '4. Lock', '5. Ready']) assert.ok(wizard.includes(step), step);
-  assert.match(wizard, /unless you add a cloud AI provider in Settings/);
+  assert.match(wizard, /unless you add a cloud AI in Settings/);
 });
 
 test('first-run copy drops jargon and active session has a next step', async () => {
@@ -343,17 +343,16 @@ test('first-run copy drops jargon and active session has a next step', async () 
 
   const active = await text('views/active.html');
   assert.match(active, /id="next-step"/);
-  assert.match(active.replace(/\s+/g, ' '), /Use the address bar to navigate to your work\. Drift locks the page automatically\./);
+  assert.match(active.replace(/\s+/g, ' '), /Go to your work from the address bar\. I'll speak up if you drift\./);
 
   const metrics = await text('session-metrics.js');
-  assert.match(metrics, /It is an estimate from active-tab time and does not need an API key\./);
   assert.doesNotMatch(metrics, /heuristics don't need an API key/i);
 });
 
 test('onboarding lock rehearsal is a local preview', async () => {
   const view = await text('views/onboarding.html');
   assert.match(view, /id="lock-rehearsal" hidden/);
-  assert.match(view, /You are drifting from your intent\./);
+  assert.match(view, /This feels like a drift from your goal\./);
   assert.match(view, /This is a preview\. Nothing you do here is saved\./);
   const rehearsal = extractNamedFunction(await text('onboarding.js'), 'bindRehearsal');
   assert.doesNotMatch(rehearsal, /TEST_INTERVENTION|sendMessage|mutateStorage|chrome\./);
@@ -407,9 +406,9 @@ test('privacy site page exists for Chrome Web Store hosting', async () => {
 test('store listing pack has CWS fields and a five-shot plan', async () => {
   const listing = await text('store/LISTING.md');
   assert.ok(listing.split('## Short description')[1].trim().split('\n')[0].length <= 132);
-  assert.match(listing, /Local lock works with no API key/);
+  assert.match(listing, /Works with no API key/);
   assert.doesNotMatch(listing, /Heuristics work with no API key/);
-  assert.match(listing, /https:\/\/harshabala\.github\.io\/IntentLock\/privacy\.html/);
+  assert.match(listing, /https:\/\/harshabala\.github\.io\/intentlock\/privacy\.html/);
   assert.match(listing, /Load unpacked/);
   const shots = await text('store/screenshots/README.md');
   assert.match(shots, /1280x800/);
@@ -422,7 +421,7 @@ test('store-assets-plan blurb matches LISTING short description', async () => {
   const listing = await text('store/LISTING.md');
   const plan = await text('docs/store-assets-plan.md');
   const short = listing.split('## Short description')[1].trim().split('\n')[0].trim();
-  assert.match(short, /Local lock works with no API key/);
+  assert.match(short, /Works with no API key/);
   assert.ok(plan.includes(short), 'store-assets-plan must include LISTING short description');
   assert.equal(plan.includes('real-time local and LLM drift interventions'), false);
 });

@@ -43,7 +43,7 @@ function openSession() {
 
 const sessionAction = (session) => ({ label: session?.isActive ? 'Return to session' : 'Start a new session', onClick: openSession });
 const closeAction = { label: 'Close this tab', onClick: closeCurrentTab };
-const SESSION_ENDED = { badge: 'Session ended', heading: 'Your focus session has ended.', body: 'This lock is cleared. Start a new session when you are ready.' };
+const SESSION_ENDED = { badge: 'Session ended', heading: 'This session has ended.', body: "I've cleared this lock. Start a new session when you are ready." };
 const TURNED_OFF = { badge: 'Lock turned off', heading: 'Locking is turned off.' };
 const pageUrl = (state) => (/^https?:\/\//i.test(state?.originalUrl || '') ? state.originalUrl : null);
 
@@ -150,14 +150,14 @@ async function override({ reflection, markRelated }) {
   const { sanitizeUrl } = await import('./privacy-utils.js');
   const accepted = { badge: 'Override accepted', heading: 'Override accepted.' };
   if (!sanitizeUrl(originalUrl)) {
-    showMessage({ ...accepted, body: 'You may continue your session.', actions: [{ label: 'Return to session', onClick: openSession }] });
+    showMessage({ ...accepted, body: "Go ahead, I'll check back later.", actions: [{ label: 'Return to session', onClick: openSession }] });
     return;
   }
   const budget = state.kind === 'budget' || state.reason === 'Time budget exceeded.';
   const open = () => { window.location.href = originalUrl; };
-  let body = 'Returning you to the page. Your 5-minute grace window is now active.';
-  if (budget) body = 'Returning you to the page. Continuing does not add time to your budget.';
-  else if (markRelated) body = 'Returning you to the page. You marked this site as related to your intent.';
+  let body = 'Taking you back to the page. You have 5 minutes there.';
+  if (budget) body = 'Taking you back to the page. This does not add time to your budget.';
+  else if (markRelated) body = "Taking you back to the page. I'll treat this site as part of your goal.";
   showMessage({
     ...accepted,
     meta: budget || markRelated ? '' : '5 min grace',

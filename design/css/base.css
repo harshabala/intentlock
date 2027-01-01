@@ -5,3 +5,5 @@
 
 /* Pages stay hidden until the stored theme is applied, so they never flash the wrong one. */
 html:not(.theme-ready) body { visibility: hidden; }
+/* Until then the empty page follows the system, so a dark popup does not open white. */
+html:not(.theme-ready) { color-scheme: light dark; }

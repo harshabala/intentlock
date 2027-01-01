@@ -96,7 +96,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 test('Continue needs a reason: disabled while empty, and an empty submit never overrides', async () => {
   const calls = [];
   const { document, overlay, find, type, submit } = await mount({ onOverride: call => { calls.push(call); } });
-  overlay.show({ reason: 'You are drifting from your intent.', intent: 'Write the tests', state: { sessionId: 's', nonce: 'n' } });
+  overlay.show({ reason: 'This feels like a drift from your goal.', intent: 'Write the tests', state: { sessionId: 's', nonce: 'n' } });
   assert.equal(document.activeElement, find('#intentlock-reflection'));
   assert.equal(find('#intentlock-reflection').getAttribute('maxlength'), '2000');
   assert.equal(find('.override-btn').disabled, true);
@@ -151,8 +151,8 @@ test('a site policy block names the host, category and rule, and offers no overr
   const { overlay, find } = await mount({ onReturn: () => { calls.push('return'); }, onEditPolicies: () => { calls.push('edit'); } });
   const state = { kind: 'policy', category: 'Social Media', originalUrl: 'https://www.x.com/home', rule: { source: 'category', pattern: 'x.com', action: 'block' } };
   overlay.show({ reason: 'You visited a site your session has blocked.', intent: 'Write the tests', state });
-  assert.equal(find('#intentlock-intervention-title').textContent, 'x.com is blocked during this session.');
-  assert.equal(find('[data-role="reason"]').textContent, 'Your Social Media policy is set to block during active focus sessions.');
+  assert.equal(find('#intentlock-intervention-title').textContent, 'I keep x.com closed while you work.');
+  assert.equal(find('[data-role="reason"]').textContent, 'Your rule for Social Media tells me to block it while you work.');
   assert.equal(find('#intentlock-policy-details').hidden, true);
   find('.policy-toggle-btn').click();
   assert.equal(find('.policy-toggle-btn').getAttribute('aria-expanded'), 'true');
@@ -211,12 +211,21 @@ test('the lock explains what each way out does, including budget expiry', async 
   const { overlay, find } = await mount();
   overlay.show({ reason: "You've spent a long time on an unrelated site.", intent: 'Write the tests' });
   assert.equal(find('[data-role="reason"]').textContent, "You've spent a long time on an unrelated site.");
-  assert.match(find('[data-role="explanation"]').textContent, /5 min on this site/);
-  assert.match(find('[data-role="explanation"]').textContent, /full session/);
+  assert.match(find('[data-role="explanation"]').textContent, /5 minutes here/);
+  assert.match(find('[data-role="explanation"]').textContent, /all session/);
   overlay.show({ reason: 'Time budget exceeded.', intent: 'Write the tests' });
   assert.equal(find('#intentlock-intervention-title').textContent, 'Time budget exceeded.');
-  assert.match(find('[data-role="reason"]').textContent, /budget has run out/);
+  assert.match(find('[data-role="reason"]').textContent, /used the time you gave yourself/);
   assert.match(find('[data-role="explanation"]').textContent, /does not add time/);
+});
+
+test('the lock never says the same thing twice', async () => {
+  const { overlay, find } = await mount();
+  for (const reason of ['This page feels like a drift from your goal.', 'This feels like a drift from your goal.']) {
+    overlay.show({ reason, intent: 'Write the tests' });
+    assert.equal(find('#intentlock-intervention-title').textContent, 'This feels like a drift from your goal.');
+    assert.equal(find('[data-role="reason"]').textContent, "I can't see how this page helps with what you set out to do.");
+  }
 });
 
 test('the lock goes back on top when the page opens a dialog or popover over it', async () => {

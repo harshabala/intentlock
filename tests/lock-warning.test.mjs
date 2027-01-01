@@ -114,6 +114,19 @@ test('Balanced shows a 30 second countdown first and locks when it runs out', as
   assert.deepEqual(local.activeSession.lockWarnings, {});
 });
 
+test('closing a warned tab ends it: no lock opens in a tab of its own', async () => {
+  await begin();
+  await drift();
+  tabs.delete(1);
+  let created = 0;
+  chrome.tabs.create = (_props, cb) => { created += 1; cb?.({ id: 99 }); };
+  await runOut();
+  delete chrome.tabs.create;
+  assert.equal(created, 0);
+  assert.deepEqual(locks(), []);
+  assert.equal(local.interventionStates, undefined);
+});
+
 test('an early alarm waits for the stored deadline', async () => {
   await begin();
   await drift();

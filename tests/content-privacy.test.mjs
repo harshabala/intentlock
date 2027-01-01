@@ -47,3 +47,44 @@ for (const delayed of ['state response', 'show read', 'tracking read']) test(`cl
   assert.equal(reports.length, reportCount, 'deleted read must not report collection');
   assert.equal(trackerStarts, startCount, 'deleted read must not restart collection');
 });
+
+test('a page left open across an extension reload goes quiet instead of throwing', async () => {
+  const { document, MutationObserver, matchMedia } = createOverlayDocument();
+  const removed = [];
+  document.removeEventListener = (type) => removed.push(type);
+  let reloaded = false;
+  let calls = 0;
+  let tick;
+  let cleared = 0;
+  const chrome = {
+    runtime: {
+      getURL: path => `chrome-extension://test/${path}`,
+      onMessage: { addListener() {} },
+      sendMessage(_message, callback) {
+        calls++;
+        if (reloaded) throw new Error('Extension context invalidated.');
+        callback?.();
+      },
+    },
+    storage: {
+      onChanged: { addListener() {} },
+      local: { get(_keys, callback) { callback({ activeSession: { id: 'a', isActive: true }, trackingEnabled: true }); } },
+    },
+  };
+  const context = createClassicContext({ chrome, document, MutationObserver,
+    window: { matchMedia, addEventListener() {}, removeEventListener() {} },
+    location: { href: 'https://example.test/' }, history: { pushState() {}, replaceState() {} },
+    setInterval: (fn) => { tick = fn; return 1; }, clearInterval: () => { cleared++; }, requestAnimationFrame: callback => callback(),
+  });
+  for (const file of ['page-tracker.js', 'intervention-overlay.js', 'content.js']) {
+    await runClassicScript(new URL('../' + file, import.meta.url), context);
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof tick, 'function', 'tracking started');
+  reloaded = true;
+  const before = calls;
+  assert.doesNotThrow(() => tick());
+  assert.ok(calls > before, 'the report was attempted');
+  assert.equal(cleared, 1, 'the 30 second reports stopped');
+  assert.ok(removed.includes('visibilitychange'));
+});

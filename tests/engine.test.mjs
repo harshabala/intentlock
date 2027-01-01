@@ -3,7 +3,7 @@ import test from 'node:test';
 import { privacyChrome } from './helpers/privacy-chrome.mjs';
 
 const h = privacyChrome();
-h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://unlisted.example/page' }; cb?.(tab); return Promise.resolve(tab); };
+h.chrome.tabs.get = (id, cb) => { const tab = { id, url: 'https://unlisted.example/private-path?q=1' }; cb?.(tab); return Promise.resolve(tab); };
 globalThis.chrome = h.chrome;
 const worker = await import('../background.js');
 const queue = await import('../storage-queue.js');
@@ -36,7 +36,7 @@ async function start() {
   h.local.decisionTrace = [];
 }
 async function navigate() {
-  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'SPA_NAVIGATION', url: page, navigationUrl: page } }, { id: 'privacy-test', tab: { id: 4 }, url: page });
+  await h.send({ type: 'CONTENT_EVENT', payload: { actionType: 'PAGE_SIGNALS', url: page, pageTitle: 'A page', pageText: 'private-snippet' } }, { id: 'privacy-test', tab: { id: 4 }, url: page });
   await settle();
 }
 
@@ -117,7 +117,7 @@ test('TEST_ENGINE sends no user data and never forwards a saved key to a new add
   await start();
   use(openai, 'sk-synthetic-key');
   const requests = [];
-  globalThis.fetch = async (url, options) => { requests.push({ url, options }); return { ok: true, json: async () => ({ choices: [], usage: { total_tokens: 9 } }) }; };
+  globalThis.fetch = async (url, options) => { requests.push({ url, options }); return { ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }], usage: { total_tokens: 9 } }) }; };
   const good = await testEngine();
   assert.equal(good.status, 'ok');
   assert.equal(good.ok, true);
@@ -228,4 +228,20 @@ test('an AI answer that arrives after deletion writes nothing', async () => {
   respond();
   await settle();
   assert.deepEqual(Object.keys(h.local), ['privacyMutationState']);
+});
+
+test('a retired model pauses AI until another one is saved', async () => {
+  await start();
+  clearLlmBackoff();
+  use(openai, 'sk-synthetic-key');
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return { ok: false, status: 404, text: async () => '{"error":{"message":"model is no longer available"}}' }; };
+  const { chatCompletion } = await import('../providers.js');
+  assert.equal((await chatCompletion('one')).error.code, 'not_found');
+  assert.equal((await status()).state, 'model_gone');
+  await chatCompletion('two');
+  assert.equal(calls, 1, 'the same failure is not repeated on every page');
+  await client.mutateStorage('saveProvider', { config: { ...openai, model: 'another' } });
+  assert.equal((await status()).state, 'ready');
+  assert.equal(h.local.llmBackoffKind, undefined);
 });
