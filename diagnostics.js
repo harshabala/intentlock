@@ -443,7 +443,7 @@ async function start() {
       ? `Local rules check a page first, then ${ENGINE_NAMES[engine]}, then IntentLock decides.`
       : 'Local rules check a page, then IntentLock decides.';
     // With a cloud provider, checks do leave the device; only the log itself is sure to stay.
-    if (engine === 'rules' || engine === 'local') $('empty-privacy').textContent = 'Nothing is sent off your device.';
+    if (engine === 'rules' || engine === 'local') $('empty-privacy').textContent = 'Nothing leaves your device.';
   }
 
   chrome.runtime.onMessage.addListener((message) => {

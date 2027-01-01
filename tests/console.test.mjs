@@ -128,7 +128,7 @@ test('a lock in front is waiting, a pause is a hold, and a chosen AI that is not
   assert.deepEqual(waiting.facts.map((fact) => fact[1]), ['31:00 · Lock hold', 'youtube.com', 'No (Auto-wait)']);
   assert.match(agentMessage({ state: 'intercept', session: session(), trackingEnabled: true, waitingHost: 'youtube.com' }), /waiting while youtube\.com is locked/);
   assert.equal(statusCard({ state: 'hold', session: session(), clock: '24:00' }).pill, 'PAUSED · BLOCKLIST ACTIVE');
-  assert.match(agentMessage({ state: 'hold', session: session(), trackingEnabled: true }), /^Timer on hold\. Sites you block stay locked while paused\./);
+  assert.match(agentMessage({ state: 'hold', session: session(), trackingEnabled: true }), /^I'm holding your timer\. Sites you block stay locked/);
   const noKey = statusCard({ state: 'active', session: session(), engine: { engine: 'rules', state: 'unconfigured' }, chosen: 'openai' });
   assert.deepEqual(noKey.facts.map((fact) => fact[1]), ['Cloud AI', 'Built-in rules', 'No key saved']);
   assert.equal(statusCard({ state: 'active', session: session(), engine: { engine: 'rules', state: 'unconfigured' }, chosen: null }), null, 'no provider chosen is not a fallback');
@@ -152,12 +152,12 @@ test('the footer never claims on-device checks for a cloud engine', () => {
 
 test('the agent message reports the latest real decision', () => {
   const say = (extra) => agentMessage({ state: 'active', session: session(), trackingEnabled: true, ...extra });
-  assert.match(say(), /^docs\.google\.com matches your intent\./);
-  assert.match(say({ session: session({ lastCheck: undefined }) }), /^No page checked yet/);
-  assert.match(say({ state: 'intercept', drift: { host: 'youtube.com', score: 0.14, verdict: 'drift' }, returnHost: 'docs.google.com' }), /youtube\.com \(similarity 0\.14\).*return to docs\.google\.com/);
-  assert.match(say({ state: 'intercept', drift: { host: 'x.com', score: 0, verdict: 'blocked' } }), /blocked by a site rule/);
-  assert.match(say({ trackingEnabled: false }), /no page is checked/);
-  assert.match(say({ session: session({ timeBudget: null }) }), /no budget is set/);
+  assert.match(say(), /^docs\.google\.com feels right for your goal\./);
+  assert.match(say({ session: session({ lastCheck: undefined }) }), /^I haven't checked a page yet/);
+  assert.match(say({ state: 'intercept', drift: { host: 'youtube.com', score: 0.14, verdict: 'drift' }, returnHost: 'docs.google.com' }), /^youtube\.com feels like a drift from your goal \(match 0\.14\).*go back to docs\.google\.com/);
+  assert.match(say({ state: 'intercept', drift: { host: 'x.com', score: 0, verdict: 'blocked' } }), /I locked x\.com because one of your site rules blocks it/);
+  assert.match(say({ trackingEnabled: false }), /I'm not checking any pages/);
+  assert.match(say({ session: session({ timeBudget: null }) }), /no time limit/);
 });
 
 test('trace tags name what happened, from the recorded action', () => {

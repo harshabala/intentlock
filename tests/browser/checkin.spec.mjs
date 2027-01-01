@@ -35,7 +35,7 @@ test('a video unrelated to the intent gets a non-blocking check-in; "yes" lasts 
   try {
     // It names the intent and says why; it is not the lock.
     await expect.poll(() => card.read('.intent', 'this.textContent')).toContain(intent);
-    await expect.poll(() => card.read('#intentlock-checkin-why', 'this.textContent')).toContain('watching a video');
+    await expect.poll(() => card.read('#intentlock-checkin-why', 'this.textContent')).toContain('This video feels like a drift');
     await expect(page.locator(lockHost)).not.toBeVisible();
     await expect(page.locator('main')).not.toHaveAttribute('inert', '');
     await page.locator('#work-action').click(); // the page stays usable

@@ -113,7 +113,7 @@ test('newtab shows the effective rules, budget and AI status before starting', a
   assert.match(summary(), /30-minute budget/, 'the form starts at 30 minutes');
   page.document.querySelector('[data-preset=""]').click();
   assert.match(summary(), /no time budget/);
-  assert.match(summary(), /AI check: off \(built-in rules decide\)/);
+  assert.match(summary(), /I'm using my built-in rules/);
   const intent = page.get('intent-input');
   intent.value = 'fix the login bug in our react app';
   intent.dispatchEvent({ type: 'input' });
@@ -126,7 +126,7 @@ test('newtab shows the effective rules, budget and AI status before starting', a
   h.local.llmProviderConfig = { providerId: 'openai', model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1/chat/completions' };
   page = await loadPage();
   await until(() => /OpenAI/.test(page.get('effective-rules').textContent));
-  assert.match(page.get('effective-rules').textContent, /off \(OpenAI key not saved in this browser session\)/);
+  assert.match(page.get('effective-rules').textContent, /I need your OpenAI key again\. Until then I'll use my built-in rules/);
   assert.equal(page.get('effective-rules').textContent.includes('sk-'), false);
   await h.send({ type: 'DELETE_ALL_DATA' });
 });

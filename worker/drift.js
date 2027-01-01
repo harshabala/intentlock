@@ -15,7 +15,7 @@ import { isSessionPaused } from '../session-metrics.js';
 const NOT_API_ERRORS = new Set(['quota_backoff', 'provider_busy', 'tracking_disabled', 'data_deletion', 'not_configured', 'ai_off']);
 // The AI is working but did not take this one; the next check of the page asks again.
 const ASK_LATER = new Set(['provider_busy', 'tracking_disabled', 'data_deletion']);
-const AI_DRIFT_REASON = "The AI check says this page isn't part of your task.";
+const AI_DRIFT_REASON = "This page feels like a drift from your goal.";
 // Pages that are never a question for the AI.
 const RULES_ONLY_REASONS = new Set(['sign_in', 'invalid_url']);
 
@@ -31,9 +31,9 @@ export function installDrift(s) {
 
   function ruleMessage(host, { verdict }, decision) {
     if (decision.reasonLabel) return decision.reasonLabel;
-    if (decision.reason === 'allowed_category' || decision.reason === 'explicit_allow') return `Your site rules allow ${host}.`;
-    if (verdict === 'aligned') return `${host} matches your intent.`;
-    return `The site rules could not judge ${host}.`;
+    if (decision.reason === 'allowed_category' || decision.reason === 'explicit_allow') return `Your rules allow ${host}.`;
+    if (verdict === 'aligned') return `${host} feels right for your goal.`;
+    return `I can't tell if ${host} fits your goal, so I stayed quiet.`;
   }
 
   function ruleEntry(host, check, decision) {
@@ -52,9 +52,9 @@ export function installDrift(s) {
     let check = null;
     if (details.decided) {
       check = { host, ...alignmentOfModel(result, DRIFT_CONFIDENCE_THRESHOLD), engine, ms };
-      const reading = { aligned: 'matches your intent', drift: 'does not match your intent', uncertain: 'could go either way' }[check.verdict];
+      const reading = { aligned: 'feels right for your goal', drift: 'feels like a drift from your goal', uncertain: 'could go either way, so I stayed quiet' }[check.verdict];
       entries.push({
-        type: 'ai_trace', ...check, model, message: `The AI check says ${host} ${reading}.`,
+        type: 'ai_trace', ...check, model, message: `${host} ${reading}.`,
         payload: { host, intentMatch: check.score, verdict: check.verdict, ...(details.cached ? { cached: true } : {}) },
       });
     } else if (error && !NOT_API_ERRORS.has(error.code)) {
@@ -150,7 +150,7 @@ export function installDrift(s) {
           void s.recordCheck({ session, check, startedAt: now, recheck: dwellCheck, entries }, epoch);
         }
         if (decision.outcome === 'lock') {
-          void s.lockOrWarn(decision.reasonLabel || 'Your recent browsing no longer matches your declared intent.', tabId, { decision, check });
+          void s.lockOrWarn(decision.reasonLabel || 'This feels like a drift from your goal.', tabId, { decision, check });
         } else if (decision.outcome === 'checkin') {
           void s.checkins.maybeShow({ tabId, url, decision });
         }

@@ -60,7 +60,7 @@ test('density never exceeds 30 cells and keeps drift visible in long sessions', 
 
 test('the screen shows real values, text only, and reports itself as viewed', () => {
   const { text, $, destroy } = show({ session: session(), history: [past(1), session()] });
-  assert.equal(text('complete-heading'), 'Goal achieved with zero drift.');
+  assert.equal(text('complete-heading'), 'You stayed with it the whole way.');
   assert.equal(text('complete-intent'), '“write <b>the</b> plan”');
   assert.equal(text('seal-score-value'), '100%');
   assert.equal(text('stat-aligned'), '30/30 min');

@@ -4,6 +4,7 @@
 import { sessionAlignKey } from './drift-decision.js';
 
 export const CHECKIN_MIN_GAP_MS = 3 * 60_000; // global minimum gap between check-ins
+export const CHECKIN_CLEAR_GAP_MS = 30_000; // the same, before asking about an endless feed
 export const CHECKIN_GRACE_MS = 5 * 60 * 1000; // "just a quick check"
 const PENDING_MAX_AGE_MS = 10 * 60 * 1000;
 const MAX_LIST = 100;
@@ -37,8 +38,8 @@ export function inGrace(session, url, now = Date.now()) {
  * One check-in per site per session, unless a "quick check" grace period has expired. Sites such as
  * YouTube are answered page by page, but still asked about only once.
  */
-export function canAsk(state, key, tabId, now) {
-  if (now - state.lastAt < CHECKIN_MIN_GAP_MS) return false;
+export function canAsk(state, key, tabId, now, clear = false) {
+  if (now - state.lastAt < (clear ? CHECKIN_CLEAR_GAP_MS : CHECKIN_MIN_GAP_MS)) return false;
   const pending = state.pending[tabId];
   if (pending && now - pending.at < PENDING_MAX_AGE_MS) return false;
   const host = hostOfKey(key);
@@ -63,7 +64,7 @@ export function createCheckinController({
       const key = sessionAlignKey(url);
       const state = checkinState(session);
       const t = now();
-      if (!key || !canAsk(state, key, tabId, t)) return false;
+      if (!key || !canAsk(state, key, tabId, t, decision.clear === true)) return false;
       const tab = await getTab(tabId);
       if (!tab || sessionAlignKey(tab.url) !== key) return false;
       const id = createId();

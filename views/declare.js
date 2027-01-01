@@ -74,7 +74,7 @@ export function render(ctx, data = {}) {
   }
 
   // ── The rules this session will use: the merged policy the worker enforces, the budget and AI status ──
-  let aiStatus = 'AI check: off (built-in rules decide).';
+  let aiStatus = "I'm using my built-in rules to check pages.";
   function drawRules() {
     const policy = mergePolicyWithIntent(intentInput.value.trim(), ctx.policy());
     const category = INTENT_CATEGORIES.find((c) => c.id === policy.intentCategoryId)?.label || 'General';
@@ -93,8 +93,8 @@ export function render(ctx, data = {}) {
       if (!stillCurrent()) return;
       const needsKey = providerRequiresApiKey(provider.id, local.llmProviderConfig);
       aiStatus = needsKey && !hasKey
-        ? `AI check: off (${provider.label} key not saved in this browser session). Built-in rules decide.`
-        : `AI check: ${provider.label} judges each page. Built-in rules step in if it can't answer.`;
+        ? `I need your ${provider.label} key again. Until then I'll use my built-in rules.`
+        : `I'm checking pages with ${provider.label}. If it can't answer, I'll use my built-in rules.`;
       drawRules();
     };
     if (chrome.storage.session) chrome.storage.session.get(['llmApiKey'], (s) => finish(Boolean(s?.llmApiKey)));

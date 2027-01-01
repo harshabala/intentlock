@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildDefaultPolicy, mergePolicyWithIntent, evaluatePolicyDrift, minimizeSessionEvent,
 } from '../heuristic-policy.js';
-import { CHECKIN_MIN_GAP_MS } from '../checkin-controller.js';
+import { CHECKIN_CLEAR_GAP_MS, CHECKIN_MIN_GAP_MS } from '../checkin-controller.js';
 import { decideDrift, sessionAlignKey } from '../drift-decision.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +74,7 @@ export function replay(sequence, strictness, engine = 'checkin') {
       intent: sequence.intent, url: v.url, title: v.title, snippet: v.text, events: [...events], policy, now, sessionAligned, driftedHosts,
     });
     // The worker asks once per site, and leaves a gap between any two cards.
-    if (r.outcome === 'checkin' && (askedHosts.has(hostOf(v.url)) || now - lastAsk < CHECKIN_MIN_GAP_MS)) return { ...r, outcome: 'silent' };
+    if (r.outcome === 'checkin' && (askedHosts.has(hostOf(v.url)) || now - lastAsk < (r.clear ? CHECKIN_CLEAR_GAP_MS : CHECKIN_MIN_GAP_MS))) return { ...r, outcome: 'silent' };
     if (r.outcome === 'checkin') { askedHosts.add(hostOf(v.url)); lastAsk = now; }
     return r;
   };

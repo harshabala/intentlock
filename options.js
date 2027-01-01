@@ -800,7 +800,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (engine.engine === RULES || engine.state === 'unconfigured') {
       // A provider is stored and AI is not switched off, so only the key can be missing.
       const waiting = provider && storedChoice(savedConfig) !== RULES;
-      if (!waiting) return { kind: RULES, summary: 'No AI · Deterministic domain & keyword matching' };
+      if (!waiting) return { kind: RULES, summary: 'No AI · My own rules, on this device' };
       return { kind: engineOf(provider.id), name, model: engine.model, problem: savedConfig.model ? 'no_key' : 'no_model' };
     }
     const kind = engine.engine;
@@ -833,7 +833,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       slow: `${model} took too long to answer. A faster model suits page checks better.`,
       unreachable: `${name} could not be reached.`,
     }[problem];
-    return { summary, chosen, reason: `${why} Built-in domain and keyword rules are handling checks until ${label} is ready.`, open };
+    return { summary, chosen, reason: `${why} I'll use my built-in rules until ${label} is ready.`, open };
   }
 
   // The header says what decides page checks now; the form below may hold a choice that is not saved yet.
@@ -873,8 +873,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('ai-error-title').textContent = atHome ? 'Local AI engine' : 'Cloud AI engine';
     $('ai-error-summary').textContent = `Could not reach ${name} at ${originOf(config.baseUrl)}`;
     $('ai-error-help').textContent = atHome
-      ? `Make sure ${name} is running locally, or switch to Built-in rules so IntentLock can keep checking tabs without a local model.`
-      : 'Check your key and model, or switch to Built-in rules so IntentLock can keep checking tabs without AI.';
+      ? `Make sure ${name} is running on this computer, or switch to Built-in rules and I'll carry on without a model.`
+      : "Check your key and model, or switch to Built-in rules and I'll carry on without AI.";
     const reason = message || 'The last check could not connect.';
     $('ai-error-detail').textContent = Number.isFinite(ms) ? `Failed after ${Math.round(ms).toLocaleString('en-US')} ms — ${reason}` : reason;
     $('endpoint-input').value = config.baseUrl;
@@ -1071,7 +1071,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       if (!await saveRulesOnly()) return;
       showEngineForm({ open: false });
-      announce('Saved. IntentLock now uses built-in rules only.');
+      announce("Saved. I'll use only my built-in rules from now on.");
       $('ai-disclosure-btn').focus();
     } catch (error) {
       say($('ai-error-status'), error.message);

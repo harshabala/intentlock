@@ -262,7 +262,7 @@ test('a policy lock carries kind, rule and category, and is traced once', async 
   assert.equal(state.category, null);
   assert.deepEqual(state.rule, { source: 'custom', pattern: 'blocked.example', action: 'block' });
   assert.ok(state.timeLeftMs > 29 * MIN && state.timeLeftMs <= 30 * MIN);
-  assert.equal(state.reason, 'You visited a site your session has blocked.');
+  assert.equal(state.reason, 'You asked me to keep this site closed while you work.');
   assert.equal(h.local.activeSession.lastCheck.verdict, 'blocked');
   assert.equal(trace().length, 1);
   assert.equal(trace()[0].type, 'screen_block');

@@ -85,7 +85,7 @@ test('a minute of active dwell on a news site asks once, without locking and wit
   assert.deepEqual(asked, [], '30 seconds is below the limit');
   for (const n of [2, 3, 4]) await dwell(n);
   assert.equal(asked.length, 1);
-  assert.match(asked[0].why, /doesn't look related to your task/);
+  assert.match(asked[0].why, /doesn't seem to match your goal/);
   await dwell(5);
   await dwell(6);
   assert.equal(asked.length, 1, 'one check-in per site per session');

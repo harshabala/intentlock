@@ -74,7 +74,7 @@ export function summarize(session) {
 
 function copyFor({ perfect }) {
   if (perfect) {
-    return { badge: 'Intent completed', label: 'Locked', heading: 'Goal achieved with zero drift.', lead: 'You stayed aligned for the entire session:' };
+    return { badge: 'Intent completed', label: 'Locked', heading: 'You stayed with it the whole way.', lead: "I didn't see you drift once:" };
   }
   // Anything else with a score goes to the session-result screen.
   return { badge: 'Session complete', label: 'No score', heading: 'Session complete.', lead: 'There was not enough activity to score' };
@@ -168,8 +168,8 @@ export function render(ctx, { session, history } = {}) {
   setText(el, '#stat-budget', facts.budget);
   setText(el, '#stat-drifts', String(facts.drifts));
   setText(el, '#drift-tip', facts.drifts === 0
-    ? 'Zero off-intent tabs or override requests were recorded during this session.'
-    : 'Times you left your intent during this session: screen locks, overrides and stretches of off-intent minutes.');
+    ? "I didn't see you leave your goal in this session."
+    : 'Times I saw you leave your goal: locks, the times you continued anyway, and off-goal stretches.');
   if (session.id) el.querySelector('#view-report-link').setAttribute('href', `history.html?session=${encodeURIComponent(session.id)}`);
   arc.style.setProperty('--seal-gap', String(SEAL_LENGTH * (1 - (percent ?? 0) / 100)));
 

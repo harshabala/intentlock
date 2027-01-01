@@ -9,7 +9,7 @@ export async function onboard(journey) {
   await page.goto(journey.extensionUrl('newtab.html'));
   await expect(page.getByRole('heading', { name: 'How IntentLock works' })).toBeVisible();
   await page.getByRole('button', { name: 'Rehearse lock' }).click();
-  await expect(page.getByRole('heading', { name: 'You are drifting from your intent.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This feels like a drift from your goal.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue 5 min' })).toBeDisabled();
   await page.getByRole('button', { name: 'Close this tab' }).click();
   await page.getByRole('button', { name: 'Return to setup' }).click();
@@ -19,7 +19,7 @@ export async function onboard(journey) {
   await expect(page.getByRole('heading', { name: 'Pick your work mode' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Save & continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Calibration ready' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "I'm ready when you are" })).toBeVisible();
   await page.getByRole('button', { name: 'Start first session' }).click();
   return page;
 }

@@ -119,7 +119,7 @@ function trackingDisabledResult(providerId) {
 }
 
 function aiOffResult() {
-  return { ok: false, error: { code: 'ai_off', message: 'AI checks are turned off. Save an AI engine in Settings to turn them on.' } };
+  return { ok: false, error: { code: 'ai_off', message: 'AI is turned off. Save an AI engine in Settings to turn it on.' } };
 }
 
 async function aiIsOff() {
@@ -601,7 +601,7 @@ async function chatCompletionInternal(prompt, options = {}) {
       ok: false,
       error: {
         code: 'quota_backoff',
-        message: 'AI check paused after a provider error. Local lock still active. Retry later or switch models in Settings.',
+        message: "Your AI provider had a problem, so I'm using my built-in rules for now. Try again later, or pick another model in Settings.",
         providerId: config.providerId,
       },
     };
@@ -805,7 +805,7 @@ export async function listProviderModels(form) {
 export async function testProviderConnection(override = null) {
   const failed = (message, extra = {}) => ({ ok: false, ms: 0, message, inUse: false, requested: false, ...extra });
   if (isStorageDeletionActive()) return failed('Data deletion is in progress.');
-  if (await trackingIsDisabled()) return failed('Turn tracking on to use AI checks.');
+  if (await trackingIsDisabled()) return failed('Turn tracking on and I can use your AI again.');
   const saved = await getLlmConfig();
   if (saved.disabled) return failed(aiOffResult().error.message);
   let config = saved;

@@ -11,7 +11,7 @@ import { TRACE_KEY } from './constants.js';
 
 /** An error message without the provider's own text, which can quote the request. */
 export function apiMessage(message) {
-  return String(message || 'The AI check failed.').replace(/\s*Provider says:[\s\S]*$/, '');
+  return String(message || "I couldn't get an answer from the AI.").replace(/\s*Provider says:[\s\S]*$/, '');
 }
 
 export function installTrace(s) {

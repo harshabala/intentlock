@@ -73,10 +73,10 @@ function trace(now) {
     payload: { host, intentMatch: score, verdict },
   });
   return [
-    check(1, 'docs.google.com', 'aligned', 0.94, 'The AI check says docs.google.com matches your intent.'),
-    check(4, 'news.ycombinator.com', 'drift', 0.08, 'The AI check says news.ycombinator.com does not match your intent.'),
-    check(7, 'en.wikipedia.org', 'aligned', 0.9, 'The AI check says en.wikipedia.org matches your intent.'),
-    check(16, 'docs.google.com', 'aligned', 0.95, 'The AI check says docs.google.com matches your intent.'),
+    check(1, 'docs.google.com', 'aligned', 0.94, 'docs.google.com feels right for your goal.'),
+    check(4, 'news.ycombinator.com', 'drift', 0.08, 'news.ycombinator.com feels like a drift from your goal.'),
+    check(7, 'en.wikipedia.org', 'aligned', 0.9, 'en.wikipedia.org feels right for your goal.'),
+    check(16, 'docs.google.com', 'aligned', 0.95, 'docs.google.com feels right for your goal.'),
   ];
 }
 

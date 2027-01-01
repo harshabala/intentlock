@@ -8,7 +8,7 @@
 - Reasoning models no longer run out of room before they answer, and are asked to think briefly.
 - With an AI model set up, the AI judges each page against your intent, and "Still on task?" cards from the built-in rules stop. Pages that fit, or that it is unsure about, stay silent. Confident drift gets the 30 second warning on Balanced, a lock on Strict and one question on Relaxed.
 - A cloud provider now receives your intent, the site's address and the page title. Recent browsing events are no longer sent, and nothing is sent for sites you allow, block or confirm.
-- Built-in rules ask at most once per site, at least 3 minutes apart, and no longer ask because you stayed on a page for long.
+- Built-in rules ask at most once per site, at least 3 minutes apart (30 seconds for feeds), and no longer ask because you stayed on a page for long.
 - Pages you open during a session join its tab group only if they are not in a group already.
 - "You're watching a video" needs a video that is playing, not just one on the page.
 - Pages left open while the extension reloads go quiet instead of raising errors, and logged errors show their details.
@@ -17,6 +17,17 @@
 - Closing a tab during its warning ends the warning. The lock no longer opens in a tab of its own.
 - The toolbar popup opens at its full size and without a second fade.
 - "Test connection" waits up to 28 seconds and tells a slow model from a failed connection.
+
+### How it talks
+- IntentLock speaks for itself now, in the first person: "This feels like a drift from your goal." The cards, the lock, setup, Settings and the console all use the same voice.
+
+### Built-in rules
+- Rules without AI catch more drift. They look for the words that make your task yours, and skip everyday words like "review", "plan" and "page".
+- Words match as whole words, so "art" no longer matches "start". Country versions of a site (amazon.in, google.co.uk) count as that site.
+- About 130 more sites are known, among them news, sports, streaming, games and food delivery.
+- One topic word in a page's title is enough. On a distracting site, a passing mention in its description is not.
+- Quick lookups such as the weather, a translation or a conversion stay silent, and a session meant for rest leaves feeds alone.
+- Feeds can be asked about 30 seconds after the last card. Everything else still waits 3 minutes.
 
 ### Design
 - IntentLock 2.0: every screen rebuilt from the new design. Monochrome with one signal colour, IBM Plex Mono throughout, ordered dithering that reacts to the pointer, and an orbital timer.

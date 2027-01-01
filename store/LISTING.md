@@ -8,15 +8,15 @@ IntentLock
 
 ## Short description
 
-Say what you are working on. IntentLock watches your tabs and locks the page when you drift. Local lock works with no API key.
+Tell IntentLock what you want to get done. It notices when you drift, asks about it, and helps you get back. Works with no API key.
 
 ## Full description
 
 IntentLock keeps your browsing on the one thing you said you would do.
 
 1. Open a new tab, write what you are working on, and set a time budget if you want one.
-2. Browse as usual. IntentLock compares each page with your intent, using rules that run on your device.
-3. When you drift, it steps in. Write why you need the page, close the tab, or go back to your session.
+2. Browse as usual. IntentLock holds each page up against your goal, using rules that run on your device.
+3. When a page feels like a drift from your goal, it tells you. Say why you need the page, close the tab, or go back to your session.
 
 Choose how firm it is
 • Gentle asks, and locks only the sites you block.
@@ -37,7 +37,7 @@ See how it went
 
 Private by design
 • No account, no sync, no analytics. Session data stays on this device and is deleted after 30 days.
-• AI is optional and off until you set it up. Use a local model, or your own key for a cloud provider. A cloud provider then receives your intent, the current site's address and the page's title, never full page addresses or page contents. It judges whether each page fits your task.
+• AI is optional and off until you set it up. Use a local model, or your own key for a cloud provider. A cloud provider then receives your intent, the current site's address and the page's title, never full page addresses or page contents. It judges whether each page fits your goal.
 
 Light and dark themes, keyboard control, reduced motion and a photosensitive safe mode.
 

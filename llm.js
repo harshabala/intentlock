@@ -115,7 +115,7 @@ async function checkDriftLLM(intent, url, title = '', details = {}) {
         details: { providerId: config.providerId },
         source: 'checkDriftLLM',
       }, storageEpoch);
-      details.error = { code: 'invalid_response', message: 'The AI check returned an unexpected answer.' };
+      details.error = { code: 'invalid_response', message: "I couldn't understand the AI's answer." };
       return { isAligned: true, confidence: 0 };
     }
 
@@ -133,7 +133,7 @@ async function checkDriftLLM(intent, url, title = '', details = {}) {
       details: { providerId: config.providerId, error: error.message },
       source: 'checkDriftLLM',
     }, storageEpoch);
-    details.error = { code: 'invalid_response', message: 'The AI check returned an unexpected answer.' };
+    details.error = { code: 'invalid_response', message: "I couldn't understand the AI's answer." };
     return { isAligned: true, confidence: 0 };
   }
 }

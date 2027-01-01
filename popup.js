@@ -209,7 +209,7 @@ function renderIdle(history) {
     setTelemetry(null, null);
   }
   setTimer('Idle', '--:--', 'READY', 0);
-  setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Declare an intent to start a session.');
+  setText('popup-idle-note', justEnded ? 'Session ended and saved to History.' : 'Tell me what you want to get done.');
   el('popup-fullpage-btn').setAttribute('aria-label', 'Open full extension view');
   el('popup-actions').hidden = true;
   el('popup-ended-panel').hidden = false;
@@ -221,12 +221,12 @@ function renderIdle(history) {
 function renderNotice(backoffUntil, kind) {
   const minutesLeft = Math.ceil((backoffUntil - Date.now()) / 60000);
   let text = null;
-  if (trackingOff) text = 'Tracking is turned off in Settings. Turn it on to monitor tabs.';
+  if (trackingOff) text = "Tracking is off, so I can't help you stay on track. Turn it on in Settings.";
   else if (minutesLeft > 0) {
     const what = { unreachable: 'AI provider unreachable', slow: 'AI model too slow to answer' }[kind] || 'AI rate limit reached';
     text = kind === 'model_gone'
-      ? 'Your AI model is no longer offered. Pick another in Settings. Built-in rules check pages until then.'
-      : `${what}. Built-in rules check pages for ~${minutesLeft} min. Local lock still active.`;
+      ? "Your AI model is no longer offered. Pick another in Settings. Until then I'll use my built-in rules."
+      : `${what}. I'll use my built-in rules for about ${minutesLeft} min.`;
   }
   setStrip('popup-notice', el('popup-error').hidden ? text : null);
 }

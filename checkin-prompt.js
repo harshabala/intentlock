@@ -61,12 +61,12 @@
         <h2 id="intentlock-checkin-title" class="font-headline text-headline-md text-dark-on-surface">Still on task?</h2>
         <p data-role="intent" class="intent font-headline text-body-md text-dark-on-surface break-words line-clamp-3"></p>
         <p id="intentlock-checkin-why" data-role="why" class="font-label text-label-sm text-dark-on-surface-variant break-words"></p>
-        <p id="intentlock-checkin-warn" data-role="warn-sub" class="font-label text-label-sm text-dark-on-surface-variant" hidden>Answering or leaving cancels the lock. Reloading does not restart the timer.</p>
+        <p id="intentlock-checkin-warn" data-role="warn-sub" class="font-label text-label-sm text-dark-on-surface-variant" hidden>Answer me or leave the page and I won't lock it. Reloading doesn't restart the timer.</p>
       </header>
       <div data-role="warn-error" role="alert" class="p-sm bg-dark-surface border-2 border-signal rounded-sm flex items-center justify-between gap-sm" hidden>
         <div class="flex items-center gap-xs min-w-0">
           <span class="inline-block w-2 h-2 bg-signal shrink-0" aria-hidden="true"></span>
-          <span class="font-label text-label-sm text-dark-on-surface">Could not save answer.</span>
+          <span class="font-label text-label-sm text-dark-on-surface">I couldn't save your answer.</span>
         </div>
         <button id="intentlock-checkin-retry" type="button" class="px-sm py-xs bg-dark-surface text-dark-on-surface border border-dark-outline rounded-sm font-label text-label-sm shrink-0 hover:bg-dark-surface-container-low">Retry</button>
       </div>
@@ -97,9 +97,9 @@
 
   // What each answer did. "close" has no text: its tab is gone.
   const RESOLVED = {
-    yes: { status: 'Aligned', title: 'Intent confirmed', why: 'Allowed for the current session.', text: 'Check-in logged' },
-    quick: { status: 'Grace 05:00', title: 'Quick check active', why: '5-minute window started.', text: 'IntentLock will check back after 5 minutes' },
-    drifted: { status: 'Redirected', title: 'Returning to focus', why: 'Good catch. Back to your task.', text: 'Drift logged' },
+    yes: { status: 'Aligned', title: 'Intent confirmed', why: "I won't ask about it again this session.", text: 'Check-in logged' },
+    quick: { status: 'Grace 05:00', title: 'Take your five minutes', why: "I'll stay quiet until then.", text: "I'll check back after 5 minutes" },
+    drifted: { status: 'Redirected', title: 'Back to your goal', why: "Good catch. Let's pick it up again.", text: 'Drift logged' },
   };
 
   // shadowMode 'open' exists only so browser tests can audit the card's real styles.

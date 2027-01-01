@@ -25,7 +25,7 @@ And it has never been easier to slip. You can keep opening tabs forever. TikTok,
 
 So I made IntentLock for myself first. You write down what you are here to do, and it holds on to that sentence for you while you browse. When the page in front of you has nothing to do with it, it asks. If you carry on anyway, it locks the page, unless you've set it to only ask.
 
-I wanted the best of AI and the best of plain logic in it. If you connect an AI, it does the part AI is good at, which is looking at the title of a page and working out whether it fits what you said. The rest is logic: your time budget, the sites you block, when to warn you and when to lock. I didn't want an AI deciding all of that.
+Most of the intelligence we use on the web is busy working out what we might click next. I think if we can put intelligence into our tools, the best thing it can do is help us reach the goals we set for ourselves. So that is the only job it has here. If you connect an AI, it looks at the title of a page and works out whether it fits what you said you wanted to do. The rest is plain logic you can see and change: your time budget, the sites you block, when to warn you and when to lock. And if you never connect an AI, IntentLock has its own rules and still works.
 
 I also didn't want to just block YouTube. Some of the best lectures I could ask for are on there, and so is everything else. Which one it is depends on what you sat down to do, so that is the first thing it asks you.
 
@@ -55,7 +55,7 @@ The ring is your time. The small blocks below it are your minutes: solid when yo
 
 ### 3. A question before a lock
 
-The card at the top of this page is the part I care about most. It tells you why it appeared, shows your own sentence back to you, and gives you thirty seconds to answer:
+The card at the top of this page is the part I care about most. IntentLock talks to you there, the way a friend sitting next to you would: "This feels like a drift from your goal." It shows your own sentence back to you and gives you thirty seconds to answer:
 
 - **Yes, this is for my task.** It won't ask about this site again in this session. On a site like YouTube, that covers the page you are on, not all of YouTube.
 - **Just a quick check.** Five minutes, no guilt.
@@ -109,7 +109,7 @@ There are light and dark themes, and you can do everything from the keyboard. If
 
 ## With or without AI
 
-It works with no AI at all. Built-in rules on your device compare each page with your task.
+It works with no AI at all. Built-in rules on your device compare each page with your task. They look for the words that make your task yours, and they skip words like "review" or "plan" that turn up on every page. They know a few hundred common sites, and they ask before they assume.
 
 The rules can only do so much, though. They see YouTube, and they can't tell a lecture from a prank video. Connect an AI in Settings and it judges the pages instead, and the rules take over whenever it can't answer. Use OpenAI, Google Gemini, xAI Grok or your own endpoint, or keep everything on your machine with Ollama or LM Studio. You pick from the models your key can use.
 

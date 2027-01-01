@@ -106,8 +106,8 @@ export function parseCommand(input, { state = 'active', driftHost = null, intent
       return { type: 'extend', minutes };
     }
     return { type: 'unclear', hint: hasBudget
-      ? 'No site is drifting, so there is nothing to except. To lengthen the budget, type "extend 5m".'
-      : 'No site is drifting, so there is nothing to except. Name one: "5m exception for example.com".' };
+      ? 'I don\'t see a drift right now, so there is nothing to allow. To lengthen the budget, type "extend 5m".'
+      : 'I don\'t see a drift right now, so there is nothing to allow. Name one: "5m exception for example.com".' };
   }
   const words = line.split(' ');
   if (words.every((word) => CONTROL_WORDS.has(word))) {
@@ -209,23 +209,22 @@ export function footerLines({ session, state, engine, trackingEnabled }) {
 export function agentMessage({ state, session, drift, trackingEnabled, returnHost, waitingHost = null }) {
   const budget = budgetMs(session);
   const check = session?.lastCheck;
-  if (state === 'standby') return 'IntentLock is ready and awaiting a session. Orbital cadence and budget arc remain zeroed until the lock engages.';
-  if (state === 'hold') return 'Timer on hold. Sites you block stay locked while paused. Check-ins wait until you resume.';
-  if (waitingHost) return `${budget ? 'Time budget' : 'The timer'} is waiting while ${waitingHost} is locked in front. It resumes when you leave that tab.`;
-  if (state === 'expired') return `${formatClock(budget)} budget exhausted. Progress arc is 100% locked in vermilion; IntentLock is tracking overrun until session closes.`;
-  if (trackingEnabled === false) return 'Tracking is off, so no page is checked. The timer keeps running. Turn tracking on in Settings.';
+  if (state === 'standby') return "I'm ready. Start a session and the rings will begin to move.";
+  if (state === 'hold') return "I'm holding your timer. Sites you block stay locked, and I won't ask you anything until you resume.";
+  if (waitingHost) return `${budget ? 'Your time budget' : 'Your timer'} is waiting while ${waitingHost} is locked in front. It carries on when you leave that tab.`;
+  if (state === 'expired') return `You've used the ${formatClock(budget)} you gave yourself. I'm counting the extra time until you end the session.`;
+  if (trackingEnabled === false) return "Tracking is off, so I'm not checking any pages. Your timer keeps running. Turn tracking on in Settings.";
   if (state === 'intercept') {
     const site = drift?.host || 'a page';
-    const why = drift?.verdict === 'blocked' ? ' (blocked by a site rule)' : drift?.score != null ? ` (similarity ${drift.score.toFixed(2)})` : '';
-    return `IntentLock intercepted ${site}${why}. State a justification on the page${returnHost ? ` or return to ${returnHost}` : ''}.`;
+    const back = returnHost ? `, or go back to ${returnHost}` : '';
+    if (drift?.verdict === 'blocked') return `I locked ${site} because one of your site rules blocks it${returnHost ? `. You can go back to ${returnHost}` : ''}.`;
+    return `${site} feels like a drift from your goal${drift?.score != null ? ` (match ${drift.score.toFixed(2)})` : ''}. Tell me on the page why you need it${back}.`;
   }
-  const rings = budget
-    ? `Outer ring tracks 60s cadence; progress arc fills as ${formatClock(budget)} budget elapses.`
-    : 'Outer ring tracks 60s cadence; no budget is set.';
-  if (!check?.host) return `No page checked yet. ${rings}`;
-  if (check.verdict === 'uncertain') return `${check.host} is unclear for this intent${finiteScore(check.score) === null ? '' : ` (similarity ${finiteScore(check.score).toFixed(2)})`}. IntentLock may ask you about it.`;
-  if (isDrift(check.verdict)) return `Your answer for ${check.host} is recorded. ${rings}`;
-  return `${check.host} matches your intent. ${rings}`;
+  const time = budget ? `The ring fills as you use your ${formatClock(budget)}.` : 'You set no time limit for this session.';
+  if (!check?.host) return `I haven't checked a page yet. ${time}`;
+  if (check.verdict === 'uncertain') return `I can't tell if ${check.host} fits your goal${finiteScore(check.score) === null ? '' : ` (match ${finiteScore(check.score).toFixed(2)})`}. I may ask you about it.`;
+  if (isDrift(check.verdict)) return `I've noted your answer for ${check.host}. ${time}`;
+  return `${check.host} feels right for your goal. ${time}`;
 }
 
 const EVENT_TAGS = {
