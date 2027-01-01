@@ -17,13 +17,17 @@
 
 ## Why I made it
 
-You open a tab to check one number for a report. Twenty minutes later you know the history of the office chair, and the report is where you left it.
+I slip into rabbit holes. I sit down to do one particular thing, something catches my eye that is sort of related, then something that isn't, and much later I have read a lot and still haven't finished what I came to do.
 
-I love a good rabbit hole. Following my curiosity has taken me further than any plan did, so I didn't want a tool that treats curiosity as a fault. I wanted one that asks a single question at the right moment: is this what you came here for?
+I like that curiosity. I don't want to lose it. But when there is something I need to finish, I need to sit and finish it.
 
-Most blockers ask a different question. They ask which sites are bad. But YouTube is a waste of an evening on one day, and the best lecture on your subject on the next. The site isn't the problem. What matters is whether the page fits what you said you would do, and only you can say what that is.
+And it has never been easier to get lost. TikTok, Instagram, X, the news, YouTube. There is so much there, and the next thing is already loading before you have decided you want it. You can keep as many tabs open as you like. Now there is AI as well, which is wonderful, and which will happily take you from one question into five more. Each of those feels worth your time while you are in it.
 
-So IntentLock starts with your words. You write down what you are working on, and every page is compared with that.
+A list of banned sites doesn't solve this for me. YouTube can eat an evening, and it can also have the clearest explanation of the exact thing I am stuck on. What decides it is what I sat down to do.
+
+So IntentLock asks you to write that down first, in one sentence. Every page is then held up against it. Part of that is plain logic: the sites you have blocked stay blocked, and built-in rules know the usual detours. If you add your own AI key, the AI also looks at your sentence, the site's address and the page title, and judges whether the page fits. I wanted the best of both, so that the technology that can pull you in ten directions can also help you stay in one.
+
+And when it thinks you have drifted, it asks. Sometimes the rabbit hole is the work, and you can say so.
 
 ## What it does for you
 
