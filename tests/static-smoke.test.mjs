@@ -346,7 +346,6 @@ test('first-run copy drops jargon and active session has a next step', async () 
   assert.match(active.replace(/\s+/g, ' '), /Use the address bar to navigate to your work\. Drift locks the page automatically\./);
 
   const metrics = await text('session-metrics.js');
-  assert.match(metrics, /It is an estimate from active-tab time and does not need an API key\./);
   assert.doesNotMatch(metrics, /heuristics don't need an API key/i);
 });
 

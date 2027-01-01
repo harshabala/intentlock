@@ -14,19 +14,16 @@
 | `INTENT_CATEGORIES` | `IntentCategory[]` | 12 intent definitions with keywords and default strictness |
 | `classifyIntentCategory(text)` | function | Keyword-only intent classifier → `{categoryId, confidence, matchedKeywords}` |
 | `SITE_CATEGORIES` | `SiteCategory[]` | 21 site category definitions with domain lists |
-| `DOMAIN_TO_CATEGORY` | `Map<string, string>` | Built at module load; 529 entries |
+| `DOMAIN_TO_CATEGORY` | `Map<string, string>` | Built at module load; 559 entries |
 | `getSiteCategory(hostname)` | function | Looks up a hostname → `{categoryId, label}` or `null` |
 | `STRICTNESS_PRESETS` | object | `{strict, balanced, relaxed}` → categoryId → `'block'|'warn'|'allow'` |
 | `buildDefaultPolicy(intentCategoryId, strictness?)` | function | Returns a `HeuristicPolicy` object |
 | `mergePolicyWithIntent(intentText, existingPolicy?)` | function | Classifies intent and builds policy |
 | `normalizeHostname(h)` | internal | Strips `www.`, lowercases |
 | `resolveDomainPolicy(hostname, policy)` | function | Returns `'block'|'warn'|'allow'|'neutral'` |
-| `getEffectiveBlockList(policy)` | function | Returns `string[]` of all blocked hostnames |
 | `intentTerms(text)` | function | Tokenizes, strips stop words, deduplicates |
 | `CATEGORY_ALIGNMENT` | object | Maps intentCategoryId → aligned site category IDs |
 | `evaluatePolicyDrift(params)` | function | Main drift evaluator — returns `{shouldIntervene, score, reason, reasonLabel, signals}` |
-| `SETUP_WIZARD_STEPS` | `Step[]` | 4 onboarding step descriptors for the wizard UI |
-| `getCategoryPolicyOptions(intentCategoryId)` | function | Returns all 21 site categories with recommended policy for an intent |
 | `migrateLegacyDistractionSites(sites)` | function | Converts old flat domain list → `HeuristicPolicy` |
 
 ---
@@ -88,7 +85,7 @@ No API call. Falls back to `null` category if the text is too vague — `buildDe
 }
 ```
 
-**21 categories, 529 unique domains.** A domain appears in exactly one category (first-write-wins in `DOMAIN_TO_CATEGORY`).
+**21 categories, 559 unique domains.** A domain appears in exactly one category (first-write-wins in `DOMAIN_TO_CATEGORY`).
 
 | Category ID | Default policy | Example domains |
 |-------------|---------------|-----------------|

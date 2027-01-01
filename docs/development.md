@@ -252,7 +252,7 @@ Earlier 1.5.1 remediation work was not all merged; do not inherit its guarantees
 **LLM not triggering?**
 - Settings → LLM provider — confirm provider + key are saved
 - Settings → Diagnostics — check for `api_error`, `quota_exceeded`, `invalid_api_key`
-- The `drift-cache.js` caches results for 60 seconds; wait or reload the session to force a fresh check
+- `drift-cache.js` keeps one verdict per page, intent and title for 30 minutes in the worker's memory; start a new session to force a fresh check
 
 **Policy not loading?**
 - Open Service Worker console → `chrome.storage.local.get(['heuristicPolicy'], console.log)`

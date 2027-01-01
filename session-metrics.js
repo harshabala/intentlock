@@ -10,9 +10,6 @@ export const MAX_MINUTES = 480;
 const MINUTE_MS = 60_000;
 
 export const PRIVACY_COPY = 'Stored locally by default. An enabled remote provider receives minimized intent context.';
-export const ON_INTENT_METHOD_COPY =
-  "On-intent % is time on sites that matched your intent policy vs total active browsing in this session. " +
-  'It is an estimate from active-tab time and does not need an API key.';
 
 // ── Session timer (pause-aware) ─────────────────────────────────────────
 // A paused session stores pausedAt; resumed pauses accumulate in pausedMs.

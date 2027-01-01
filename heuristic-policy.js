@@ -653,30 +653,6 @@ export function resolveDomainPolicy(hostname, policy) {
   }
 }
 
-export function getEffectiveBlockList(policy) {
-  if (!policy || typeof policy !== 'object') return [];
-  const blocked = new Set();
-  const allowSet = new Set(
-    (Array.isArray(policy.customAllowDomains) ? policy.customAllowDomains : []).map(normalizeHostname)
-  );
-
-  for (const cat of SITE_CATEGORIES) {
-    if (policy.categoryPolicies?.[cat.id] === 'block') {
-      for (const domain of cat.domains) {
-        const n = normalizeHostname(domain);
-        if (!allowSet.has(n)) blocked.add(n);
-      }
-    }
-  }
-
-  for (const d of (Array.isArray(policy.customBlockDomains) ? policy.customBlockDomains : [])) {
-    const n = normalizeHostname(d);
-    if (!allowSet.has(n)) blocked.add(n);
-  }
-
-  return [...blocked];
-}
-
 // ── Drift evaluator ────────────────────────────────────────────────────
 
 function parseUrl(url) {
@@ -955,44 +931,6 @@ export function evaluatePolicyDrift({
     reasonLabel: REASON_LABELS[reason] || '',
     signals,
   };
-}
-
-// ── Onboarding / settings UI contract ─────────────────────────────────
-
-export const SETUP_WIZARD_STEPS = [
-  {
-    id: 'intent',
-    title: 'What are you working on?',
-    description: 'Describe your goal for this session. The more specific, the better.',
-  },
-  {
-    id: 'category',
-    title: 'Confirm your intent type',
-    description: 'We detected what kind of work this is. Adjust if needed.',
-  },
-  {
-    id: 'strictness',
-    title: 'How strict should IntentLock be?',
-    description: 'Choose how aggressively to block distracting sites.',
-  },
-  {
-    id: 'review',
-    title: 'Review your session policy',
-    description: 'Confirm which site categories will be blocked, warned, or allowed.',
-  },
-];
-
-export function getCategoryPolicyOptions(intentCategoryId) {
-  const intentCat = INTENT_CATEGORIES.find(c => c.id === intentCategoryId);
-  const strictness = intentCat?.defaultStrictness || 'balanced';
-  const preset = STRICTNESS_PRESETS[strictness] || STRICTNESS_PRESETS.balanced;
-  return SITE_CATEGORIES.map(cat => ({
-    siteCategoryId: cat.id,
-    label: cat.label,
-    description: cat.description,
-    recommended: preset[cat.id] || 'allow',
-    choices: ['block', 'warn', 'allow'],
-  }));
 }
 
 // ── Migration ──────────────────────────────────────────────────────────
