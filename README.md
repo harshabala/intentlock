@@ -139,7 +139,7 @@ Sessions and settings stay in your browser. No account, no sync, no analytics. H
 
 IntentLock isn't on the Chrome Web Store yet, so you load it yourself. It takes about two minutes.
 
-1. Get the files. **This page shows version 2.0, which isn't packaged yet:** choose **Code → Download ZIP** above. The older 1.5.0 is under [Releases](https://github.com/harshabala/IntentLock/releases/latest).
+1. Download **IntentLock-v2.0.0.zip** from [Releases](https://github.com/harshabala/IntentLock/releases/latest).
 2. Unzip it.
 3. Open `chrome://extensions` and turn on **Developer mode**.
 4. Click **Load unpacked** and choose the unzipped folder.

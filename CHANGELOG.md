@@ -1,6 +1,6 @@
 # IntentLock Changelog
 
-## [2.0.0] — not released yet
+## [2.0.0] — 2027-01-01
 
 ### AI models
 - Settings lists the models the provider offers to your key. No model name is built in any more.
